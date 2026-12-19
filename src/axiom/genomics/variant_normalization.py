@@ -14,14 +14,14 @@ SEQUENCE_ALLELES = frozenset("ACGTRYSWKMBDHVN")
 
 
 def _trim_common_suffix(position: int, reference: str, alternate: str) -> tuple[int, str, str]:
-    while reference and alternate and reference[-1] == alternate[-1]:
+    while len(reference) > 1 and len(alternate) > 1 and reference[-1] == alternate[-1]:
         reference = reference[:-1]
         alternate = alternate[:-1]
     return position, reference, alternate
 
 
 def _trim_common_prefix(position: int, reference: str, alternate: str) -> tuple[int, str, str]:
-    while reference and alternate and reference[0] == alternate[0]:
+    while len(reference) > 1 and len(alternate) > 1 and reference[0] == alternate[0]:
         reference = reference[1:]
         alternate = alternate[1:]
         position += 1
@@ -54,19 +54,20 @@ def normalize_allele(
 
     original = (position, ref, alt)
     position, ref, alt = _trim_common_suffix(position, ref, alt)
+    position, ref, alt = _trim_common_prefix(position, ref, alt)
 
     shifts = 0
     if len(ref) != len(alt):
-        while position > 1 and (not ref or not alt):
+        while position > 1 and ref[-1] == alt[-1]:
             previous = fetch_reference_sequence(
                 reference_record, contig, position - 2, position - 1
             )
-            ref = previous + ref
-            alt = previous + alt
+            ref = previous + ref[:-1]
+            alt = previous + alt[:-1]
             position -= 1
-            position, ref, alt = _trim_common_suffix(position, ref, alt)
             shifts += 1
 
+    position, ref, alt = _trim_common_suffix(position, ref, alt)
     position, ref, alt = _trim_common_prefix(position, ref, alt)
     if not ref or not alt:
         raise RuntimeError("Normalization produced an empty VCF allele; internal invariant failed.")
