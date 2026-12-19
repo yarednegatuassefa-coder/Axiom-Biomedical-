@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from axiom.ai.local_research import ask_local_research_model, get_local_models
 from axiom.audit import compare_runs, get_run_detail, verify_run_integrity
 from axiom.cli import validate_manifest
 from axiom.genomics.alignment import global_align, local_align
@@ -353,6 +354,12 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError, RuntimeError) as exc:
                 self._json(400, {"error": str(exc)})
             return
+        if route == "/api/ai/models":
+            try:
+                self._json(200, {"models": get_local_models(), "provider": "Ollama local-only"})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(503, {"error": str(exc), "models": []})
+            return
         if route == "/api/projects":
             try:
                 self._json(200, {"projects": list_projects(WORKSPACE_ROOT)})
@@ -450,7 +457,8 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"},
                     {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, DOI/title-year-author deduplication, screening history, source-anchored extraction and CSV export"},
                     {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"},
-                    {"id": "project_governance", "name": "Project & Protocol Governance", "status": "Operational", "scope": "Project registry, immutable protocol versions, resource links, milestones, deviations and hash-linked local event history"}
+                    {"id": "project_governance", "name": "Project & Protocol Governance", "status": "Operational", "scope": "Project registry, immutable protocol versions, resource links, milestones, deviations and hash-linked local event history"},
+                    {"id": "local_scientific_ai", "name": "Local Scientific AI Assistant", "status": "Optional", "scope": "Ollama localhost-only evidence retrieval, structured synthesis drafts and quote-string citation checks"}
                 ],
                 "safety": "Local-only interface. Analysis uploads are processed in temporary directories and deleted after each run. Explicitly registered reference FASTA and synthetic/public CSV dataset files are retained locally with checksums. Do not upload identifiable, restricted, confidential or unauthorized data."
             })
@@ -473,7 +481,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status"}:
+        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
@@ -487,7 +495,12 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(int(length)))
             if not isinstance(payload, dict):
                 raise TypeError("Request body must be a JSON object.")
-            if route == "/api/projects/create":
+            if route == "/api/ai/ask":
+                result = ask_local_research_model(
+                    WORKSPACE_ROOT, payload.get("model"), payload.get("question"),
+                    payload.get("limit", 5),
+                )
+            elif route == "/api/projects/create":
                 result = create_project(
                     WORKSPACE_ROOT, payload.get("project_id"), payload.get("title"),
                     payload.get("research_question"), payload.get("description"), payload.get("owner"),
