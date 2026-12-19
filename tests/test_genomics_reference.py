@@ -175,3 +175,10 @@ def test_detects_reference_index_mutation(tmp_path):
     Path(record["index_path"]).write_text("corrupt\\n", encoding="utf-8")
     with pytest.raises(ValueError, match="index checksum changed"):
         load_reference(registry, "SYNTHETIC-TEST-1")
+
+
+def test_accepts_fasta_semicolon_comment_before_header(tmp_path):
+    fasta = tmp_path / "comment.fa"
+    fasta.write_text("; fixture note\n>ctg1\nACGT\n", encoding="ascii")
+    contigs = build_fasta_index(fasta, tmp_path / "comment.fa.fai")
+    assert [(item.name, item.length) for item in contigs] == [("ctg1", 4)]
