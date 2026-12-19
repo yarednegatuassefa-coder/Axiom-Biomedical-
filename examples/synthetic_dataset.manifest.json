@@ -1,0 +1,23 @@
+{
+  "manifest_version": "1.0",
+  "dataset_id": "SYNTH-001",
+  "title": "Synthetic demonstration cohort",
+  "description": "Fabricated demonstration data; contains no real participant records.",
+  "data_classification": "synthetic",
+  "data_origin": "Generated locally for software testing",
+  "access_basis": "Synthetic data; no human subjects or source records",
+  "consent_or_authority_reference": "Not applicable - synthetic data",
+  "contains_direct_identifiers": false,
+  "contains_indirect_identifiers": false,
+  "permitted_uses": [
+    "software testing",
+    "pipeline demonstration"
+  ],
+  "prohibited_uses": [
+    "clinical decision-making",
+    "claims about real populations"
+  ],
+  "license_or_terms": "Internal synthetic fixture",
+  "created_at": "2026-12-19",
+  "created_by": "Axiom Biomedical"
+}
