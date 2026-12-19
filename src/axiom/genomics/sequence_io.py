@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import gzip
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
@@ -22,6 +24,26 @@ class SequenceRecord:
     @property
     def length(self) -> int:
         return len(self.sequence)
+
+
+@dataclass(frozen=True, slots=True)
+class PairedFastqSummary:
+    """Streaming integrity summary for a synchronized pair of FASTQ files."""
+
+    read_pairs: int
+    read1_bases: int
+    read2_bases: int
+    read1_path: str
+    read2_path: str
+
+    def to_dict(self) -> dict[str, int | str]:
+        return {
+            "read_pairs": self.read_pairs,
+            "read1_bases": self.read1_bases,
+            "read2_bases": self.read2_bases,
+            "read1_path": self.read1_path,
+            "read2_path": self.read2_path,
+        }
 
 
 def _normalise_sequence(sequence: str, *, alphabet: str, record_id: str) -> str:
@@ -123,7 +145,7 @@ def iter_fastq(
             if raw == "":
                 raise ValueError(f"Truncated FASTQ quality string for record {identifier!r}.")
             line_number += 1
-            quality = raw.rstrip("\r\n")
+            quality = raw.rstrip("\\r\\n")
             quality_chars.append(quality)
             quality_length += len(quality)
         if quality_length != len(sequence):
@@ -140,15 +162,100 @@ def iter_fastq(
         )
 
 
+@contextmanager
+def _open_text(path: Path) -> Iterator[TextIO]:
+    """Open plain or gzip-compressed text, detecting compression by file magic.
+
+    Python's gzip reader supports sequential concatenated gzip members, including
+    BGZF block streams. This is not BGZF virtual-offset/random-access support.
+    """
+    with path.open("rb") as probe:
+        compressed = probe.read(2) == b"\\x1f\\x8b"
+    opener = gzip.open if compressed else open
+    with opener(path, "rt", encoding="utf-8", newline=None) as handle:
+        yield handle
+
+
+def _validated_path(path: Path) -> Path:
+    resolved = path.expanduser().resolve(strict=True)
+    if not resolved.is_file():
+        raise ValueError(f"Sequence source is not a regular file: {resolved}")
+    return resolved
+
+
 def iter_sequences(
     path: Path, file_format: str, *, alphabet: str = DNA_IUPAC
 ) -> Iterator[SequenceRecord]:
-    """Open a sequence file and stream FASTA or FASTQ records."""
+    """Stream plain or gzip-compressed FASTA/FASTQ; compression is magic-detected."""
     if file_format not in VALID_FORMATS:
         raise ValueError(f"Unsupported sequence format {file_format!r}; use fasta or fastq.")
-    path = path.expanduser().resolve(strict=True)
-    if not path.is_file():
-        raise ValueError(f"Sequence source is not a regular file: {path}")
-    with path.open("r", encoding="utf-8", newline=None) as handle:
-        parser = iter_fasta if file_format == "fasta" else iter_fastq
+    resolved = _validated_path(path)
+    parser = iter_fasta if file_format == "fasta" else iter_fastq
+    with _open_text(resolved) as handle:
         yield from parser(handle, alphabet=alphabet)
+
+
+def _paired_identifier(record: SequenceRecord, expected_mate: int) -> str:
+    """Return the read name without a /1 or /2 suffix; validate mate annotations."""
+    fields = record.description.split()
+    token = fields[0]
+    suffix_mate: int | None = None
+    if token.endswith("/1") or token.endswith("/2"):
+        suffix_mate = int(token[-1])
+        token = token[:-2]
+
+    illumina_mate: int | None = None
+    if len(fields) > 1 and len(fields[1]) >= 2 and fields[1][0] in "12" and fields[1][1] == ":":
+        illumina_mate = int(fields[1][0])
+
+    for observed in (suffix_mate, illumina_mate):
+        if observed is not None and observed != expected_mate:
+            raise ValueError(
+                f"Read {record.identifier!r} is annotated as mate {observed}, "
+                f"but appears in read{expected_mate}."
+            )
+    if suffix_mate is not None and illumina_mate is not None and suffix_mate != illumina_mate:
+        raise ValueError(f"Conflicting mate annotations in FASTQ header {record.description!r}.")
+    return token
+
+
+def validate_paired_fastq(
+    read1_path: Path, read2_path: Path
+) -> PairedFastqSummary:
+    """Validate paired FASTQ files in lockstep without retaining reads in memory.
+
+    Read names must match after removing conventional /1 and /2 suffixes.
+    Illumina second-token mate annotations (1:... / 2:...) are checked when present.
+    """
+    read1 = _validated_path(read1_path)
+    read2 = _validated_path(read2_path)
+    pairs = bases1 = bases2 = 0
+    records1 = iter_sequences(read1, "fastq")
+    records2 = iter_sequences(read2, "fastq")
+
+    sentinel = object()
+    while True:
+        record1 = next(records1, sentinel)
+        record2 = next(records2, sentinel)
+        if record1 is sentinel and record2 is sentinel:
+            break
+        if record1 is sentinel or record2 is sentinel:
+            raise ValueError(
+                f"Paired FASTQ record-count mismatch after {pairs} complete pairs."
+            )
+        assert isinstance(record1, SequenceRecord)
+        assert isinstance(record2, SequenceRecord)
+        name1 = _paired_identifier(record1, 1)
+        name2 = _paired_identifier(record2, 2)
+        if name1 != name2:
+            raise ValueError(
+                f"Paired FASTQ identifier mismatch at pair {pairs + 1}: "
+                f"read1={record1.identifier!r}, read2={record2.identifier!r}."
+            )
+        pairs += 1
+        bases1 += record1.length
+        bases2 += record2.length
+
+    if pairs == 0:
+        raise ValueError("Paired FASTQ inputs contain no read pairs.")
+    return PairedFastqSummary(pairs, bases1, bases2, str(read1), str(read2))
