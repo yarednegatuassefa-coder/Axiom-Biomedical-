@@ -43,7 +43,7 @@
 - [x] Assembly metadata registry with source, license, retrieval timestamp and FASTA SHA-256.
 - [x] Per-assembly FAI-compatible index with integrity checksum and indexed sequence fetch.
 - [x] VCF REF-allele validation against registered assemblies.
-- [ ] Compressed/remote reference indexing, alternate contig mapping and annotation resource management.
+- [x] Assembly-bound annotation resource registry with source/license metadata, immutable IDs and checksum verification.\n- [ ] Compressed/remote reference indexing, alternate contig mapping and annotation content parsing.
 - [x] Bounded VCF 4.x parsing and structural validation for headers, INFO/FORMAT, FILTER, sample fields and genotype allele indexes.
 - [x] Synthetic VCF fixtures, regression tests and inspect-vcf CLI.
 - [x] Reference-aware VCF REF-allele validation against registered FASTA assemblies.
