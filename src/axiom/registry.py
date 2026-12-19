@@ -111,8 +111,9 @@ def record_workflow_run(workspace: Path, record: dict[str, Any]) -> None:
             db.execute("""INSERT INTO workflow_runs
               (run_id,workflow_id,workflow_version,status,started_at,completed_at,workflow_sha256,provenance_path,summary_json)
               VALUES (:run_id,:workflow_id,:workflow_version,:status,:started_at,:completed_at,:workflow_sha256,:provenance_path,:summary_json)""", record)
-            db.execute("INSERT INTO audit_events(occurred_at,event_type,subject_id,details_json) VALUES (?, 'workflow.completed', ?, ?)",
-              (record["completed_at"], record["run_id"], record["summary_json"]))
+            event_type = "workflow.completed" if record["status"] == "succeeded" else "workflow.failed"
+            db.execute("INSERT INTO audit_events(occurred_at,event_type,subject_id,details_json) VALUES (?, ?, ?, ?)",
+              (record["completed_at"], event_type, record["run_id"], record["summary_json"]))
     finally:
         db.close()
 
