@@ -239,8 +239,8 @@ def test_failed_workflow_is_persisted_with_provenance_and_audit_event(tmp_path, 
     assert "integrity check failed" in provenance["failure"]["message"]
 
     with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
-        event = connection.execute(
-            "SELECT event_type FROM audit_events WHERE subject_id=?",
+        events = connection.execute(
+            "SELECT event_type FROM audit_events WHERE subject_id=? ORDER BY event_id",
             (runs[0]["run_id"],),
-        ).fetchone()
-    assert event == ("workflow.failed",)
+        ).fetchall()
+    assert events == [("workflow.started",), ("workflow.failed",)]
