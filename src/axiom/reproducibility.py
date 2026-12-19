@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from axiom.audit import get_run_detail
+from axiom.audit import get_run_detail, verify_run_integrity
 from axiom.registry import sha256_file
 
 
@@ -38,6 +38,13 @@ def export_experiment_package(workspace: Path, run_id: str, destination: Path) -
     snapshot = verify_workflow_snapshot(workspace, run_id)
     if snapshot["status"] != "match":
         raise ValueError("Cannot export: immutable workflow snapshot is missing or has changed.")
+    integrity = verify_run_integrity(workspace, run_id)
+    if integrity["provenance_registry_anchor"] != "match":
+        raise ValueError("Cannot export: provenance does not match its registry checksum anchor.")
+    if integrity["provenance_chain_anchor"] != "match" or not integrity["audit_chain"]["valid"]:
+        raise ValueError("Cannot export: audit-chain verification failed.")
+    if not integrity["all_outputs_match"]:
+        raise ValueError("Cannot export: one or more output artifacts failed integrity verification.")
     provenance_path = run_dir / f"{run_id}-provenance.json"
     members: dict[str, Path] = {
         "workflow-definition.json": run_dir / "workflow-definition.json",
