@@ -8,29 +8,35 @@
 - [ ] Establish repository access controls and owner-approved legal/IP terms.
 
 ## Stage 1 — reproducible research workbench
-- [ ] Dataset manifest schema with versioning and automated validation.
-- [ ] Pipeline specification and run metadata model.
-- [ ] Checksums and immutable input references.
-- [ ] Reproducible environment lock and CI.
-- [ ] Synthetic end-to-end example: ingest -> validate -> transform -> analyze -> report.
-- [ ] Structured provenance report for each run.
+- [x] Dataset manifest schema and starter structural validation.
+- [x] Deterministic synthetic end-to-end pipeline.
+- [x] Output checksums and run provenance record.
+- [x] CI lint, tests and synthetic pipeline execution (must remain green).
+- [ ] Pinned dependency lock and software bill of materials.
+- [ ] Schema validation wired to the JSON Schema contract.
+- [ ] Run registry and immutable input references.
 
-## Stage 2 — first scientific pilot
-- [ ] Select one research question based on feasibility, impact, data access and expertise.
-- [ ] Secure a qualified scientific lead and independent reviewer.
-- [ ] Establish lawful data access and institutional approvals.
-- [ ] Pre-specify primary outcome and analysis plan.
-- [ ] Establish baseline and external validation strategy.
-- [ ] Publish reproducibility and limitations report.
+## Stage 2 — Axiom AMR Atlas: evidence-mapping pilot
+- [x] Select provisional programme: human-health AMR evidence mapping in Ethiopia.
+- [x] Define a cautious research question and initial protocol.
+- [ ] Appoint a qualified AMR/microbiology scientific lead and independent reviewer.
+- [ ] Finalize protocol with scientific lead; register it where appropriate before formal review.
+- [ ] Run reproducible literature searches and deduplicate records.
+- [ ] Screen studies in duplicate; record exclusions and reasons.
+- [ ] Extract study methods, organisms, specimens, locations, years and reported susceptibility results.
+- [ ] Assess study quality and reporting limitations using suitable tools.
+- [ ] Publish an evidence map and reproducibility package; meta-analysis only if comparability supports it.
 
-## Stage 3 — institutional collaboration
-- [ ] Partner data agreements and governance process.
-- [ ] Role-based access and audited research workspace.
-- [ ] Controlled database/object storage and backups.
-- [ ] Workflow orchestration and compute isolation.
-- [ ] Publication, authorship, IP and commercialisation agreements.
+## Stage 3 — governed institutional collaboration
+- [ ] Identify institutions and research groups for consultation; no partnership is implied by this roadmap.
+- [ ] Data-use agreements, ethics review and institutional approvals where required.
+- [ ] Role-based access, audit logs, controlled storage and backups before any non-public dataset.
+- [ ] Authorship, IP, publication and commercialisation agreements.
 
-## Stage 4 — productisation
-Only after repeatable research demand is demonstrated: multi-project collaboration, APIs, user interface, model registry, managed compute, and commercial service packaging.
+## Stage 4 — advanced computational research
+Only after a validated evidence base and qualified collaborators: curated isolate datasets, genomic analyses, resistance-genotype/phenotype comparisons and prospective surveillance support. Clinical use remains out of scope absent separate clinical and regulatory authorization.
+
+## Stage 5 — productisation
+Only after repeatable research demand is demonstrated: multi-project collaboration, APIs, user interface, model registry, managed compute and commercial service packaging.
 
 Do not advance a stage because the software exists. Advance only when scientific, legal, security, staffing and funding prerequisites are satisfied.
