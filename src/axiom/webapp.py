@@ -50,10 +50,15 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError("Sequence QC accepts exactly one FASTA or FASTQ file.")
             item = uploads[0]
             name = item.get("name", "") if isinstance(item, dict) else ""
-            suffix = Path(name).suffix.lower()
+            lowered_name = name.lower()
+            compressed = lowered_name.endswith(".gz")
+            sequence_name = name[:-3] if compressed else name
+            suffix = Path(sequence_name).suffix.lower()
             fmt = "fastq" if suffix in {".fastq", ".fq"} else "fasta"
             allowed = {".fasta", ".fa", ".fna", ".fastq", ".fq"}
-            source = _decode_upload(item, allowed, root / ("input" + suffix))
+            if compressed:
+                allowed.add(".gz")
+            source = _decode_upload(item, allowed, root / ("input" + suffix + (".gz" if compressed else "")))
             records = iter_sequences(source, fmt, alphabet=DNA_IUPAC)
             summary = profile_sequences(records)
             return {
