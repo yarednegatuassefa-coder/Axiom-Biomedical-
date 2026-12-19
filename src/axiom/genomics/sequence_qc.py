@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from statistics import mean, median
-from collections.abc import Iterable
 
 from axiom.genomics.sequence_io import SequenceRecord
 
-UNAMBIGUOUS_DNA = frozenset("ACGT")
 AMBIGUOUS_DNA = frozenset("RYSWKMBDHVN")
 
 
