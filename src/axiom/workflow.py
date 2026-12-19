@@ -25,6 +25,7 @@ def validate_workflow(payload: Any) -> list[str]:
         errors.append("steps must be a non-empty array.")
         return errors
     seen: set[str] = set()
+    seen_outputs: set[str] = set()
     for index, step in enumerate(steps):
         prefix=f"steps[{index}]"
         if not isinstance(step,dict):
@@ -41,8 +42,11 @@ def validate_workflow(payload: Any) -> list[str]:
             value=step.get(field)
             if not isinstance(value,str) or not SAFE_NAME.fullmatch(value):
                 errors.append(f"{prefix}.{field} must be a safe filename or identifier.")
-        if isinstance(step.get("output"),str) and not step["output"].endswith(".json"):
-            errors.append(f"{prefix}.output must end in .json.")
+        output=step.get("output")
+        if isinstance(output,str):
+            if not output.endswith(".json"): errors.append(f"{prefix}.output must end in .json.")
+            if output in seen_outputs: errors.append(f"Duplicate workflow output: {output}")
+            seen_outputs.add(output)
     return errors
 
 def _csv_profile(path: Path) -> dict[str, Any]:
@@ -69,6 +73,9 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
     workflow_file=workflow_file.expanduser().resolve(strict=True)
     started=datetime.now(UTC).isoformat()
     workflow_hash=sha256_file(workflow_file)
+    run_token=hashlib.sha256((workflow_hash+started).encode("utf-8")).hexdigest()[:24]
+    run_dir=artifacts/run_token
+    run_dir.mkdir(parents=True,exist_ok=False)
     step_results, outputs=[],[]
     for step in workflow["steps"]:
         dataset=get_dataset(workspace,step["dataset_id"])
@@ -82,21 +89,20 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
         if source.suffix.lower()!=".csv": raise ValueError("csv_profile accepts CSV files only.")
         result=_csv_profile(source)
         result.update({"dataset_id":dataset["dataset_id"],"dataset_sha256":dataset["sha256"]})
-        output_path=artifacts/step["output"]
+        output_path=run_dir/step["output"]
         output_path.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n",encoding="utf-8")
         outputs.append({"path":str(output_path),"sha256":sha256_file(output_path)})
         step_results.append({"step_id":step["step_id"],"status":"succeeded",**result})
     completed=datetime.now(UTC).isoformat()
     identity={"workflow_id":workflow["workflow_id"],"workflow_version":workflow["workflow_version"],
-              "workflow_sha256":workflow_hash,"outputs":outputs}
+              "workflow_sha256":workflow_hash,"started_at":started,"outputs":outputs}
     run_id=hashlib.sha256(json.dumps(identity,sort_keys=True,separators=(",",":")).encode()).hexdigest()[:24]
     provenance={"provenance_version":"1.0","run_id":run_id,**identity,"status":"succeeded",
-      "started_at":started,"completed_at":completed,"steps":step_results,
-      "runtime":{"python":sys.version.split()[0]},
+      "completed_at":completed,"steps":step_results,"runtime":{"python":sys.version.split()[0]},
       "limitations":["CSV profiling is descriptive software functionality, not scientific validation.",
         "Dataset registration does not independently establish lawful access or reuse rights.",
         "Successful execution does not establish clinical validity or utility."]}
-    provenance_path=artifacts/f"{run_id}-provenance.json"
+    provenance_path=run_dir/f"{run_id}-provenance.json"
     provenance_path.write_text(json.dumps(provenance,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     record_workflow_run(workspace,{"run_id":run_id,"workflow_id":workflow["workflow_id"],
       "workflow_version":workflow["workflow_version"],"status":"succeeded","started_at":started,
