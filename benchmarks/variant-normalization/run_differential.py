@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -100,7 +101,7 @@ def main() -> int:
         vt_decomposed = work / "vt.decomposed.vcf"
         vt_vcf = work / "vt.normalized.vcf"
         run(["vt", "decompose", "-s", str(args.input), "-o", str(vt_decomposed)])
-        run(["vt", "normalize", str(vt_decomposed), "-r", str(args.reference), "-o", str(vt_vcf)])
+        run([\n            "vt", "normalize", str(vt_decomposed),\n            "-r", str(args.reference), "-o", str(vt_vcf),\n        ])
 
         axiom_keys = variant_keys(axiom_vcf)
         bcftools_keys = variant_keys(bcftools_vcf)
