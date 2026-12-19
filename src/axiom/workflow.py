@@ -98,28 +98,6 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
     if errors:
         raise ValueError("Workflow rejected: " + "; ".join(errors))
     workspace = workspace.expanduser().resolve()
-    artifacts = workspace / "artifacts"
-    artifacts.mkdir(parents=True, exist_ok=True)
-    workflow_file = workflow_file.expanduser().resolve(strict=True)
-    started = datetime.now(UTC).isoformat()
-    workflow_hash = sha256_file(workflow_file)
-    identity = {
-        "workflow_id": workflow["workflow_id"],
-        "workflow_version": workflow["workflow_version"],
-        "workflow_sha256": workflow_hash,
-        "started_at": started,
-    }
-    run_id = hashlib.sha256(
-        json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()[:24]
-    run_dir = artifacts / run_id
-    run_dir.mkdir(parents=True, exist_ok=False)
-    workflow_snapshot = run_dir / "workflow-definition.json"
-    workflow_bytes = workflow_file.read_bytes()
-    if json.loads(workflow_bytes) != workflow:
-        raise ValueError("Workflow file content does not match the validated workflow object.")
-    workflow_snapshot.write_bytes(workflow_bytes)
-    workflow_snapshot_sha256 = sha256_file(workflow_snapshot)
     expected_inputs: dict[str, dict[str, str]] = {}
     for step in workflow["steps"]:
         try:
@@ -145,6 +123,28 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
                 "classification": dataset["classification"],
                 "source_review_status": dataset["source_review_status"],
             }
+    artifacts = workspace / "artifacts"
+    artifacts.mkdir(parents=True, exist_ok=True)
+    workflow_file = workflow_file.expanduser().resolve(strict=True)
+    started = datetime.now(UTC).isoformat()
+    workflow_hash = sha256_file(workflow_file)
+    identity = {
+        "workflow_id": workflow["workflow_id"],
+        "workflow_version": workflow["workflow_version"],
+        "workflow_sha256": workflow_hash,
+        "started_at": started,
+    }
+    run_id = hashlib.sha256(
+        json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()[:24]
+    run_dir = artifacts / run_id
+    run_dir.mkdir(parents=True, exist_ok=False)
+    workflow_snapshot = run_dir / "workflow-definition.json"
+    workflow_bytes = workflow_file.read_bytes()
+    if json.loads(workflow_bytes) != workflow:
+        raise ValueError("Workflow file content does not match the validated workflow object.")
+    workflow_snapshot.write_bytes(workflow_bytes)
+    workflow_snapshot_sha256 = sha256_file(workflow_snapshot)
     runtime_snapshot = {
         "python": sys.version.split()[0],
         "implementation": platform.python_implementation(),
