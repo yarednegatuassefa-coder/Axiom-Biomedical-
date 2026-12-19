@@ -8,6 +8,7 @@ from typing import Any
 
 from axiom.demo_pipeline import run_synthetic_demo
 from axiom.genomics.alignment import global_align, local_align
+from axiom.genomics.annotation_resources import load_annotation_resources, register_annotation_resource
 from axiom.genomics.reference import register_reference, validate_vcf_reference
 from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences, validate_paired_fastq
 from axiom.genomics.sequence_qc import profile_sequences
@@ -129,6 +130,15 @@ def main() -> int:
     normalize.add_argument("--file", type=Path, required=True)
     normalize.add_argument("--registry", type=Path, required=True)
     normalize.add_argument("--assembly", required=True)
+
+    register_annotation = sub.add_parser("register-annotation-resource", help="Register a versioned annotation file and bind it to a reference assembly")
+    register_annotation.add_argument("--file", type=Path, required=True)
+    register_annotation.add_argument("--metadata", type=Path, required=True)
+    register_annotation.add_argument("--registry", type=Path, required=True)
+    register_annotation.add_argument("--reference-registry", type=Path, required=True)
+
+    list_annotation = sub.add_parser("list-annotation-resources", help="Verify and list registered annotation resources")
+    list_annotation.add_argument("--registry", type=Path, required=True)
 
     paired = sub.add_parser("inspect-paired-fastq", help="Check paired FASTQ synchronization, identifiers and mate annotations")
     paired.add_argument("--read1", type=Path, required=True)
@@ -259,6 +269,17 @@ def main() -> int:
         if args.command == "normalize-vcf":
             result = normalize_vcf_alleles(args.file, args.registry, args.assembly)
             print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "register-annotation-resource":
+            result = register_annotation_resource(
+                args.file, args.metadata, args.registry, args.reference_registry
+            )
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "list-annotation-resources":
+            print(json.dumps(load_annotation_resources(args.registry), indent=2, sort_keys=True))
             return 0
 
         if args.command == "inspect-vcf":
