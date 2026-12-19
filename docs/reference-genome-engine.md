@@ -31,7 +31,7 @@ Symbolic ALT records are still checked for REF agreement. This step does not lef
 
 ```bash
 axiom register-reference --fasta examples/synthetic_reference.fasta --metadata examples/synthetic_reference.metadata.json --registry build/references.json
-axiom validate-vcf-reference --file examples/synthetic_variants.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
+axiom validate-vcf-reference --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
 ```
 
 The repository's synthetic reference is fabricated solely for software tests. It is not an organism, a real assembly, or biological evidence. Do not use the synthetic metadata as a model for claiming provenance of real reference data.
