@@ -41,6 +41,7 @@ from axiom.literature import (
     screening_conflicts,
     screening_work_queue,
 )
+from axiom.meta_analysis import run_inverse_variance_meta_analysis
 from axiom.omics.design import validate_count_matrix_design
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.projects import (
@@ -264,6 +265,13 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 "summary": summary,
                 "interpretation": "Descriptive sequence QC only. This does not establish organism identity, sample quality, biological validity or clinical significance.",
             }
+        if operation == "meta_analyze_effects":
+            if len(uploads) != 1:
+                raise ValueError("Effect-size meta-analysis requires exactly one CSV file.")
+            item = uploads[0]
+            name = item.get("name", "") if isinstance(item, dict) else ""
+            source = _decode_upload(item, {".csv"}, root / Path(name).name)
+            return {"operation": operation, **run_inverse_variance_meta_analysis(source)}
         if operation == "validate_count_matrix_design":
             if len(uploads) != 2:
                 raise ValueError("Study design validation requires one count matrix and one metadata CSV.")
@@ -582,6 +590,7 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "annotation", "name": "Annotation Inspector", "status": "Operational", "scope": "GFF3/GTF structural and coordinate inspection against registered assemblies"},
                     {"id": "benchmarks", "name": "Benchmark Centre", "status": "CLI/CI reports", "scope": "Synthetic differential benchmarks; not biological validation"},
                     {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"},
+                    {"id": "effect_size_meta_analysis", "name": "Effect-Size Meta-Analysis", "status": "Operational", "scope": "Inverse-variance fixed-effect and DerSimonian-Laird random-effects pooling for comparable study estimates; human review of assumptions required"},
                     {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, search logs, reviewer conflict adjudication, PRISMA-style flow counts, source-anchored extraction and CSV export"},
                     {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"},
                     {"id": "omics_design_validation", "name": "Omics Study Design Validation", "status": "Operational", "scope": "Match count matrix and metadata samples, validate categorical contrasts and detect rank-deficient/confounded designs; no inference"},
