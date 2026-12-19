@@ -328,7 +328,10 @@ def recover_interrupted_runs(workspace: Path, current_instance_id: str) -> list[
                         ):
                             outputs_valid = True
                             if candidate["status"] == "succeeded":
-                                for output in candidate.get("outputs", []):
+                                outputs = candidate.get("outputs", [])
+                                if not isinstance(outputs, list):
+                                    outputs_valid = False
+                                for output in outputs if isinstance(outputs, list) else []:
                                     if not isinstance(output, dict):
                                         outputs_valid = False
                                         break
@@ -343,6 +346,9 @@ def recover_interrupted_runs(workspace: Path, current_instance_id: str) -> list[
                                         outputs_valid = False
                                         break
                                 snapshot = candidate.get("workflow_snapshot", {})
+                                if not isinstance(snapshot, dict):
+                                    outputs_valid = False
+                                    snapshot = {}
                                 snapshot_path = (run_dir / str(snapshot.get("path", ""))).resolve()
                                 if (
                                     snapshot_path.parent != run_dir
