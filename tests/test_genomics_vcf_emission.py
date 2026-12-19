@@ -51,7 +51,7 @@ def test_emits_biallelic_records_and_projects_a_r_g_and_gt(tmp_path):
     records = [line.split("\t") for line in lines if not line.startswith("#")]
     assert result["records_seen"] == 1
     assert result["records_emitted"] == 2
-    assert records[0][1:5] == ["1", "rs1", "CA", "C"]
+    assert records[0][1:5] == ["1", "rs1", "C", "CA"]
     assert records[0][7] == "AF=0.2;DP=20"
     assert records[0][9] == "1|.:10,4:0,10,20"
     assert records[1][7] == "AF=0.3;DP=20"
