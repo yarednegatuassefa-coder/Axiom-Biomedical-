@@ -1,0 +1,10 @@
+##fileformat=VCFv4.3
+##contig=<ID=chrRepeat,length=17>
+##INFO=<ID=AF,Number=A,Type=Float,Description="Synthetic allele frequency">
+##INFO=<ID=IR,Number=R,Type=Integer,Description="Synthetic allele-indexed counts">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Synthetic genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Synthetic allelic depths">
+##FORMAT=<ID=PL,Number=G,Type=Integer,Description="Synthetic genotype likelihoods">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	DIPLOID	HAPLOID
+chrRepeat	5	phased-multiallelic	A	C,G	50	PASS	AF=0.2,0.3;IR=50,12,18	GT:AD:PL	1|2:50,12,18:0,10,20,30,40,50	2:8,3,5:0,11,22
+chrRepeat	6	unphased-multiallelic	A	C,G	45	PASS	AF=0.1,0.4;IR=40,7,16	GT:AD:PL	0/2:40,7,16:0,9,18,27,36,45	1:6,2,4:0,13,26
