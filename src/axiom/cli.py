@@ -16,8 +16,8 @@ from axiom.genomics.annotation_resources import (
 from axiom.genomics.reference import register_reference, validate_vcf_reference
 from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences, validate_paired_fastq
 from axiom.genomics.sequence_qc import profile_sequences
-from axiom.genomics.variant_normalization import normalize_vcf_alleles
 from axiom.genomics.variant_features import map_vcf_variants_to_features
+from axiom.genomics.variant_normalization import normalize_vcf_alleles
 from axiom.genomics.vcf import inspect_vcf
 from axiom.genomics.vcf_emission import emit_normalized_vcf
 from axiom.omics.matrix_qc import inspect_count_matrix
