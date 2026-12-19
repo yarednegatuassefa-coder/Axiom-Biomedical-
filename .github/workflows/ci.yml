@@ -79,9 +79,17 @@ jobs:
             --metadata benchmarks/variant-normalization/reference.metadata.json \
             --input benchmarks/variant-normalization/input.vcf \
             --output build/vcf-normalization-differential.json
-      - name: Upload differential benchmark report
+      - name: Run genotype and annotation semantics benchmark
+        shell: bash -el {0}
+        run: |
+          python benchmarks/variant-normalization/run_semantic_differential.py \
+            --reference benchmarks/variant-normalization/reference.fasta \
+            --metadata benchmarks/variant-normalization/reference.metadata.json \
+            --input benchmarks/variant-normalization/semantic-input.vcf \
+            --output build/vcf-semantic-differential.json
+      - name: Upload differential benchmark reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: axiom-vcf-differential-benchmark
-          path: build/vcf-normalization-differential.json
+          name: axiom-vcf-differential-benchmarks
+          path: build/*differential.json
