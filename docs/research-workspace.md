@@ -58,3 +58,18 @@ A failed run is recorded after its failure is caught. If the machine loses power
 - Use synthetic or public data only. Never use patient-identifiable, restricted, confidential or unauthorized data.
 - Dataset checksums establish file integrity against the registered copy, not source authenticity.
 - CSV profiling is descriptive data processing. It does not establish statistical validity, biological significance or clinical utility.
+
+
+## Audit and reproducibility centre
+
+The local browser exposes three read-only audit actions for registered workflow runs:
+
+- **Inspect:** retrieve the run record and its provenance JSON using the registered run ID.
+- **Verify:** recompute SHA-256 for every output artifact and report matching, mismatching, missing or unsafe files.
+- **Compare:** compare two runs by workflow ID/version/hash, registered dataset IDs and hashes, status, output filenames and output checksums.
+
+Run identifiers are validated and artifact paths are resolved beneath the expected per-run artifact directory. Browser requests cannot supply filesystem paths. Verification does not modify, repair or overwrite artifacts.
+
+The provenance file's checksum is displayed for external recording, but is not independently anchored in the SQLite registry in this release. A matching output checksum therefore does not prove that the provenance record itself has not been altered. A future registry migration can add an independently stored provenance digest and signed audit checkpoints.
+
+Run comparison is metadata and byte-integrity comparison only. It does not prove that a workflow is scientifically appropriate, that independent investigators reproduced a result, or that biological findings are equivalent. The current allowlisted workflow remains CSV profiling.
