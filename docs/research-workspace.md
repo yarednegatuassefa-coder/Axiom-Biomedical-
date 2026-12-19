@@ -156,3 +156,29 @@ A reviewer marking an extraction as **verified** is recording that reviewer's ch
 does not independently verify the underlying scientific claim. Bibliographic metadata and
 source excerpts should be checked against the original publication. No clinical or treatment
 recommendations are generated.
+
+
+## Research projects and protocol governance
+
+A separate local SQLite database, `projects.sqlite3`, stores research projects, immutable protocol
+versions, links to registered datasets/workflow runs/literature references, milestones, and
+protocol deviations. Projects have explicit draft, active, paused, completed and archived
+states. Each protocol version is canonicalized and stored with a SHA-256 digest; saving an
+identical protocol is idempotent, while a changed protocol creates a new numbered version.
+The project detail view reports whether the stored protocol JSON still matches its digest.
+
+Protocol records require a research question, objectives, inclusion/exclusion criteria, search
+databases and queries, search dates, a data-management plan, an analysis plan, and outcomes.
+A deviation must point to an existing protocol version and include its rationale and impact
+assessment. Recording an approver's name is metadata only; it is not an authorization workflow.
+
+Project events are recorded in a local hash-linked sequence. The browser can verify sequence,
+previous-hash links and event digests. This is local tamper-evidence, not a digital signature or
+independent timestamp. An administrator who can rewrite the entire database can recompute the
+chain. Preserve the chain-head hash outside the machine for an independent checkpoint.
+
+Projects and protocols are metadata-management infrastructure. They do not constitute ethics
+approval, institutional sponsorship, preregistration with an external registry, or scientific
+peer review. The current system is single-user/local-first; it does not yet implement access
+control, multi-user collaboration, role separation, electronic signatures, or external protocol
+registry submission.
