@@ -294,7 +294,7 @@ def _effective_screening_decision(
     ).fetchall()
     latest_by_reviewer: dict[str, str] = {}
     for row in rows:
-        latest_by_reviewer.setdefault(row["reviewer"], row["decision"])
+        latest_by_reviewer.setdefault(row["reviewer"].strip().casefold(), row["decision"])
     decisions = set(latest_by_reviewer.values())
     if not decisions:
         return None
@@ -434,7 +434,7 @@ def screening_conflicts(workspace: Path) -> list[dict[str, Any]]:
         ).fetchall()
         latest: dict[tuple[str, str, str], dict[str, Any]] = {}
         for row in rows:
-            key = (row["reference_id"], row["stage"], row["reviewer"])
+            key = (row["reference_id"], row["stage"], row["reviewer"].strip().casefold())
             latest.setdefault(key, dict(row))
         grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
         for (reference_id, stage, _), decision in latest.items():
@@ -502,9 +502,13 @@ def record_screening_consensus(
                 (reference_id, stage),
             ).fetchall()
             for row in rows:
-                latest.setdefault(row["reviewer"], row["decision"])
+                latest.setdefault(row["reviewer"].strip().casefold(), row["decision"])
+            if len(latest) < 2:
+                raise ValueError("At least two distinct reviewers are required before adjudication.")
             if len(set(latest.values())) < 2:
                 raise ValueError("Consensus is only required when current reviewer decisions conflict.")
+            if adjudicator.strip().casefold() in latest:
+                raise ValueError("Adjudicator must be independent of the screening reviewers.")
             cursor = db.execute(
                 """INSERT INTO screening_consensus
                 (reference_id,stage,decision,reason,adjudicator,created_at)
