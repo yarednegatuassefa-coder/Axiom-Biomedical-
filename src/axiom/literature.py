@@ -32,7 +32,7 @@ def _connect(workspace: Path) -> sqlite3.Connection:
     db.execute("PRAGMA journal_mode = WAL")
     db.executescript(
         """
-        CREATE TABLE IF NOT EXISTS references (
+        CREATE TABLE IF NOT EXISTS literature_references (
             reference_id TEXT PRIMARY KEY,
             dedup_key TEXT NOT NULL UNIQUE,
             title TEXT NOT NULL,
@@ -60,14 +60,14 @@ def _connect(workspace: Path) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS import_batch_items (
             batch_id TEXT NOT NULL REFERENCES import_batches(batch_id),
             source_index INTEGER NOT NULL,
-            reference_id TEXT REFERENCES references(reference_id),
+            reference_id TEXT REFERENCES literature_references(reference_id),
             outcome TEXT NOT NULL CHECK(outcome IN ('inserted','duplicate','invalid')),
             detail TEXT NOT NULL,
             PRIMARY KEY(batch_id, source_index)
         );
         CREATE TABLE IF NOT EXISTS screening_decisions (
             decision_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            reference_id TEXT NOT NULL REFERENCES references(reference_id),
+            reference_id TEXT NOT NULL REFERENCES literature_references(reference_id),
             stage TEXT NOT NULL CHECK(stage IN ('title_abstract','full_text')),
             decision TEXT NOT NULL CHECK(decision IN ('include','exclude','maybe')),
             reason TEXT NOT NULL,
@@ -76,7 +76,7 @@ def _connect(workspace: Path) -> sqlite3.Connection:
         );
         CREATE TABLE IF NOT EXISTS evidence_extractions (
             extraction_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            reference_id TEXT NOT NULL REFERENCES references(reference_id),
+            reference_id TEXT NOT NULL REFERENCES literature_references(reference_id),
             study_design TEXT NOT NULL,
             setting TEXT NOT NULL,
             population TEXT NOT NULL,
@@ -93,7 +93,7 @@ def _connect(workspace: Path) -> sqlite3.Connection:
             verification_status TEXT NOT NULL CHECK(verification_status IN ('draft','verified')),
             created_at TEXT NOT NULL
         );
-        CREATE INDEX IF NOT EXISTS idx_references_doi ON references(doi);
+        CREATE INDEX IF NOT EXISTS idx_literature_references_doi ON literature_references(doi);
         CREATE INDEX IF NOT EXISTS idx_screening_reference ON screening_decisions(reference_id, stage, decision_id);
         CREATE INDEX IF NOT EXISTS idx_extractions_reference ON evidence_extractions(reference_id, extraction_id);
         """
@@ -134,12 +134,12 @@ def parse_ris(text: str) -> list[dict[str, Any]]:
             "url": " ".join(_values(current, "UR")),
             "keywords": _values(current, "KW"),
             "record_type": " ".join(_values(current, "TY")) or "GEN",
-            "raw_record": "\\n".join(raw_lines),
+            "raw_record": "\n".join(raw_lines),
         })
         current = None
         raw_lines = []
 
-    for raw_line in text.lstrip("\\ufeff").splitlines():
+    for raw_line in text.lstrip("\ufeff").splitlines():
         line = raw_line.rstrip()
         match = RIS_TAG.match(line)
         if match:
@@ -211,7 +211,7 @@ def import_ris(workspace: Path, text: str, source_name: str = "literature.ris") 
                     continue
                 key = _dedup_key(record)
                 existing = db.execute(
-                    "SELECT reference_id FROM references WHERE dedup_key=?", (key,)
+                    "SELECT reference_id FROM literature_references WHERE dedup_key=?", (key,)
                 ).fetchone()
                 if existing:
                     duplicates += 1
@@ -222,7 +222,7 @@ def import_ris(workspace: Path, text: str, source_name: str = "literature.ris") 
                     continue
                 reference_id = hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
                 db.execute(
-                    """INSERT INTO references
+                    """INSERT INTO literature_references
                     (reference_id,dedup_key,title,authors_json,publication_year,journal,doi,abstract,url,
                      keywords_json,record_type,raw_record,imported_at)
                     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -252,7 +252,7 @@ def import_ris(workspace: Path, text: str, source_name: str = "literature.ris") 
     }
 
 
-def list_references(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
+def list_literature_references(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
     if not 1 <= limit <= 2000:
         raise ValueError("Reference list limit must be between 1 and 2000.")
     db = _connect(workspace)
@@ -263,7 +263,7 @@ def list_references(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
              AND s.stage='title_abstract' ORDER BY decision_id DESC LIMIT 1) AS title_abstract_decision,
             (SELECT decision FROM screening_decisions s WHERE s.reference_id=r.reference_id
              AND s.stage='full_text' ORDER BY decision_id DESC LIMIT 1) AS full_text_decision
-            FROM references r ORDER BY r.imported_at DESC, r.title LIMIT ?""",
+            FROM literature_references r ORDER BY r.imported_at DESC, r.title LIMIT ?""",
             (limit,),
         ).fetchall()
         result = []
@@ -298,7 +298,7 @@ def record_screening_decision(
     db = _connect(workspace)
     try:
         with db:
-            if not db.execute("SELECT 1 FROM references WHERE reference_id=?", (reference_id,)).fetchone():
+            if not db.execute("SELECT 1 FROM literature_references WHERE reference_id=?", (reference_id,)).fetchone():
                 raise ValueError("Reference not found.")
             cursor = db.execute(
                 """INSERT INTO screening_decisions
@@ -346,7 +346,7 @@ def record_evidence_extraction(
     db = _connect(workspace)
     try:
         with db:
-            if not db.execute("SELECT 1 FROM references WHERE reference_id=?", (reference_id,)).fetchone():
+            if not db.execute("SELECT 1 FROM literature_references WHERE reference_id=?", (reference_id,)).fetchone():
                 raise ValueError("Reference not found.")
             cursor = db.execute(
                 """INSERT INTO evidence_extractions
@@ -377,7 +377,7 @@ def list_extractions(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
     try:
         rows = db.execute(
             """SELECT e.*,r.title,r.doi FROM evidence_extractions e
-            JOIN references r USING(reference_id) ORDER BY e.extraction_id DESC LIMIT ?""",
+            JOIN literature_references r USING(reference_id) ORDER BY e.extraction_id DESC LIMIT ?""",
             (limit,),
         ).fetchall()
         return [dict(row) for row in rows]
@@ -386,7 +386,7 @@ def list_extractions(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
 
 
 def export_evidence_csv(workspace: Path) -> str:
-    references = list_references(workspace, limit=2000)
+    literature_references = list_literature_references(workspace, limit=2000)
     db = _connect(workspace)
     try:
         latest: dict[str, dict[str, Any]] = {}
@@ -404,7 +404,7 @@ def export_evidence_csv(workspace: Path) -> str:
     stream = io.StringIO(newline="")
     writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
     writer.writeheader()
-    for reference in references:
+    for reference in literature_references:
         row = dict(reference)
         row["authors"] = "; ".join(row.get("authors", []))
         row.update(latest.get(reference["reference_id"], {}))
@@ -415,7 +415,7 @@ def export_evidence_csv(workspace: Path) -> str:
 def literature_summary(workspace: Path) -> dict[str, int]:
     db = _connect(workspace)
     try:
-        references = db.execute("SELECT COUNT(*) FROM references").fetchone()[0]
+        literature_references = db.execute("SELECT COUNT(*) FROM literature_references").fetchone()[0]
         title_screened = db.execute(
             "SELECT COUNT(DISTINCT reference_id) FROM screening_decisions WHERE stage='title_abstract'"
         ).fetchone()[0]
@@ -428,9 +428,9 @@ def literature_summary(workspace: Path) -> dict[str, int]:
         ).fetchone()[0]
         batches = db.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0]
         return {
-            "references": references, "title_abstract_screened": title_screened,
-            "full_text_screened": full_text_screened, "references_with_extraction": extracted,
-            "references_with_verified_extraction": verified, "import_batches": batches,
+            "literature_references": literature_references, "title_abstract_screened": title_screened,
+            "full_text_screened": full_text_screened, "literature_references_with_extraction": extracted,
+            "literature_references_with_verified_extraction": verified, "import_batches": batches,
         }
     finally:
         db.close()
