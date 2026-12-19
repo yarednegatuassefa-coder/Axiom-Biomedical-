@@ -172,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
-        if not length or not length.isdigit() or int(length) > (2 * MAX_UPLOAD_BYTES + 1024 * 1024):
+        if not length or not length.isdigit() or int(length) > (2 * (((MAX_UPLOAD_BYTES + 2) // 3) * 4) + 1024 * 1024):
             self._json(413, {"error": "Request too large. Maximum is 25 MiB per file."})
             return
         if self.headers.get("Content-Type", "").split(";", 1)[0] != "application/json":
