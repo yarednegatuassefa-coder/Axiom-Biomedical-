@@ -26,7 +26,9 @@ from axiom.literature import (
     list_references,
     literature_summary,
     record_evidence_extraction,
+    record_screening_adjudication,
     record_screening_decision,
+    screening_work_queue,
 )
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.projects import (
@@ -378,6 +380,15 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError, RuntimeError) as exc:
                 self._json(400, {"error": str(exc)})
             return
+        if route == "/api/literature/screening-queue":
+            try:
+                self._json(200, {
+                    "title_abstract": screening_work_queue(WORKSPACE_ROOT, "title_abstract"),
+                    "full_text": screening_work_queue(WORKSPACE_ROOT, "full_text"),
+                })
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if route == "/api/literature/references":
             try:
                 self._json(200, {
@@ -481,7 +492,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
+        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/adjudicate", "/api/literature/extract", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
@@ -540,6 +551,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(ris_text, str):
                     raise TypeError("RIS content must be text.")
                 result = import_ris(WORKSPACE_ROOT, ris_text, payload.get("source_name", "literature.ris"))
+            elif route == "/api/literature/adjudicate":
+                result = record_screening_adjudication(
+                    WORKSPACE_ROOT, payload.get("reference_id"), payload.get("stage"),
+                    payload.get("resolution"), payload.get("reason"), payload.get("adjudicator"),
+                )
             elif route == "/api/literature/screen":
                 result = record_screening_decision(
                     WORKSPACE_ROOT, payload.get("reference_id"), payload.get("stage"),
