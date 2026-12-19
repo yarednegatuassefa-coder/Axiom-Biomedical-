@@ -1,5 +1,6 @@
 import gzip
 from pathlib import Path
+
 import pytest
 
 from axiom.genomics.vcf import inspect_vcf, parse_vcf_header, parse_vcf_record
