@@ -5,8 +5,9 @@ import re
 from datetime import date, datetime
 from functools import lru_cache
 from importlib.resources import files
-from jsonschema import Draft202012Validator, FormatChecker
 from typing import Any
+
+from jsonschema import Draft202012Validator, FormatChecker
 
 
 FORMAT_CHECKER = FormatChecker()
