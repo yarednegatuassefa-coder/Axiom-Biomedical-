@@ -51,7 +51,8 @@
 - [x] Reference-aware minimal sequence-allele representation and repeat left-alignment reports; preserve original VCF records and provenance.
 - [x] Conservative normalized VCF emission with GT and INFO/FORMAT A/R/G projection, provenance sidecar and fail-closed handling for unsupported cardinalities.
 - [x] Add pinned bcftools 1.21 / vt 0.57721 differential benchmark harness and synthetic CI fixture (tuple-level comparison only).
-- [ ] Validate against independently reviewed biological fixtures and compare GT/INFO/FORMAT semantics.
+- [x] Synthetic differential comparison of GT, INFO Number=A/R and FORMAT AD/PL semantics against bcftools 1.21; VT differences retained as diagnostic output.
+- [ ] Validate against independently reviewed biological fixtures and broaden caller/ploidy/edge-case coverage.
 - [ ] Variant annotation resource registry and consequence interpretation.
 - [ ] Independent scientific review of algorithm definitions and outputs.
 
