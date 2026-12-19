@@ -428,9 +428,9 @@ def literature_summary(workspace: Path) -> dict[str, int]:
         ).fetchone()[0]
         batches = db.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0]
         return {
-            "literature_references": literature_references, "title_abstract_screened": title_screened,
-            "full_text_screened": full_text_screened, "literature_references_with_extraction": extracted,
-            "literature_references_with_verified_extraction": verified, "import_batches": batches,
+            "references": literature_references, "title_abstract_screened": title_screened,
+            "full_text_screened": full_text_screened, "references_with_extraction": extracted,
+            "references_with_verified_extraction": verified, "import_batches": batches,
         }
     finally:
         db.close()
