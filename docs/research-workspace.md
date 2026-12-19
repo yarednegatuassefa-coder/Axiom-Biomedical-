@@ -79,7 +79,7 @@ Run comparison is metadata and byte-integrity comparison only. It does not prove
 
 Registry schema v2 stores a SHA-256 digest of each new run's provenance JSON in a separate `workflow_runs.provenance_sha256` column. The audit verifier recomputes the file digest and reports whether it matches the registry anchor. Existing v1 runs are retained and reported as legacy/unanchored; their historical provenance files are not silently assigned a trusted digest during migration.
 
-Every dataset registration and workflow completion/failure now appends a canonicalized event to `audit_chain`. Each event includes a monotonically increasing sequence, previous-event hash and its own SHA-256 hash. Verification checks sequence continuity, previous-hash links and event digests. The v1-to-v2 migration backfills existing `audit_events` in original event order.
+Every dataset registration and workflow completion/failure now appends a canonicalized event to `audit_chain`. Workflow events include the provenance digest, allowing per-run verification to cross-check the digest in the run row against the value committed in the hash chain. Each event includes a monotonically increasing sequence, previous-event hash and its own SHA-256 hash. Verification checks sequence continuity, previous-hash links and event digests. The v1-to-v2 migration backfills existing `audit_events` in original event order.
 
 The browser endpoint `/api/audit/verify` reports the chain head and validation errors. Individual run verification also reports the chain state and provenance-anchor status.
 
