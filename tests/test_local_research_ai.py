@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-import axiom.ai.local_research as local_research
+from axiom.ai import local_research
 from axiom.literature import import_ris, list_references, record_evidence_extraction
 
 
