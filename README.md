@@ -135,3 +135,10 @@ Axiom computes inverse-variance fixed-effect and DerSimonian-Laird random-effect
 estimates from comparable study-level effects and standard errors. This is not a substitute
 for protocol-driven evidence appraisal. See
 [docs/effect-size-meta-analysis.md](docs/effect-size-meta-analysis.md).
+
+
+## Risk-of-bias assessment
+
+Axiom records independent RoB 2 and ROBINS-I domain judgements, reviewer disagreements and
+adjudicated consensus. It does not calculate an automatic overall risk-of-bias judgement. See
+[docs/risk-of-bias-assessment.md](docs/risk-of-bias-assessment.md).
