@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import json
-import re
 from datetime import date, datetime
 from functools import lru_cache
 from importlib.resources import files
+import re
 from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -29,7 +29,7 @@ def _is_iso_datetime(value: object) -> bool:
     if not isinstance(value, str):
         return False
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except ValueError:
         return False
     return parsed.tzinfo is not None
