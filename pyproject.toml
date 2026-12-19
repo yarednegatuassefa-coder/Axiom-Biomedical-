@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Reproducible biomedical research infrastructure foundations"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary - all rights reserved unless otherwise stated" }
+license = "LicenseRef-Proprietary"
 authors = [{ name = "Axiom Biomedical" }]
 dependencies = []
 
