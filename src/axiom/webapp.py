@@ -19,6 +19,7 @@ from axiom.genomics.reference import register_reference as register_reference_en
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
+from axiom.genomics.variant_features import map_vcf_variants_to_features
 from axiom.literature import (
     export_evidence_csv,
     import_ris,
@@ -198,6 +199,27 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
             source = _decode_upload(item, {".vcf", ".gz"}, root / Path(name).name)
             result = validate_vcf_reference(source, REFERENCE_REGISTRY, assembly)
             return {"operation": operation, **result, "input_sha256": sha256_file(source)}
+        if operation == "map_variants_to_features":
+            if len(uploads) != 2:
+                raise ValueError("Variant-feature mapping requires one VCF and one GFF3/GTF file.")
+            assembly = payload.get("assembly_accession")
+            annotation_format = payload.get("annotation_format")
+            if not isinstance(assembly, str) or not assembly.strip():
+                raise ValueError("Choose a registered reference assembly.")
+            if annotation_format not in {"gff3", "gtf"}:
+                raise ValueError("Annotation format must be gff3 or gtf.")
+            vcf_item, annotation_item = uploads
+            vcf_name = vcf_item.get("name", "") if isinstance(vcf_item, dict) else ""
+            annotation_name = annotation_item.get("name", "") if isinstance(annotation_item, dict) else ""
+            vcf_source = _decode_upload(vcf_item, {".vcf", ".gz"}, root / Path(vcf_name).name)
+            annotation_suffix = ".gff3" if annotation_format == "gff3" else ".gtf"
+            annotation_source = _decode_upload(
+                annotation_item, {annotation_suffix}, root / ("annotation" + annotation_suffix)
+            )
+            result = map_vcf_variants_to_features(
+                vcf_source, annotation_source, annotation_format, REFERENCE_REGISTRY, assembly
+            )
+            return {"operation": operation, **result}
         if operation == "inspect_annotation":
             if len(uploads) != 1:
                 raise ValueError("Annotation inspection accepts exactly one GFF3 or GTF file.")
@@ -481,6 +503,7 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"},
                     {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, search logs, reviewer conflict adjudication, PRISMA-style flow counts, source-anchored extraction and CSV export"},
                     {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"},
+                    {"id": "variant_feature_overlap", "name": "Variant-to-Feature Overlap", "status": "Operational", "scope": "Reference-validated VCF allele coordinate overlap with GFF3/GTF gene, transcript, exon and CDS features; no consequence prediction"},
                     {"id": "project_governance", "name": "Project & Protocol Governance", "status": "Operational", "scope": "Project registry, immutable protocol versions, resource links, milestones, deviations and hash-linked local event history"},
                     {"id": "local_scientific_ai", "name": "Local Scientific AI Assistant", "status": "Optional", "scope": "Ollama localhost-only evidence retrieval, structured synthesis drafts and quote-string citation checks"}
                 ],
