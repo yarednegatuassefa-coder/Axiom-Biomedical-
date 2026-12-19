@@ -5,6 +5,7 @@ import json
 import zipfile
 from pathlib import Path
 
+from axiom.audit import compare_runs
 from axiom.registry import get_dataset, register_dataset
 from axiom.reproducibility import (
     export_experiment_package,
@@ -127,6 +128,8 @@ def test_snapshot_rerun_uses_same_workflow_inputs_and_outputs(tmp_path: Path) ->
         (workspace / "artifacts" / original_run_id / f"{original_run_id}-provenance.json").read_text()
     )
     assert rerun["outputs"][0]["sha256"] == original["outputs"][0]["sha256"]
+    comparison = compare_runs(workspace, original_run_id, rerun["run_id"])
+    assert comparison["reproducibility_assessment"]["exact_execution_reproduction"] is True
 
 
 def test_snapshot_rerun_refuses_changed_registered_input(tmp_path: Path) -> None:
