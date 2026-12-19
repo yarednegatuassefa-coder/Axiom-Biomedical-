@@ -117,3 +117,10 @@ Axiom calculates descriptive genotype call rates, observed allele frequencies, d
 heterozygosity, ploidy counts and transition/transversion metrics from sample-level VCF data.
 It does not automatically filter data or make clinical interpretations. See
 [docs/vcf-cohort-qc.md](docs/vcf-cohort-qc.md).
+
+
+## Omics study design validation
+
+Axiom validates sample metadata alignment and checks the structural rank of a categorical
+count-matrix design before modelling. It does not fit statistical models or calculate
+inferential results. See [docs/omics-study-design.md](docs/omics-study-design.md).
