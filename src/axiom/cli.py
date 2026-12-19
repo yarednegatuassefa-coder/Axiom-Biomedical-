@@ -8,7 +8,7 @@ from typing import Any
 
 from axiom.demo_pipeline import run_synthetic_demo
 from axiom.genomics.alignment import global_align, local_align
-from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences
+from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences, validate_paired_fastq
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
 from axiom.workflow import run_workflow
@@ -109,6 +109,10 @@ def main() -> int:
     sequence_qc.add_argument("--format", choices=("fasta", "fastq"), required=True)
     sequence_qc.add_argument("--alphabet", choices=("dna", "rna"), default="dna")
 
+    paired = sub.add_parser("inspect-paired-fastq", help="Check paired FASTQ synchronization, identifiers and mate annotations")
+    paired.add_argument("--read1", type=Path, required=True)
+    paired.add_argument("--read2", type=Path, required=True)
+
     align = sub.add_parser("align-sequences", help="Align the first FASTA records from two sequence files")
     align.add_argument("--query", type=Path, required=True)
     align.add_argument("--target", type=Path, required=True)
@@ -195,11 +199,7 @@ def main() -> int:
                 "target_file": target_path.name,
                 "target_sha256": sha256_file(target_path),
                 "target_record": target_record.identifier,
-                "scoring": {
-                    "match": args.match_score,
-                    "mismatch": args.mismatch_score,
-                    "linear_gap": args.gap_penalty,
-                },
+                "scoring": {"match": args.match_score, "mismatch": args.mismatch_score, "linear_gap": args.gap_penalty},
                 "alignment": alignment.to_dict(),
                 "limitations": [
                     "Pairwise alignment is not proof of organism identity or clinical significance.",
@@ -210,11 +210,21 @@ def main() -> int:
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
+        if args.command == "inspect-paired-fastq":
+            summary = validate_paired_fastq(args.read1, args.read2)
+            print(json.dumps({
+                "status": "valid",
+                "summary": summary.to_dict(),
+                "limitations": [
+                    "Pair synchronization and header consistency do not establish read quality or biological validity.",
+                    "Only sequential paired FASTQ validation is provided; no trimming, repair or reordering is attempted.",
+                ],
+            }, indent=2, sort_keys=True))
+            return 0
+
         if args.command == "inspect-sequences":
             alphabet = DNA_IUPAC if args.alphabet == "dna" else RNA_IUPAC
-            summary = profile_sequences(
-                iter_sequences(args.file, args.format, alphabet=alphabet)
-            )
+            summary = profile_sequences(iter_sequences(args.file, args.format, alphabet=alphabet))
             result = {
                 "source_file": args.file.name,
                 "format": args.format,
@@ -223,7 +233,7 @@ def main() -> int:
                 "limitations": [
                     "Descriptive sequence QC is not biological validation.",
                     "FASTQ quality scores are interpreted as Phred+33.",
-                    "Only uncompressed FASTA and FASTQ are supported in this release."
+                    "Plain and gzip-compressed inputs are supported; BGZF random access is not.",
                 ]
             }
             print(json.dumps(result, indent=2, sort_keys=True))
