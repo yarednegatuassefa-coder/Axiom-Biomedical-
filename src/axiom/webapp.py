@@ -18,7 +18,6 @@ from axiom.genomics.reference import register_reference as register_reference_en
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
-from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.literature import (
     export_evidence_csv,
     import_ris,
@@ -28,6 +27,7 @@ from axiom.literature import (
     record_evidence_extraction,
     record_screening_decision,
 )
+from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.registry import (
     list_datasets,
     list_runs,
