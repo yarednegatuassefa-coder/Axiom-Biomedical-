@@ -18,6 +18,7 @@ from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences, val
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.variant_features import map_vcf_variants_to_features
 from axiom.genomics.variant_normalization import normalize_vcf_alleles
+from axiom.genomics.variant_qc import inspect_vcf_cohort_qc
 from axiom.genomics.vcf import inspect_vcf
 from axiom.genomics.vcf_emission import emit_normalized_vcf
 from axiom.omics.matrix_qc import inspect_count_matrix
@@ -129,6 +130,9 @@ def main() -> int:
     variant_map.add_argument("--annotation-format", choices=("gff3", "gtf"), required=True)
     variant_map.add_argument("--reference-registry", type=Path, required=True)
     variant_map.add_argument("--assembly-accession", required=True)
+
+    variant_qc = sub.add_parser("inspect-variant-qc", help="Calculate descriptive cohort genotype QC metrics from VCF sample genotypes")
+    variant_qc.add_argument("--file", type=Path, required=True)
 
     vcf = sub.add_parser("inspect-vcf", help="Validate a VCF file and summarize variant records")
     vcf.add_argument("--file", type=Path, required=True)
@@ -339,6 +343,10 @@ def main() -> int:
 
         if args.command == "inspect-count-matrix":
             print(json.dumps(inspect_count_matrix(args.file), indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "inspect-variant-qc":
+            print(json.dumps(inspect_vcf_cohort_qc(args.file), indent=2, sort_keys=True))
             return 0
 
         if args.command == "inspect-vcf":
