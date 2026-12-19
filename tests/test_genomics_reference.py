@@ -154,3 +154,24 @@ def test_vcf_reference_validation_rejects_unknown_contig(tmp_path):
 def test_load_reference_rejects_missing_assembly(tmp_path):
     with pytest.raises(ValueError, match="not registered"):
         load_reference(tmp_path / "missing.json", "UNKNOWN")
+
+
+def test_registry_keeps_separate_indexes_for_multiple_assemblies(tmp_path):
+    fasta = reference_file(tmp_path)
+    registry = tmp_path / "references.json"
+    first = register_reference(fasta, metadata_file(tmp_path, "SYNTHETIC-A"), registry)
+    metadata = metadata_file(tmp_path, "SYNTHETIC-B")
+    second = register_reference(fasta, metadata, registry)
+    assert first["index_path"] != second["index_path"]
+    assert Path(first["index_path"]).is_file()
+    assert Path(second["index_path"]).is_file()
+    assert load_reference(registry, "SYNTHETIC-A")["assembly_accession"] == "SYNTHETIC-A"
+
+
+def test_detects_reference_index_mutation(tmp_path):
+    fasta = reference_file(tmp_path)
+    registry = tmp_path / "references.json"
+    record = register_reference(fasta, metadata_file(tmp_path), registry)
+    Path(record["index_path"]).write_text("corrupt\\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="index checksum changed"):
+        load_reference(registry, "SYNTHETIC-TEST-1")
