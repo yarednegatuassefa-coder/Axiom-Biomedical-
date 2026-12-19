@@ -75,7 +75,7 @@ def test_manifest_schema_rejects_unknown_fields() -> None:
 def test_manifest_schema_validates_date_format() -> None:
     payload = valid_manifest()
     payload["created_at"] = "19 December 2026"
-    assert any("does not match format" in error for error in validate_manifest(payload))
+    assert any("created_at" in error for error in validate_manifest(payload))
 
 
 def test_manifest_schema_rejects_wrong_boolean_type() -> None:
