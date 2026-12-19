@@ -69,8 +69,8 @@ def test_sequence_qc_excludes_ambiguous_bases_from_gc_denominator():
 def test_fastq_quality_statistics():
     record = list(iter_fastq(StringIO("@read\nACGT\n+\n!5?I\n")))[0]
     qc = profile_sequence(record)
-    assert qc.mean_phred == pytest.approx(23.5)
-    assert qc.median_phred == pytest.approx(24.5)
+    assert qc.mean_phred == pytest.approx(22.5)
+    assert qc.median_phred == pytest.approx(25.0)
     assert qc.q20_fraction == pytest.approx(0.75)
     assert qc.q30_fraction == pytest.approx(0.5)
 
@@ -86,3 +86,20 @@ def test_collection_profile_tracks_duplicate_identifiers():
 def test_collection_profile_rejects_empty_collection():
     with pytest.raises(ValueError, match="empty sequence collection"):
         profile_sequences([])
+
+
+def test_rna_qc_counts_uracil_in_canonical_denominator():
+    from axiom.genomics.sequence_io import RNA_IUPAC
+
+    record = list(iter_fasta(StringIO(">rna\\nACGU\\n"), alphabet=RNA_IUPAC))[0]
+    qc = profile_sequence(record)
+    assert qc.gc_percent == pytest.approx(50.0)
+    assert qc.u_count == 1
+    assert qc.t_count == 0
+
+
+def test_collection_profile_counts_alignment_gaps():
+    records = list(iter_fasta(StringIO(">aligned\\nAC-G\\n")))
+    summary = profile_sequences(records)
+    assert summary["gap_bases"] == 1
+    assert summary["gc_percent"] == pytest.approx(66.6666667)
