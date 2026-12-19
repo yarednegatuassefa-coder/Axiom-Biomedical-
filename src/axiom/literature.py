@@ -93,6 +93,27 @@ def _connect(workspace: Path) -> sqlite3.Connection:
             verification_status TEXT NOT NULL CHECK(verification_status IN ('draft','verified')),
             created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS literature_searches (
+            search_id TEXT PRIMARY KEY,
+            database_name TEXT NOT NULL,
+            query_text TEXT NOT NULL,
+            search_date TEXT NOT NULL,
+            retrieved_count INTEGER NOT NULL,
+            searched_by TEXT NOT NULL,
+            export_file_name TEXT NOT NULL,
+            export_sha256 TEXT NOT NULL,
+            notes TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS screening_consensus (
+            consensus_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reference_id TEXT NOT NULL REFERENCES literature_references(reference_id),
+            stage TEXT NOT NULL CHECK(stage IN ('title_abstract','full_text')),
+            decision TEXT NOT NULL CHECK(decision IN ('include','exclude','maybe')),
+            reason TEXT NOT NULL,
+            adjudicator TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
         CREATE INDEX IF NOT EXISTS idx_literature_references_doi ON literature_references(doi);
         CREATE INDEX IF NOT EXISTS idx_screening_reference ON screening_decisions(reference_id, stage, decision_id);
         CREATE INDEX IF NOT EXISTS idx_extractions_reference ON evidence_extractions(reference_id, extraction_id);
@@ -252,18 +273,38 @@ def import_ris(workspace: Path, text: str, source_name: str = "literature.ris") 
     }
 
 
+def _effective_screening_decision(
+    db: sqlite3.Connection, reference_id: str, stage: str,
+) -> str | None:
+    consensus = db.execute(
+        """SELECT decision FROM screening_consensus
+        WHERE reference_id=? AND stage=? ORDER BY consensus_id DESC LIMIT 1""",
+        (reference_id, stage),
+    ).fetchone()
+    if consensus:
+        return consensus["decision"]
+    rows = db.execute(
+        """SELECT reviewer,decision FROM screening_decisions
+        WHERE reference_id=? AND stage=? ORDER BY decision_id DESC""",
+        (reference_id, stage),
+    ).fetchall()
+    latest_by_reviewer: dict[str, str] = {}
+    for row in rows:
+        latest_by_reviewer.setdefault(row["reviewer"], row["decision"])
+    decisions = set(latest_by_reviewer.values())
+    if not decisions:
+        return None
+    return next(iter(decisions)) if len(decisions) == 1 else "conflict"
+
+
 def list_references(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
     if not 1 <= limit <= 2000:
         raise ValueError("Reference list limit must be between 1 and 2000.")
     db = _connect(workspace)
     try:
         rows = db.execute(
-            """SELECT r.*,
-            (SELECT decision FROM screening_decisions s WHERE s.reference_id=r.reference_id
-             AND s.stage='title_abstract' ORDER BY decision_id DESC LIMIT 1) AS title_abstract_decision,
-            (SELECT decision FROM screening_decisions s WHERE s.reference_id=r.reference_id
-             AND s.stage='full_text' ORDER BY decision_id DESC LIMIT 1) AS full_text_decision
-            FROM literature_references r ORDER BY r.imported_at DESC, r.title LIMIT ?""",
+            """SELECT r.* FROM literature_references r
+            ORDER BY r.imported_at DESC, r.title LIMIT ?""",
             (limit,),
         ).fetchall()
         result = []
@@ -271,6 +312,12 @@ def list_references(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
             item = dict(row)
             item["authors"] = json.loads(item.pop("authors_json"))
             item["keywords"] = json.loads(item.pop("keywords_json"))
+            item["title_abstract_decision"] = _effective_screening_decision(
+                db, item["reference_id"], "title_abstract"
+            )
+            item["full_text_decision"] = _effective_screening_decision(
+                db, item["reference_id"], "full_text"
+            )
             item.pop("raw_record", None)
             item.pop("dedup_key", None)
             result.append(item)
@@ -313,6 +360,211 @@ def record_screening_decision(
         "decision": decision, "reason": reason, "reviewer": reviewer.strip(),
         "created_at": created_at,
     }
+
+
+def record_literature_search(
+    workspace: Path, database_name: str, query_text: str, search_date: str,
+    retrieved_count: int, searched_by: str, export_file_name: str = "",
+    export_sha256: str = "", notes: str = "",
+) -> dict[str, Any]:
+    for field, value in (("database", database_name), ("query", query_text), ("searched_by", searched_by)):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Search {field} is required.")
+    try:
+        datetime.strptime(search_date, "%Y-%m-%d")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Search date must use YYYY-MM-DD.") from exc
+    if isinstance(retrieved_count, bool) or not isinstance(retrieved_count, int) or retrieved_count < 0:
+        raise ValueError("Retrieved record count must be a non-negative integer.")
+    if not isinstance(export_file_name, str) or not isinstance(export_sha256, str):
+        raise TypeError("Search export metadata must be text.")
+    if export_sha256 and not re.fullmatch(r"[0-9a-f]{64}", export_sha256):
+        raise ValueError("Search export SHA-256 must contain 64 lowercase hexadecimal characters.")
+    if not isinstance(notes, str):
+        raise TypeError("Search notes must be text.")
+    created_at = _now()
+    search_id = hashlib.sha256(
+        f"{database_name}|{query_text}|{search_date}|{created_at}".encode("utf-8")
+    ).hexdigest()[:24]
+    db = _connect(workspace)
+    try:
+        with db:
+            db.execute(
+                """INSERT INTO literature_searches
+                (search_id,database_name,query_text,search_date,retrieved_count,searched_by,
+                 export_file_name,export_sha256,notes,created_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    search_id, database_name.strip(), query_text.strip(), search_date,
+                    retrieved_count, searched_by.strip(), Path(export_file_name).name,
+                    export_sha256, notes.strip(), created_at,
+                ),
+            )
+    finally:
+        db.close()
+    return {
+        "search_id": search_id, "database_name": database_name.strip(),
+        "search_date": search_date, "retrieved_count": retrieved_count,
+        "export_sha256": export_sha256, "created_at": created_at,
+    }
+
+
+def list_literature_searches(workspace: Path) -> list[dict[str, Any]]:
+    db = _connect(workspace)
+    try:
+        return [
+            dict(row) for row in db.execute(
+                "SELECT * FROM literature_searches ORDER BY search_date DESC,created_at DESC"
+            ).fetchall()
+        ]
+    finally:
+        db.close()
+
+
+def screening_conflicts(workspace: Path) -> list[dict[str, Any]]:
+    db = _connect(workspace)
+    try:
+        rows = db.execute(
+            """SELECT reference_id,stage,reviewer,decision,reason,decision_id
+            FROM screening_decisions ORDER BY decision_id DESC"""
+        ).fetchall()
+        latest: dict[tuple[str, str, str], dict[str, Any]] = {}
+        for row in rows:
+            key = (row["reference_id"], row["stage"], row["reviewer"])
+            latest.setdefault(key, dict(row))
+        grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        for (reference_id, stage, _), decision in latest.items():
+            grouped.setdefault((reference_id, stage), []).append(decision)
+        conflicts = []
+        for (reference_id, stage), decisions in grouped.items():
+            if len({item["decision"] for item in decisions}) < 2:
+                continue
+            consensus = db.execute(
+                """SELECT decision,reason,adjudicator,created_at FROM screening_consensus
+                WHERE reference_id=? AND stage=? ORDER BY consensus_id DESC LIMIT 1""",
+                (reference_id, stage),
+            ).fetchone()
+            reference = db.execute(
+                "SELECT title,doi FROM literature_references WHERE reference_id=?",
+                (reference_id,),
+            ).fetchone()
+            conflicts.append({
+                "reference_id": reference_id,
+                "title": reference["title"] if reference else "",
+                "doi": reference["doi"] if reference else None,
+                "stage": stage,
+                "reviewer_decisions": [
+                    {
+                        "reviewer": item["reviewer"], "decision": item["decision"],
+                        "reason": item["reason"], "decision_id": item["decision_id"],
+                    }
+                    for item in sorted(decisions, key=lambda item: item["reviewer"].lower())
+                ],
+                "consensus": dict(consensus) if consensus else None,
+                "resolved": consensus is not None,
+            })
+        return sorted(conflicts, key=lambda item: (item["stage"], item["title"].lower()))
+    finally:
+        db.close()
+
+
+def record_screening_consensus(
+    workspace: Path, reference_id: str, stage: str, decision: str,
+    reason: str, adjudicator: str,
+) -> dict[str, Any]:
+    if not isinstance(reference_id, str) or not SAFE_REFERENCE_ID.fullmatch(reference_id):
+        raise ValueError("Reference ID must be a 32-character lowercase hexadecimal identifier.")
+    if stage not in {"title_abstract", "full_text"}:
+        raise ValueError("Screening stage must be title_abstract or full_text.")
+    if decision not in {"include", "exclude", "maybe"}:
+        raise ValueError("Consensus decision must be include, exclude or maybe.")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError("Consensus rationale is required.")
+    if not isinstance(adjudicator, str) or not adjudicator.strip():
+        raise ValueError("Adjudicator identity is required.")
+    created_at = _now()
+    db = _connect(workspace)
+    try:
+        with db:
+            if not db.execute(
+                "SELECT 1 FROM literature_references WHERE reference_id=?", (reference_id,)
+            ).fetchone():
+                raise ValueError("Reference not found.")
+            latest: dict[str, str] = {}
+            rows = db.execute(
+                """SELECT reviewer,decision FROM screening_decisions
+                WHERE reference_id=? AND stage=? ORDER BY decision_id DESC""",
+                (reference_id, stage),
+            ).fetchall()
+            for row in rows:
+                latest.setdefault(row["reviewer"], row["decision"])
+            if len(set(latest.values())) < 2:
+                raise ValueError("Consensus is only required when current reviewer decisions conflict.")
+            cursor = db.execute(
+                """INSERT INTO screening_consensus
+                (reference_id,stage,decision,reason,adjudicator,created_at)
+                VALUES(?,?,?,?,?,?)""",
+                (reference_id, stage, decision, reason.strip(), adjudicator.strip(), created_at),
+            )
+            consensus_id = cursor.lastrowid
+    finally:
+        db.close()
+    return {
+        "consensus_id": consensus_id, "reference_id": reference_id, "stage": stage,
+        "decision": decision, "reason": reason.strip(), "adjudicator": adjudicator.strip(),
+        "created_at": created_at,
+    }
+
+
+def prisma_flow_counts(workspace: Path) -> dict[str, int]:
+    db = _connect(workspace)
+    try:
+        identified = db.execute("SELECT COUNT(*) FROM import_batch_items").fetchone()[0]
+        duplicates = db.execute(
+            "SELECT COUNT(*) FROM import_batch_items WHERE outcome='duplicate'"
+        ).fetchone()[0]
+        invalid = db.execute(
+            "SELECT COUNT(*) FROM import_batch_items WHERE outcome='invalid'"
+        ).fetchone()[0]
+        reference_ids = [
+            row["reference_id"] for row in db.execute(
+                "SELECT reference_id FROM literature_references"
+            ).fetchall()
+        ]
+        title_decisions = {
+            reference_id: _effective_screening_decision(db, reference_id, "title_abstract")
+            for reference_id in reference_ids
+        }
+        full_decisions = {
+            reference_id: _effective_screening_decision(db, reference_id, "full_text")
+            for reference_id in reference_ids
+        }
+        title_screened = sum(value in {"include", "exclude", "maybe"} for value in title_decisions.values())
+        title_excluded = sum(value == "exclude" for value in title_decisions.values())
+        title_conflicts = sum(value == "conflict" for value in title_decisions.values())
+        reports_sought = sum(value in {"include", "maybe"} for value in title_decisions.values())
+        full_assessed = sum(value in {"include", "exclude", "maybe"} for value in full_decisions.values())
+        full_excluded = sum(value == "exclude" for value in full_decisions.values())
+        full_conflicts = sum(value == "conflict" for value in full_decisions.values())
+        included = sum(value == "include" for value in full_decisions.values())
+        return {
+            "records_identified": identified,
+            "duplicates_removed": duplicates,
+            "invalid_records_before_screening": invalid,
+            "unique_references_registered": len(reference_ids),
+            "records_awaiting_title_abstract_screening": max(0, len(reference_ids) - title_screened - title_conflicts),
+            "records_screened_title_abstract": title_screened,
+            "records_excluded_title_abstract": title_excluded,
+            "title_abstract_conflicts_unresolved": title_conflicts,
+            "reports_sought_for_retrieval": reports_sought,
+            "full_text_reports_not_yet_assessed": max(0, reports_sought - full_assessed - full_conflicts),
+            "full_text_reports_assessed": full_assessed,
+            "full_text_reports_excluded": full_excluded,
+            "full_text_conflicts_unresolved": full_conflicts,
+            "studies_included": included,
+        }
+    finally:
+        db.close()
 
 
 def record_evidence_extraction(
