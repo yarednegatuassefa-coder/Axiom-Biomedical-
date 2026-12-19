@@ -206,7 +206,7 @@ def map_vcf_variants_to_features(
             "file_name": annotation.name,
             "sha256": sha256_file(annotation),
             "features": annotation_validation["features"],
-            "feature_types": annotation_validation["feature_types"],
+            "feature_type_counts": annotation_validation["feature_type_counts"],
         },
         "reference_validation": reference_validation,
         "variants": variants,
