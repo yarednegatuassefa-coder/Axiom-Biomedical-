@@ -73,6 +73,7 @@ def profile_sequences(records: Iterable[SequenceRecord]) -> dict[str, object]:
     total_gc = 0
     total_unambiguous = 0
     total_ambiguous = 0
+    total_gaps = 0
     lengths: list[int] = []
     ids: set[str] = set()
     duplicate_ids: set[str] = set()
@@ -86,6 +87,7 @@ def profile_sequences(records: Iterable[SequenceRecord]) -> dict[str, object]:
         total_gc += qc.gc_count
         total_unambiguous += qc.a_count + qc.c_count + qc.g_count + qc.t_count
         total_ambiguous += qc.ambiguous_count
+        total_gaps += qc.gap_count
         lengths.append(qc.length)
     if not count:
         raise ValueError("Cannot profile an empty sequence collection.")
@@ -97,6 +99,6 @@ def profile_sequences(records: Iterable[SequenceRecord]) -> dict[str, object]:
         "maximum_length": max(lengths),
         "gc_percent": (100.0 * total_gc / total_unambiguous) if total_unambiguous else None,
         "ambiguous_bases": total_ambiguous,
-        "gap_bases": sum(record.sequence.count("-") for record in []),
+        "gap_bases": total_gaps,
         "duplicate_identifiers": sorted(duplicate_ids),
     }
