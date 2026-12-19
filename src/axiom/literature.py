@@ -491,6 +491,11 @@ def screening_work_queue(
             reviewer_decisions = by_reference.get(reference_id, [])
             unique_decisions = {item["decision"] for item in reviewer_decisions}
             adjudication = adjudicated.get(reference_id)
+            latest_decision_at = max(
+                (item["created_at"] for item in reviewer_decisions), default=""
+            )
+            if adjudication and latest_decision_at > adjudication["created_at"]:
+                adjudication = None
             if adjudication:
                 status = "adjudicated"
             elif len(reviewer_decisions) < 2:
