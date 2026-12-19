@@ -153,6 +153,20 @@ def verify_audit_chain(workspace: Path) -> dict[str, Any]:
         db.close()
 
 
+def get_run_audit_anchors(workspace: Path, run_id: str) -> list[dict[str, Any]]:
+    db = connect_registry(workspace)
+    try:
+        rows = db.execute(
+            """SELECT sequence,event_type,details_json,event_hash FROM audit_chain
+            WHERE subject_id=? AND event_type IN ('workflow.completed','workflow.failed')
+            ORDER BY sequence""",
+            (run_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        db.close()
+
+
 def register_dataset(workspace: Path, manifest: dict[str, Any], source_file: Path) -> dict[str, Any]:
     source_file = source_file.expanduser().resolve(strict=True)
     if not source_file.is_file():
@@ -218,7 +232,11 @@ def record_workflow_run(workspace: Path, record: dict[str, Any]) -> None:
               (run_id,workflow_id,workflow_version,status,started_at,completed_at,workflow_sha256,provenance_path,summary_json,provenance_sha256)
               VALUES (:run_id,:workflow_id,:workflow_version,:status,:started_at,:completed_at,:workflow_sha256,:provenance_path,:summary_json,:provenance_sha256)""", record)
             event_type = "workflow.completed" if record["status"] == "succeeded" else "workflow.failed"
-            _record_event(db, record["completed_at"], event_type, record["run_id"], record["summary_json"])
+            event_details = json.dumps({
+                "summary": json.loads(record["summary_json"]),
+                "provenance_sha256": record["provenance_sha256"],
+            }, sort_keys=True)
+            _record_event(db, record["completed_at"], event_type, record["run_id"], event_details)
     finally:
         db.close()
 
