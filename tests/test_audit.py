@@ -134,3 +134,17 @@ def test_v1_registry_migration_backfills_existing_audit_events(tmp_path: Path) -
             "SELECT value FROM registry_metadata WHERE key='schema_version'"
         ).fetchone()[0]
     assert version == "2"
+
+
+def test_registry_anchor_is_checked_against_chained_run_event(tmp_path: Path) -> None:
+    import sqlite3
+
+    workspace, run_id = make_run(tmp_path, "anchor-tamper")
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        connection.execute(
+            "UPDATE workflow_runs SET provenance_sha256=? WHERE run_id=?",
+            ("0" * 64, run_id),
+        )
+    result = verify_run_integrity(workspace, run_id)
+    assert result["provenance_registry_anchor"] == "match"
+    assert result["provenance_chain_anchor"] == "mismatch"
