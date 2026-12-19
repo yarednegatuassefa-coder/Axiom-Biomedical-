@@ -179,3 +179,68 @@ def test_workspace_rejects_restricted_dataset_before_persistence(tmp_path, monke
             "file": upload("restricted.csv", b"value\n1\n"),
         })
     assert not (workspace / "datasets").exists()
+
+
+
+def test_failed_workflow_is_persisted_with_provenance_and_audit_event(tmp_path, monkeypatch) -> None:
+    import json
+    import sqlite3
+
+    from axiom import webapp
+
+    workspace = tmp_path / "workbench"
+    monkeypatch.setattr(webapp, "WORKSPACE_ROOT", workspace)
+    monkeypatch.setattr(webapp, "DATASET_DIR", workspace / "datasets")
+    manifest = {
+        "manifest_version": "1.0",
+        "dataset_id": "SYNTHETIC-FAIL-001",
+        "title": "Synthetic integrity test",
+        "description": "Fabricated fixture for failure-path testing.",
+        "data_classification": "synthetic",
+        "data_origin": "Axiom fabricated fixture",
+        "access_basis": "Created locally for software testing",
+        "consent_or_authority_reference": "Not applicable; synthetic data",
+        "contains_direct_identifiers": False,
+        "contains_indirect_identifiers": False,
+        "permitted_uses": ["software testing"],
+        "prohibited_uses": ["clinical interpretation"],
+        "license_or_terms": "Fabricated test data",
+        "created_at": "2026-12-19T00:00:00Z",
+        "created_by": "Axiom test suite",
+    }
+    registered = webapp.register_workspace_dataset({
+        "manifest": manifest,
+        "file": upload("measurements.csv", b"sample,value\nS1,10\n"),
+    })
+    source = Path(registered["source_path"])
+    source.write_bytes(b"sample,value\nS1,999\n")
+    workflow = {
+        "workflow_version": "1.0",
+        "workflow_id": "SYNTHETIC-INTEGRITY-CHECK",
+        "title": "Detect modified dataset",
+        "steps": [{
+            "step_id": "verify_dataset",
+            "operation": "csv_profile",
+            "dataset_id": "SYNTHETIC-FAIL-001",
+            "output": "profile.json",
+        }],
+    }
+
+    with pytest.raises(RuntimeError, match="Dataset integrity check failed"):
+        webapp.execute_workspace_workflow({"workflow": workflow})
+
+    runs = webapp.list_runs(workspace)
+    assert len(runs) == 1
+    assert runs[0]["status"] == "failed"
+    provenance_path = Path(runs[0]["provenance_path"])
+    provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+    assert provenance["status"] == "failed"
+    assert provenance["failure"]["type"] == "ValueError"
+    assert "integrity check failed" in provenance["failure"]["message"]
+
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        event = connection.execute(
+            "SELECT event_type FROM audit_events WHERE subject_id=?",
+            (runs[0]["run_id"],),
+        ).fetchone()
+    assert event == ("workflow.failed",)
