@@ -70,5 +70,5 @@ def export_experiment_package(workspace: Path, run_id: str, destination: Path) -
     with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name, path in sorted(members.items()):
             archive.write(path, arcname=name)
-        archive.writestr("manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\\n")
+        archive.writestr("manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     return {"path": str(destination), "sha256": sha256_file(destination), "file_count": len(members) + 1, "manifest": manifest}
