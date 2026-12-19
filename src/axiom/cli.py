@@ -20,8 +20,8 @@ from axiom.genomics.variant_normalization import normalize_vcf_alleles
 from axiom.genomics.vcf import inspect_vcf
 from axiom.genomics.vcf_emission import emit_normalized_vcf
 from axiom.omics.matrix_qc import inspect_count_matrix
-from axiom.schema_validation import validate_json_schema
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
+from axiom.schema_validation import validate_json_schema
 from axiom.workflow import run_workflow
 
 REQUIRED_FIELDS = {
