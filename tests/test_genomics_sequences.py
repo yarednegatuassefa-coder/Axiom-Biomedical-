@@ -24,7 +24,7 @@ def test_fasta_rejects_invalid_symbols():
 
 
 def test_fasta_accepts_alignment_gap_symbols():
-    record = list(iter_fasta(StringIO(">aligned\\nACGT.-\\n")))[0]
+    record = list(iter_fasta(StringIO(">aligned\nACGT.-\n")))[0]
     assert record.sequence == "ACGT--"
 
 
@@ -91,7 +91,7 @@ def test_collection_profile_rejects_empty_collection():
 def test_rna_qc_counts_uracil_in_canonical_denominator():
     from axiom.genomics.sequence_io import RNA_IUPAC
 
-    record = list(iter_fasta(StringIO(">rna\\nACGU\\n"), alphabet=RNA_IUPAC))[0]
+    record = list(iter_fasta(StringIO(">rna\nACGU\n"), alphabet=RNA_IUPAC))[0]
     qc = profile_sequence(record)
     assert qc.gc_percent == pytest.approx(50.0)
     assert qc.u_count == 1
@@ -99,7 +99,7 @@ def test_rna_qc_counts_uracil_in_canonical_denominator():
 
 
 def test_collection_profile_counts_alignment_gaps():
-    records = list(iter_fasta(StringIO(">aligned\\nAC-G\\n")))
+    records = list(iter_fasta(StringIO(">aligned\nAC-G\n")))
     summary = profile_sequences(records)
     assert summary["gap_bases"] == 1
     assert summary["gc_percent"] == pytest.approx(66.6666667)
