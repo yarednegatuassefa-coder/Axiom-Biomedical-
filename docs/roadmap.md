@@ -11,16 +11,21 @@
 - [x] Dataset manifest schema and starter structural validation.
 - [x] Deterministic synthetic end-to-end pipeline.
 - [x] Output checksums and run provenance record.
-- [x] CI lint, tests and synthetic pipeline execution (must remain green).
+- [x] CI lint, tests and synthetic pipeline execution (successful on runs #16–#21; subsequent changes require fresh checks).
 - [ ] Pinned dependency lock and software bill of materials.
 - [ ] Schema validation wired to the JSON Schema contract.
 - [ ] Run registry and immutable input references.
 
 ## Stage 2 — Axiom AMR Atlas: evidence-mapping pilot
 - [x] Select provisional programme: human-health AMR evidence mapping in Ethiopia.
-- [x] Define a cautious research question and initial protocol.
-- [ ] Appoint a qualified AMR/microbiology scientific lead and independent reviewer.
-- [ ] Finalize protocol with scientific lead; register it where appropriate before formal review.
+- [x] Define a cautious research question and initial protocol draft.
+- [x] Align programme context with Ethiopia's Fourth National Action Plan (2026–2030).
+- [x] Draft PubMed/MEDLINE and Europe PMC search strategies.
+- [x] Create search, screening and study-level extraction templates.
+- [ ] Recruit qualified AMR/microbiology scientific lead and independent reviewer.
+- [ ] Finalize protocol and search syntax with scientific/information specialists.
+- [ ] Confirm institutional ethics/review determination and source reuse conditions.
+- [ ] Freeze and timestamp approved protocol before formal searches.
 - [ ] Run reproducible literature searches and deduplicate records.
 - [ ] Screen studies in duplicate; record exclusions and reasons.
 - [ ] Extract study methods, organisms, specimens, locations, years and reported susceptibility results.
