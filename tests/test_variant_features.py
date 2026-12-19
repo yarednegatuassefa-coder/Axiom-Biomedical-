@@ -108,7 +108,7 @@ def test_variant_feature_mapping_rejects_invalid_annotation_and_record_limit(tmp
     vcf = tmp_path / "variants.vcf"
     _gff3(annotation)
     _vcf(vcf)
-    with pytest.raises(ValueError, match="annotation format"):
+    with pytest.raises(ValueError, match="Annotation format"):
         map_vcf_variants_to_features(vcf, annotation, "bed", registry, "SYNTHETIC-ASM-001")
     with pytest.raises(ValueError, match="max_records"):
         map_vcf_variants_to_features(
