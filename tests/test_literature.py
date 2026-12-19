@@ -256,5 +256,9 @@ def test_new_review_decision_reopens_adjudicated_record(tmp_path) -> None:
     record_screening_decision(
         tmp_path, reference_id, "title_abstract", "exclude", "New evidence", "Reviewer B"
     )
-    assert screening_work_queue(tmp_path)[0]["status"] == "consensus_exclude"
+    assert screening_work_queue(tmp_path)[0]["status"] == "conflict"
     assert screening_work_queue(tmp_path)[0]["adjudication"] is None
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "Confirmed exclusion", "Reviewer A"
+    )
+    assert screening_work_queue(tmp_path)[0]["status"] == "consensus_exclude"
