@@ -54,3 +54,18 @@ Reference indexing currently requires uncompressed FASTA with regular sequence l
 
 ## Limitations
 This is an early local workbench, not a hardened production biomedical platform, secure multi-user service, validated model, clinical system or proof of scientific validity. The included pairwise aligners are reference implementations for short sequences and testing. VCF validation is structural unless explicitly run against a registered reference assembly. Normalization is currently a per-allele JSON report, not a rewritten VCF; the annotation registry records provenance and checksums but does not parse or interpret annotation data. No clinical interpretation or treatment recommendations are provided. Public reuse terms must be independently checked. Never commit patient-level, identifiable, confidential or licensed research data.
+
+## Browser research workbench (local)
+
+Install the project in an activated virtual environment, then launch:
+
+```powershell
+python -m pip install -e ".[dev]"
+axiom-workbench
+```
+
+Open **http://127.0.0.1:8765** in your browser. The service binds only to loopback; it is not a public website and is not exposed to the local network. Press Ctrl+C in the terminal to stop it.
+
+The first browser release exposes three real engine workflows: FASTA/FASTQ sequence QC, structural VCF inspection, and first-record pairwise FASTA alignment. Reference registration, reference-aware VCF normalization, GFF3/GTF inspection, dataset registry and allowlisted workflow execution remain available through the CLI and are not falsely presented as browser-enabled.
+
+Uploads are limited to 25 MiB per file, processed in temporary directories and removed after each run. The server accepts only fixed analysis operations and does not execute user-supplied shell commands. Do not upload identifiable, restricted, confidential or unauthorized data. The local interface is an early research tool, not a hardened multi-user service.
