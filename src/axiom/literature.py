@@ -277,11 +277,15 @@ def _effective_screening_decision(
     db: sqlite3.Connection, reference_id: str, stage: str,
 ) -> str | None:
     consensus = db.execute(
-        """SELECT decision FROM screening_consensus
+        """SELECT decision,created_at FROM screening_consensus
         WHERE reference_id=? AND stage=? ORDER BY consensus_id DESC LIMIT 1""",
         (reference_id, stage),
     ).fetchone()
-    if consensus:
+    latest_decision = db.execute(
+        "SELECT MAX(created_at) FROM screening_decisions WHERE reference_id=? AND stage=?",
+        (reference_id, stage),
+    ).fetchone()[0]
+    if consensus and (latest_decision is None or consensus["created_at"] >= latest_decision):
         return consensus["decision"]
     rows = db.execute(
         """SELECT reviewer,decision FROM screening_decisions
@@ -444,6 +448,7 @@ def screening_conflicts(workspace: Path) -> list[dict[str, Any]]:
                 WHERE reference_id=? AND stage=? ORDER BY consensus_id DESC LIMIT 1""",
                 (reference_id, stage),
             ).fetchone()
+            latest_decision = max(item["created_at"] for item in decisions)
             reference = db.execute(
                 "SELECT title,doi FROM literature_references WHERE reference_id=?",
                 (reference_id,),
@@ -461,7 +466,7 @@ def screening_conflicts(workspace: Path) -> list[dict[str, Any]]:
                     for item in sorted(decisions, key=lambda item: item["reviewer"].lower())
                 ],
                 "consensus": dict(consensus) if consensus else None,
-                "resolved": consensus is not None,
+                "resolved": bool(consensus and consensus["created_at"] >= latest_decision),
             })
         return sorted(conflicts, key=lambda item: (item["stage"], item["title"].lower()))
     finally:
