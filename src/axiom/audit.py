@@ -71,7 +71,7 @@ def verify_run_integrity(workspace: Path, run_id: str) -> dict[str, Any]:
         "run_status": record["status"],
         "output_count": len(results),
         "outputs": results,
-        "all_outputs_match": all(item["status"] == "match" for item in results),
+        "all_outputs_match": bool(results) and all(item["status"] == "match" for item in results),
         "provenance_file_sha256": provenance_file_hash,
         "provenance_integrity_note": (
             "The provenance file is readable and its run ID matches the registry. "
