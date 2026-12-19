@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from axiom.genomics.reference import load_reference, sha256_file
+from axiom.genomics.reference import fetch_reference_sequence, load_reference, sha256_file
 from axiom.genomics.variant_normalization import normalize_allele
 from axiom.genomics.vcf import (
     SYMBOLIC_ALT,
@@ -185,6 +185,15 @@ def emit_normalized_vcf(
                         raise ValueError(
                             f"VCF contig {record.chrom!r} is absent from reference "
                             f"{assembly_accession!r}."
+                        )
+                    observed_ref = fetch_reference_sequence(
+                        reference, record.chrom, record.position - 1,
+                        record.position - 1 + len(record.reference),
+                    )
+                    if observed_ref != record.reference:
+                        raise ValueError(
+                            f"REF mismatch at {record.chrom}:{record.position}: "
+                            f"VCF={record.reference}, reference={observed_ref or '<out-of-range>'}."
                         )
                     if not record.alternates:
                         output_handle.write(line + "\n")
