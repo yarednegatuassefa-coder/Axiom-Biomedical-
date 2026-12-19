@@ -46,7 +46,8 @@
 - [ ] Compressed/remote reference indexing, alternate contig mapping and annotation resource management.
 - [x] Bounded VCF 4.x parsing and structural validation for headers, INFO/FORMAT, FILTER, sample fields and genotype allele indexes.
 - [x] Synthetic VCF fixtures, regression tests and inspect-vcf CLI.
-- [x] Reference-aware VCF REF-allele validation against registered FASTA assemblies.\n- [ ] Variant normalization, left alignment, annotation and consequence interpretation.
+- [x] Reference-aware VCF REF-allele validation against registered FASTA assemblies.
+- [ ] Variant normalization, left alignment, annotation and consequence interpretation.
 - [ ] Reproducible benchmark harness and tool-version provenance.
 - [ ] Independent scientific review of algorithm definitions and outputs.
 
