@@ -8,7 +8,7 @@ from typing import Any
 
 from axiom.demo_pipeline import run_synthetic_demo
 from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences
-from axiom.genomics.sequence_qc import profile_sequence, profile_sequences
+from axiom.genomics.sequence_qc import profile_sequences
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset
 from axiom.workflow import run_workflow
 
