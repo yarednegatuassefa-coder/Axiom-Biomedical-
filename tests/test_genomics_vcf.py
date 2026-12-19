@@ -64,7 +64,7 @@ def test_validates_number_g_using_diploid_genotype_count():
     ("chr1\t1\t.\tA\tG\t.\tPASS\t.\tGT\t0|1/1", "mixes phased"),
     ("chr1\t1\t.\tA\tG\t.\tPASS\t.\tGT:DP\t0/1", "value count mismatch"),
     ("chr1\t1\t.\tA\tG\t-1\tPASS\t.\tGT\t0/1", "QUAL must be"),
-    ("chr1\t1\t.\tA\tG\t.\tq10\t.\tGT\t0/1", "no metadata definition"),
+    ("chr1\t1\t.\tA\tG\t.\tlowqual\t.\tGT\t0/1", "Undeclared FILTER"),
     ("chr2\t1\t.\tA\tG\t.\tPASS\t.\tGT\t0/1", "not declared in VCF contig"),
 ])
 def test_rejects_invalid_vcf_records(record, message):
