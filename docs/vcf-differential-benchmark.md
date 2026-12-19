@@ -5,7 +5,7 @@
 This harness compares Axiom's normalized variant representations with two established tools on a fabricated, version-controlled repeat-region fixture:
 
 - **bcftools 1.21**: `bcftools norm -f reference.fasta -m -any --multi-overlaps .`
-- **vt 0.57721**: `vt decompose -s` followed by `vt normalize -r reference.fasta`
+- **vt package 0.57721 (CLI reports 0.5772)**: `vt decompose -s` followed by `vt normalize -r reference.fasta`
 
 The fixture includes a multiallelic insertion/SNV record, a repeat-associated deletion and an ordinary SNV. It is synthetic software-test data, not a biological reference or independently curated biological truth set.
 
