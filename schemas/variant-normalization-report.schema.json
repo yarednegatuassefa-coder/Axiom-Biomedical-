@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axiom-biomedical.example/schemas/variant-normalization-report.schema.json",
+  "title": "Axiom Variant Normalization Report",
+  "type": "object",
+  "required": [
+    "status",
+    "assembly_accession",
+    "assembly_name",
+    "fasta_sha256",
+    "vcf_file",
+    "vcf_sha256",
+    "vcf_version",
+    "records_seen",
+    "sequence_alleles_normalized",
+    "symbolic_alleles_preserved",
+    "variants",
+    "skipped",
+    "limitations"
+  ],
+  "properties": {
+    "status": {
+      "const": "completed"
+    },
+    "assembly_accession": {
+      "type": "string"
+    },
+    "assembly_name": {
+      "type": "string"
+    },
+    "fasta_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "vcf_file": {
+      "type": "string"
+    },
+    "vcf_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "vcf_version": {
+      "type": "string"
+    },
+    "records_seen": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sequence_alleles_normalized": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "symbolic_alleles_preserved": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "variants": {
+      "type": "array"
+    },
+    "skipped": {
+      "type": "array"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}
