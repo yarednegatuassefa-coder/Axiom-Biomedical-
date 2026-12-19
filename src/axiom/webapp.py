@@ -23,10 +23,15 @@ from axiom.literature import (
     export_evidence_csv,
     import_ris,
     list_extractions,
+    list_literature_searches,
     list_references,
     literature_summary,
+    prisma_flow_counts,
     record_evidence_extraction,
+    record_literature_search,
+    record_screening_consensus,
     record_screening_decision,
+    screening_conflicts,
 )
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.projects import (
@@ -378,6 +383,24 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError, RuntimeError) as exc:
                 self._json(400, {"error": str(exc)})
             return
+        if route == "/api/literature/searches":
+            try:
+                self._json(200, {"searches": list_literature_searches(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/literature/conflicts":
+            try:
+                self._json(200, {"conflicts": screening_conflicts(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/literature/prisma":
+            try:
+                self._json(200, {"flow": prisma_flow_counts(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if route == "/api/literature/references":
             try:
                 self._json(200, {
@@ -455,7 +478,7 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "annotation", "name": "Annotation Inspector", "status": "Operational", "scope": "GFF3/GTF structural and coordinate inspection against registered assemblies"},
                     {"id": "benchmarks", "name": "Benchmark Centre", "status": "CLI/CI reports", "scope": "Synthetic differential benchmarks; not biological validation"},
                     {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"},
-                    {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, DOI/title-year-author deduplication, screening history, source-anchored extraction and CSV export"},
+                    {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, search logs, reviewer conflict adjudication, PRISMA-style flow counts, source-anchored extraction and CSV export"},
                     {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"},
                     {"id": "project_governance", "name": "Project & Protocol Governance", "status": "Operational", "scope": "Project registry, immutable protocol versions, resource links, milestones, deviations and hash-linked local event history"},
                     {"id": "local_scientific_ai", "name": "Local Scientific AI Assistant", "status": "Optional", "scope": "Ollama localhost-only evidence retrieval, structured synthesis drafts and quote-string citation checks"}
@@ -481,7 +504,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
+        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/literature/search-log", "/api/literature/consensus", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
@@ -540,6 +563,18 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(ris_text, str):
                     raise TypeError("RIS content must be text.")
                 result = import_ris(WORKSPACE_ROOT, ris_text, payload.get("source_name", "literature.ris"))
+            elif route == "/api/literature/search-log":
+                result = record_literature_search(
+                    WORKSPACE_ROOT, payload.get("database_name"), payload.get("query_text"),
+                    payload.get("search_date"), payload.get("retrieved_count"),
+                    payload.get("searched_by"), payload.get("export_file_name", ""),
+                    payload.get("export_sha256", ""), payload.get("notes", ""),
+                )
+            elif route == "/api/literature/consensus":
+                result = record_screening_consensus(
+                    WORKSPACE_ROOT, payload.get("reference_id"), payload.get("stage"),
+                    payload.get("decision"), payload.get("reason"), payload.get("adjudicator"),
+                )
             elif route == "/api/literature/screen":
                 result = record_screening_decision(
                     WORKSPACE_ROOT, payload.get("reference_id"), payload.get("stage"),

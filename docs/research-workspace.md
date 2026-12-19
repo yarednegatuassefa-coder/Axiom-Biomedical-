@@ -148,9 +148,10 @@ Screening and extraction history are retained rather than overwritten.
 
 The CSV evidence matrix exports the current reference metadata, latest screening decisions,
 and latest extraction record for each reference. This is a working evidence-management
-foundation, not a complete systematic-review platform: it does not implement multi-reviewer
-conflict resolution, risk-of-bias instruments, automated full-text retrieval, protocol
-registration, PRISMA flow accounting, meta-analysis, or certainty grading.
+foundation, not a complete systematic-review platform. It now records database search logs,
+supports multi-reviewer conflict detection and adjudicated consensus, and calculates PRISMA-style
+flow counts. It does not implement risk-of-bias instruments, automated full-text retrieval,
+a formal PRISMA flow diagram, meta-analysis, certainty grading, or external preregistration.
 
 A reviewer marking an extraction as **verified** is recording that reviewer's check; Axiom
 does not independently verify the underlying scientific claim. Bibliographic metadata and
@@ -182,3 +183,25 @@ approval, institutional sponsorship, preregistration with an external registry, 
 peer review. The current system is single-user/local-first; it does not yet implement access
 control, multi-user collaboration, role separation, electronic signatures, or external protocol
 registry submission.
+
+
+## Systematic-review search and screening governance
+
+Search logs preserve the bibliographic database/source, exact query, search date, retrieved
+record count, operator, optional export filename and optional SHA-256 of the exported search
+file. Axiom records search metadata; it does not execute the search or independently verify
+the database's reported result count.
+
+Screening decisions are append-only and attributed to reviewer identities. The effective
+decision is the latest decision from each reviewer: if reviewers agree, that decision is used;
+if they disagree, the reference is marked as a conflict. An adjudicator can record a consensus
+decision with rationale. A later reviewer decision makes an older consensus stale and the
+conflict reappears until adjudicated again.
+
+The PRISMA-style count endpoint derives identified records, duplicates, invalid imports,
+title/abstract screening, exclusions, unresolved conflicts, full-text assessment and included
+studies from the local import and screening records. These are operational counts, not a
+certified PRISMA 2020 diagram. Researchers must reconcile search-specific totals, reports,
+studies, multiple publications per study, and exclusions against the review protocol before
+publication. The current data model does not yet track full-text retrieval failures separately
+or distinguish multiple reports from the same underlying study.

@@ -167,3 +167,124 @@ def test_empty_and_oversized_ris_imports_are_rejected(tmp_path) -> None:
         import_ris(tmp_path, " ")
     with pytest.raises(ValueError, match="25 MiB"):
         import_ris(tmp_path, "x" * (25 * 1024 * 1024 + 1))
+
+
+def test_search_log_records_database_query_date_and_export_checksum(tmp_path) -> None:
+    from axiom.literature import list_literature_searches, record_literature_search
+
+    result = record_literature_search(
+        tmp_path, "PubMed", "antimicrobial resistance AND Ethiopia",
+        "2026-12-19", 42, "Reviewer A", "pubmed.ris", "a" * 64, "Initial search."
+    )
+    logs = list_literature_searches(tmp_path)
+    assert len(logs) == 1
+    assert logs[0]["search_id"] == result["search_id"]
+    assert logs[0]["retrieved_count"] == 42
+    assert logs[0]["export_sha256"] == "a" * 64
+
+
+def test_search_log_rejects_invalid_date_count_and_checksum(tmp_path) -> None:
+    from axiom.literature import record_literature_search
+
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        record_literature_search(tmp_path, "PubMed", "query", "19-12-2026", 1, "Reviewer")
+    with pytest.raises(ValueError, match="non-negative integer"):
+        record_literature_search(tmp_path, "PubMed", "query", "2026-12-19", -1, "Reviewer")
+    with pytest.raises(ValueError, match="64 lowercase"):
+        record_literature_search(tmp_path, "PubMed", "query", "2026-12-19", 1, "Reviewer", export_sha256="BAD")
+
+
+def test_multi_reviewer_conflict_requires_consensus_and_updates_effective_decision(tmp_path) -> None:
+    from axiom.literature import record_screening_consensus, screening_conflicts
+
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "Appears eligible", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "Outside scope", "Reviewer B"
+    )
+    assert list_references(tmp_path)[0]["title_abstract_decision"] == "conflict"
+    conflicts = screening_conflicts(tmp_path)
+    assert len(conflicts) == 1
+    assert conflicts[0]["resolved"] is False
+    with pytest.raises(ValueError, match="rationale"):
+        record_screening_consensus(
+            tmp_path, reference_id, "title_abstract", "include", "", "Adjudicator"
+        )
+    consensus = record_screening_consensus(
+        tmp_path, reference_id, "title_abstract", "include",
+        "Protocol criteria support inclusion.", "Adjudicator"
+    )
+    assert consensus["decision"] == "include"
+    assert list_references(tmp_path)[0]["title_abstract_decision"] == "include"
+    assert screening_conflicts(tmp_path)[0]["resolved"] is True
+
+
+def test_latest_decision_per_reviewer_supersedes_their_previous_decision(tmp_path) -> None:
+    from axiom.literature import screening_conflicts
+
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "Initial", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "Corrected", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "Agrees", "Reviewer B"
+    )
+    assert screening_conflicts(tmp_path) == []
+    assert list_references(tmp_path)[0]["title_abstract_decision"] == "include"
+
+
+def test_prisma_flow_counts_distinguish_duplicates_conflicts_and_included_studies(tmp_path) -> None:
+    from axiom.literature import prisma_flow_counts, record_screening_consensus
+
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "Eligible", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "maybe", "Needs adjudication", "Reviewer B"
+    )
+    record_screening_consensus(
+        tmp_path, reference_id, "title_abstract", "include",
+        "Adjudicated eligible.", "Adjudicator"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "full_text", "include", "Meets full-text criteria", "Reviewer A"
+    )
+    counts = prisma_flow_counts(tmp_path)
+    assert counts["records_identified"] == 3
+    assert counts["duplicates_removed"] == 1
+    assert counts["invalid_records_before_screening"] == 1
+    assert counts["records_screened_title_abstract"] == 1
+    assert counts["reports_sought_for_retrieval"] == 1
+    assert counts["full_text_reports_assessed"] == 1
+    assert counts["studies_included"] == 1
+
+
+def test_new_reviewer_decision_invalidates_older_consensus(tmp_path) -> None:
+    from axiom.literature import record_screening_consensus, screening_conflicts
+
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "Eligible", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "Outside scope", "Reviewer B"
+    )
+    record_screening_consensus(
+        tmp_path, reference_id, "title_abstract", "include", "Adjudicated", "Adjudicator"
+    )
+    assert list_references(tmp_path)[0]["title_abstract_decision"] == "include"
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "New evidence reviewed", "Reviewer B"
+    )
+    assert list_references(tmp_path)[0]["title_abstract_decision"] == "conflict"
+    assert screening_conflicts(tmp_path)[0]["resolved"] is False
