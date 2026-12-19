@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from axiom.genomics.reference import register_reference
+from axiom.genomics.vcf import inspect_vcf
 from axiom.genomics.vcf_emission import emit_normalized_vcf
 
 
