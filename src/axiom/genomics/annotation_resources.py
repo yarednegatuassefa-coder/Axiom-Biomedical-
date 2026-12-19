@@ -30,7 +30,7 @@ def _load_metadata(path: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"Cannot read annotation resource metadata: {exc}") from exc
     if not isinstance(payload, dict):
-        raise ValueError("Annotation resource metadata must be a JSON object.")
+        raise TypeError("Annotation resource metadata must be a JSON object.")
     missing = REQUIRED_FIELDS - payload.keys()
     if missing:
         raise ValueError("Annotation resource metadata missing: " + ", ".join(sorted(missing)))
