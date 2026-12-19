@@ -26,8 +26,7 @@ def _load_features(path: Path, annotation_format: str) -> dict[str, list[dict[st
             fields = line.split("\t")
             if len(fields) != 9:
                 raise ValueError(f"Annotation line {line_number} is not a 9-column feature record.")
-            seqid, source, feature_type, start_raw, end_raw, score, strand, phase, raw_attributes = fields
-            attributes: dict[str, Any]
+            seqid, source, feature_type, start_raw, end_raw, _score, strand, phase, raw_attributes = fields
             if annotation_format == "gff3":
                 seqid = unquote(seqid)
                 parsed = _parse_gff3_attributes(raw_attributes, line_number)
