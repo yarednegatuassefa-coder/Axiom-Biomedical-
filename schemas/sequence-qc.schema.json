@@ -3,7 +3,7 @@
   "title": "Axiom Sequence Quality Summary",
   "type": "object",
   "additionalProperties": false,
-  "required": ["identifier", "length", "gc_count", "gc_percent", "ambiguous_count", "n_count", "gap_count", "a_count", "c_count", "g_count", "t_count", "mean_phred", "median_phred", "q20_fraction", "q30_fraction"],
+  "required": ["identifier", "length", "gc_count", "gc_percent", "ambiguous_count", "n_count", "gap_count", "a_count", "c_count", "g_count", "t_count", "u_count", "mean_phred", "median_phred", "q20_fraction", "q30_fraction"],
   "properties": {
     "identifier": {"type": "string", "minLength": 1},
     "length": {"type": "integer", "minimum": 1},
@@ -16,6 +16,7 @@
     "c_count": {"type": "integer", "minimum": 0},
     "g_count": {"type": "integer", "minimum": 0},
     "t_count": {"type": "integer", "minimum": 0},
+    "u_count": {"type": "integer", "minimum": 0},
     "mean_phred": {"type": ["number", "null"], "minimum": 0},
     "median_phred": {"type": ["number", "null"], "minimum": 0},
     "q20_fraction": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
