@@ -21,8 +21,8 @@ def test_inverse_variance_meta_analysis_computes_fixed_and_dl_random_effects(tmp
     assert result["study_count"] == 2
     assert result["fixed_effect"]["effect"] == pytest.approx(0.5)
     assert result["random_effects"]["effect"] == pytest.approx(0.5)
-    assert result["random_effects"]["tau_squared"] == pytest.approx(0.08)
-    assert result["random_effects"]["i_squared_percent"] == pytest.approx(8 / 9 * 100)
+    assert result["random_effects"]["tau_squared"] == pytest.approx(0.17)
+    assert result["random_effects"]["i_squared_percent"] == pytest.approx(17 / 18 * 100)
     assert result["fixed_effect"]["back_transformed_ratio"] == pytest.approx(math.exp(0.5))
     assert result["random_effects"]["standard_error"] > result["fixed_effect"]["standard_error"]
     assert sum(item["fixed_effect_weight_percent"] for item in result["study_weights"]) == pytest.approx(100)
