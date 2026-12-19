@@ -94,9 +94,8 @@ def test_rejects_info_number_g_without_ploidy_context(tmp_path):
 def test_rejects_number_g_when_sample_ploidy_is_unavailable(tmp_path):
     registry = _reference(tmp_path)
     source = tmp_path / "input.vcf"
-    header = _header().replace("\tGT:AD:PL\t", "\tPL\t")
     source.write_text(
-        header + "chr1\t5\t.\tA\tC,G\t.\tPASS\t.\t0,1,2,3,4,5\n",
+        _header() + "chr1\t5\t.\tA\tC,G\t.\tPASS\t.\tPL\t0,1,2,3,4,5\n",
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="without a sample GT ploidy"):
