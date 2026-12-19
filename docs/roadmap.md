@@ -38,7 +38,7 @@
 - [x] Short-sequence global/local alignment reference algorithms with synthetic regression fixtures.
 - [ ] Benchmark and validate alignment against established tools and independently reviewed biological fixtures.
 
-- [ ] Reference genome and annotation resource management.
+- [x] Reference FASTA indexing for regular-line uncompressed assemblies, including LF/CRLF support.\n- [x] Assembly metadata registry with source, license, retrieval timestamp and FASTA SHA-256.\n- [x] Per-assembly FAI-compatible index with integrity checksum and indexed sequence fetch.\n- [x] VCF REF-allele validation against registered assemblies.\n- [ ] Compressed/remote reference indexing, alternate contig mapping and annotation resource management.
 - [x] Bounded VCF 4.x parsing and structural validation for headers, INFO/FORMAT, FILTER, sample fields and genotype allele indexes.\n- [x] Synthetic VCF fixtures, regression tests and inspect-vcf CLI.\n- [ ] Reference-aware REF allele validation, normalization and variant annotation.
 - [ ] Reproducible benchmark harness and tool-version provenance.
 - [ ] Independent scientific review of algorithm definitions and outputs.
