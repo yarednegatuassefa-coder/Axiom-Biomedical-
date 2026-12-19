@@ -6,9 +6,9 @@ import os
 import re
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any
 
 DNA = frozenset("ACGTRYSWKMBDHVN")
 REQUIRED_METADATA = {
@@ -90,8 +90,11 @@ def _metadata(path: Path) -> dict[str, Any]:
     for key in REQUIRED_METADATA - {"taxon_id"}:
         if not isinstance(payload[key], str) or not payload[key].strip():
             raise ValueError(f"Reference metadata {key} must be a non-empty string.")
-    if not isinstance(payload["taxon_id"], int) or isinstance(payload["taxon_id"], bool) or payload["taxon_id"] <= 0:
-        raise ValueError("taxon_id must be a positive integer.")
+    taxon_id = payload["taxon_id"]
+    if taxon_id is not None and (
+        not isinstance(taxon_id, int) or isinstance(taxon_id, bool) or taxon_id <= 0
+    ):
+        raise ValueError("taxon_id must be a positive integer or null for a synthetic construct.")
     try:
         timestamp = datetime.fromisoformat(payload["retrieved_at"].replace("Z", "+00:00"))
     except ValueError as exc:
@@ -118,8 +121,6 @@ def build_fasta_index(path: Path, index_path: Path) -> tuple[ContigIndex, ...]:
     sequence_offset = 0
     line_bases: int | None = None
     line_width: int | None = None
-    previous_line_bases: int | None = None
-    previous_line_width: int | None = None
     previous_was_short = False
 
     def finish() -> None:
@@ -131,7 +132,6 @@ def build_fasta_index(path: Path, index_path: Path) -> tuple[ContigIndex, ...]:
 
     with fasta.open("rb") as handle:
         while True:
-            line_start = handle.tell()
             raw = handle.readline()
             if not raw:
                 break
@@ -152,8 +152,6 @@ def build_fasta_index(path: Path, index_path: Path) -> tuple[ContigIndex, ...]:
                 sequence_offset = handle.tell()
                 line_bases = None
                 line_width = None
-                previous_line_bases = None
-                previous_line_width = None
                 previous_was_short = False
                 continue
             if current_name is None:
@@ -183,7 +181,6 @@ def build_fasta_index(path: Path, index_path: Path) -> tuple[ContigIndex, ...]:
                     raise ValueError(f"Inconsistent newline width in reference contig {current_name!r}.")
                 if len(sequence) < line_bases and width not in {len(sequence), len(sequence) + 1, len(sequence) + 2}:
                     raise ValueError(f"Invalid final-line width in reference contig {current_name!r}.")
-            previous_line_bases, previous_line_width = len(sequence), width
             current_length += len(sequence)
         finish()
     if not contigs:
@@ -301,7 +298,6 @@ def validate_vcf_reference(vcf_path: Path, registry_path: Path, assembly_accessi
     from axiom.genomics.vcf import parse_vcf_header, parse_vcf_record, _open_vcf
 
     reference = load_reference(registry_path, assembly_accession)
-    fasta = Path(reference["fasta_path"])
     index_by_name = {item["name"]: item for item in reference["contigs"]}
     checked = 0
     skipped_symbolic = 0
