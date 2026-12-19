@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -50,7 +51,7 @@ def test_rejects_duplicate_dataset_id(tmp_path):
     source.write_text("x\n1\n", encoding="utf-8")
     workspace = tmp_path / "workspace"
     register_dataset(workspace, manifest(), source)
-    with pytest.raises(Exception):
+    with pytest.raises(sqlite3.IntegrityError):
         register_dataset(workspace, manifest(), source)
 
 
