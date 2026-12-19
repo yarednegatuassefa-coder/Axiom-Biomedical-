@@ -33,7 +33,7 @@ def variant_keys(path: Path) -> Counter[tuple[str, int, str, str]]:
         for line in handle:
             if not line or line.startswith("#"):
                 continue
-            fields = line.rstrip("\\r\\n").split("\\t")
+            fields = line.rstrip("\r\n").split("\t")
             for alternate in fields[4].split(","):
                 keys[(fields[0], int(fields[1]), fields[3], alternate)] += 1
     return keys
@@ -71,8 +71,8 @@ def main() -> int:
         if shutil.which(executable) is None:
             raise RuntimeError(f"Required benchmark executable not found: {executable}")
 
-    bcftools_version = version(["bcftools", "--version"], r"bcftools (\\S+)")
-    vt_version = version(["vt", "--version"], r"vt v?(\\d+\\.\\d+(?:\\.\\d+)?)")
+    bcftools_version = version(["bcftools", "--version"], r"bcftools (\S+)")
+    vt_version = version(["vt", "--version"], r"vt v?(\d+\.\d+(?:\.\d+)?)")
     if bcftools_version != args.expected_bcftools:
         raise RuntimeError(
             f"bcftools version mismatch: expected {args.expected_bcftools}, got {bcftools_version}"
@@ -144,7 +144,7 @@ def main() -> int:
             ],
         }
         args.output.write_text(
-            json.dumps(results, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+            json.dumps(results, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
         print(json.dumps(results, indent=2, sort_keys=True))
         return 0 if all(item["match"] for item in results["comparisons"]) else 2
