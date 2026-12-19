@@ -71,3 +71,9 @@ The first browser release exposes three real engine workflows: FASTA/FASTQ seque
 Uploads are limited to 25 MiB per file, processed in temporary directories and removed after each run. The server accepts only fixed analysis operations and does not execute user-supplied shell commands. Do not upload identifiable, restricted, confidential or unauthorized data. The local interface is an early research tool, not a hardened multi-user service.
 
 On Windows, you can also run `run-workbench.ps1` from PowerShell in the repository folder. It installs the local package and starts the loopback-only server. If PowerShell blocks the script under your local execution policy, run the documented commands manually in the same folder rather than weakening the machine-wide policy.
+
+### Reference and annotation browser workflows
+
+The local workbench can register an uncompressed FASTA reference up to the browser upload limit (25 MiB), record its assembly metadata and checksum, and retain a persistent local copy under `~/.axiom/workbench/reference-files` (Windows: the equivalent folder under your user profile). The registry is stored in `~/.axiom/workbench/references.json`.
+
+Once registered, the browser can validate VCF REF alleles against the selected assembly and inspect GFF3/GTF structure and coordinates. Reference registration is an explicit persistent-storage action; ordinary analysis uploads remain temporary. For large assemblies, use the CLI registration command rather than the browser upload.
