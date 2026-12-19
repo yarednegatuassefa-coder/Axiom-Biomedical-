@@ -101,3 +101,8 @@ then checks whether model-provided quotations occur in the cited local source re
 not call a hosted model API. Ollama and model weights must be installed separately. The output
 is a human-review draft, not scientific validation or clinical advice. See
 [docs/local-scientific-ai.md](docs/local-scientific-ai.md).
+
+
+## Dual-review literature screening
+
+Axiom tracks independent reviewer decisions, consensus states and third-person adjudication for literature screening. This is a local workflow log, not an access-controlled or blinded review system. See [docs/dual-review-screening.md](docs/dual-review-screening.md).
