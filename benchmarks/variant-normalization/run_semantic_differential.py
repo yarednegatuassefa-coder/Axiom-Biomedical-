@@ -34,15 +34,15 @@ def semantic_records(path: Path) -> Counter[tuple[Any, ...]]:
     with path.open(encoding="utf-8") as handle:
         sample_names: list[str] = []
         for line in handle:
-            line = line.rstrip("\\r\\n")
+            line = line.rstrip("\r\n")
             if not line:
                 continue
             if line.startswith("#CHROM"):
-                sample_names = line.split("\\t")[9:]
+                sample_names = line.split("\t")[9:]
                 continue
             if line.startswith("#"):
                 continue
-            fields = line.split("\\t")
+            fields = line.split("\t")
             info = {}
             if fields[7] != ".":
                 for item in fields[7].split(";"):
@@ -91,8 +91,8 @@ def main() -> int:
     for executable in ("bcftools", "vt"):
         if shutil.which(executable) is None:
             raise RuntimeError(f"Required benchmark executable not found: {executable}")
-    bcftools_version = tool_version(["bcftools", "--version"], r"bcftools (\\S+)")
-    vt_version = tool_version(["vt", "--version"], r"vt v?(\\d+\\.\\d+(?:\\.\\d+)?)")
+    bcftools_version = tool_version(["bcftools", "--version"], r"bcftools (\S+)")
+    vt_version = tool_version(["vt", "--version"], r"vt v?(\d+\.\d+(?:\.\d+)?)")
     if bcftools_version != args.expected_bcftools or vt_version != args.expected_vt:
         raise RuntimeError(
             f"Unexpected tool versions: bcftools={bcftools_version}, vt={vt_version}"
@@ -154,7 +154,7 @@ def main() -> int:
                 "Symbolic alleles, breakends, MNV atomization and structural variants are excluded.",
             ],
         }
-        args.output.write_text(json.dumps(results, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(json.dumps(results, indent=2, sort_keys=True))
         return 0 if all(item["match"] for item in results["comparisons"]) else 2
 
