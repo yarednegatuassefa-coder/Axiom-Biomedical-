@@ -134,6 +134,7 @@ def test_local_research_flags_fabricated_or_unmatched_quotes(tmp_path, monkeypat
     )
     assert result["citation_validation"] == "failed"
     assert result["claims"][0]["citations"][0]["citation_validation"] == "quote_not_found_in_source"
+    assert result["answer"].startswith("No citation-checked claims")
 
 
 def test_local_research_refuses_uninstalled_models_and_empty_retrieval(tmp_path, monkeypatch) -> None:
