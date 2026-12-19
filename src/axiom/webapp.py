@@ -16,12 +16,16 @@ from axiom.genomics.reference import register_reference as register_reference_en
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
-from axiom.registry import sha256_file
+from axiom.cli import validate_manifest
+from axiom.registry import list_datasets, list_runs, register_dataset, sha256_file
+from axiom.workflow import run_workflow, validate_workflow
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 WEB_ROOT = Path(__file__).resolve().parent / "web"
 WORKSPACE_ROOT = Path.home() / ".axiom" / "workbench"
 REFERENCE_REGISTRY = WORKSPACE_ROOT / "references.json"
+DATASET_DIR = WORKSPACE_ROOT / "datasets"
+WORKFLOW_FILE_LIMIT = 1024 * 1024
 
 
 def _decode_upload(item: Any, allowed_suffixes: set[str], target: Path) -> Path:
@@ -42,6 +46,54 @@ def _decode_upload(item: Any, allowed_suffixes: set[str], target: Path) -> Path:
         raise ValueError("Each file must be non-empty and no larger than 25 MiB.")
     target.write_bytes(raw)
     return target
+
+
+
+def register_workspace_dataset(payload: dict[str, Any]) -> dict[str, Any]:
+    item = payload.get("file")
+    manifest = payload.get("manifest")
+    if not isinstance(manifest, dict):
+        raise TypeError("Dataset manifest must be a JSON object.")
+    errors = validate_manifest(manifest)
+    if errors:
+        raise ValueError("Dataset manifest rejected: " + "; ".join(errors))
+    if manifest.get("data_classification") not in {"synthetic", "public"}:
+        raise ValueError("Only synthetic or public datasets can be registered in this workspace.")
+    if not isinstance(item, dict):
+        raise TypeError("Provide one CSV dataset file.")
+    name = item.get("name", "")
+    if not isinstance(name, str) or Path(name).suffix.lower() != ".csv":
+        raise ValueError("The current workspace workflow supports CSV datasets only.")
+    with tempfile.TemporaryDirectory(prefix="axiom-dataset-") as temporary:
+        source = _decode_upload(item, {".csv"}, Path(temporary) / "dataset.csv")
+        WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
+        DATASET_DIR.mkdir(parents=True, exist_ok=True)
+        digest = sha256_file(source)
+        persistent = DATASET_DIR / f"{digest}.csv"
+        created = not persistent.exists()
+        if created:
+            shutil.copyfile(source, persistent)
+        try:
+            record = register_dataset(WORKSPACE_ROOT, manifest, persistent)
+        except Exception:
+            if created:
+                persistent.unlink(missing_ok=True)
+            raise
+    return record
+
+
+def execute_workspace_workflow(payload: dict[str, Any]) -> dict[str, Any]:
+    workflow = payload.get("workflow")
+    errors = validate_workflow(workflow)
+    if errors:
+        raise ValueError("Workflow rejected: " + "; ".join(errors))
+    encoded = json.dumps(workflow, sort_keys=True, indent=2).encode("utf-8")
+    if len(encoded) > WORKFLOW_FILE_LIMIT:
+        raise ValueError("Workflow definition exceeds the 1 MiB limit.")
+    with tempfile.TemporaryDirectory(prefix="axiom-workflow-") as temporary:
+        workflow_path = Path(temporary) / "workflow.json"
+        workflow_path.write_bytes(encoded)
+        return run_workflow(WORKSPACE_ROOT, workflow, workflow_path)
 
 
 def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
@@ -212,6 +264,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         route = urlparse(self.path).path
+        if route == "/api/datasets":
+            try:
+                self._json(200, {"datasets": list_datasets(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/runs":
+            try:
+                self._json(200, {"runs": list_runs(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if route == "/api/references":
             if not REFERENCE_REGISTRY.is_file():
                 self._json(200, {"references": []})
@@ -247,9 +311,9 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "reference", "name": "Reference Registry", "status": "Operational", "scope": "Register small FASTA assemblies, verify checksums and validate VCF REF alleles"},
                     {"id": "annotation", "name": "Annotation Inspector", "status": "Operational", "scope": "GFF3/GTF structural and coordinate inspection against registered assemblies"},
                     {"id": "benchmarks", "name": "Benchmark Centre", "status": "CLI/CI reports", "scope": "Synthetic differential benchmarks; not biological validation"},
-                    {"id": "research_workspace", "name": "Research Workspace", "status": "CLI only", "scope": "SQLite registry and allowlisted workflow runner"}
+                    {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"}
                 ],
-                "safety": "Local-only interface. Analysis uploads are processed in temporary directories and deleted after each run. Explicitly registered reference FASTA files are retained locally with checksums. Do not upload identifiable, restricted, confidential or unauthorized data."
+                "safety": "Local-only interface. Analysis uploads are processed in temporary directories and deleted after each run. Explicitly registered reference FASTA and synthetic/public CSV dataset files are retained locally with checksums. Do not upload identifiable, restricted, confidential or unauthorized data."
             })
             return
         if route == "/" or route == "/index.html":
@@ -269,7 +333,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self) -> None:
-        if urlparse(self.path).path != "/api/run":
+        route = urlparse(self.path).path
+        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run"}:
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
@@ -283,7 +348,19 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(int(length)))
             if not isinstance(payload, dict):
                 raise TypeError("Request body must be a JSON object.")
-            self._json(200, {"ok": True, "result": run_operation(payload)})
+            if route == "/api/datasets":
+                result = register_workspace_dataset(payload)
+            elif route == "/api/workflows/validate":
+                errors = validate_workflow(payload.get("workflow"))
+                result = {"valid": not errors, "errors": errors}
+                if errors:
+                    self._json(400, {"ok": False, "result": result})
+                    return
+            elif route == "/api/workflows/run":
+                result = execute_workspace_workflow(payload)
+            else:
+                result = run_operation(payload)
+            self._json(200, {"ok": True, "result": result})
         except (ValueError, TypeError, KeyError, OSError) as exc:
             self._json(400, {"ok": False, "error": str(exc)})
         except Exception:  # noqa: BLE001 - prevent internal exception details leaking to the browser
