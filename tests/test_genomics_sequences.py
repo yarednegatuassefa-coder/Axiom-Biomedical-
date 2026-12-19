@@ -1,5 +1,5 @@
-from io import StringIO
 import gzip
+from io import StringIO
 
 import pytest
 
