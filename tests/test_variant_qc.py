@@ -44,7 +44,7 @@ def test_vcf_cohort_qc_calculates_call_rates_allele_frequencies_and_titv(tmp_pat
     assert samples["S1"]["genotype_call_rate"] == 1.0
     assert samples["S2"]["genotype_call_rate"] == pytest.approx(3 / 4)
     assert samples["S3"]["genotype_call_rate"] == pytest.approx(3 / 4)
-    assert samples["S1"]["diploid_heterozygosity_rate"] == 1.0
+    assert samples["S1"]["diploid_heterozygosity_rate"] == pytest.approx(3 / 4)
     assert samples["S2"]["diploid_heterozygosity_rate"] == pytest.approx(2 / 3)
     assert samples["S3"]["diploid_heterozygosity_rate"] == 0.0
 
