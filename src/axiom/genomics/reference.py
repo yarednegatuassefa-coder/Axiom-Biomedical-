@@ -212,14 +212,18 @@ def _atomic_write(path: Path, content: bytes) -> None:
 def register_reference(fasta_path: Path, metadata_path: Path, registry_path: Path) -> dict[str, Any]:
     fasta = fasta_path.expanduser().resolve(strict=True)
     metadata = _metadata(metadata_path)
-    index_path = Path(str(registry_path.expanduser().resolve()) + ".fai")
+    fasta_digest = sha256_file(fasta)
+    registry = registry_path.expanduser().resolve()
+    accession_key = hashlib.sha256(metadata["assembly_accession"].encode("utf-8")).hexdigest()[:10]
+    index_path = registry.parent / f"{registry.name}.{accession_key}.{fasta_digest[:12]}.fai"
     contigs = build_fasta_index(fasta, index_path)
     record = {
         "schema_version": "1.0",
         **metadata,
         "fasta_path": str(fasta),
-        "fasta_sha256": sha256_file(fasta),
+        "fasta_sha256": fasta_digest,
         "index_path": str(index_path),
+        "index_sha256": sha256_file(index_path),
         "contig_count": len(contigs),
         "total_bases": sum(c.length for c in contigs),
         "contigs": [
@@ -228,7 +232,6 @@ def register_reference(fasta_path: Path, metadata_path: Path, registry_path: Pat
             for c in contigs
         ],
     }
-    registry = registry_path.expanduser().resolve()
     entries: dict[str, Any] = {}
     if registry.exists():
         try:
@@ -260,6 +263,8 @@ def load_reference(registry_path: Path, assembly_accession: str) -> dict[str, An
         raise ValueError("Registered reference FASTA or index file is missing.")
     if sha256_file(fasta) != record["fasta_sha256"]:
         raise ValueError("Registered reference FASTA checksum changed; rebuild the reference index.")
+    if sha256_file(index) != record.get("index_sha256"):
+        raise ValueError("Registered reference index checksum changed; rebuild the reference index.")
     return record
 
 
