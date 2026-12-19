@@ -23,6 +23,38 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+
+BUILTIN_ASSESSMENT_INSTRUMENTS = [
+    {
+        "instrument_id": "ROB2",
+        "name": "Cochrane Risk of Bias 2",
+        "version": "2019",
+        "domains": [
+            {"domain_id": "D1", "label": "Bias arising from the randomization process"},
+            {"domain_id": "D2", "label": "Bias due to deviations from intended interventions"},
+            {"domain_id": "D3", "label": "Bias due to missing outcome data"},
+            {"domain_id": "D4", "label": "Bias in measurement of the outcome"},
+            {"domain_id": "D5", "label": "Bias in selection of the reported result"},
+        ],
+        "judgement_scale": ["low", "some_concerns", "high", "no_information"],
+    },
+    {
+        "instrument_id": "ROBINS_I",
+        "name": "ROBINS-I",
+        "version": "2016",
+        "domains": [
+            {"domain_id": "D1", "label": "Bias due to confounding"},
+            {"domain_id": "D2", "label": "Bias in selection of participants into the study"},
+            {"domain_id": "D3", "label": "Bias in classification of interventions"},
+            {"domain_id": "D4", "label": "Bias due to deviations from intended interventions"},
+            {"domain_id": "D5", "label": "Bias due to missing data"},
+            {"domain_id": "D6", "label": "Bias in measurement of outcomes"},
+            {"domain_id": "D7", "label": "Bias in selection of the reported result"},
+        ],
+        "judgement_scale": ["low", "moderate", "serious", "critical", "no_information"],
+    },
+]
+
 def _connect(workspace: Path) -> sqlite3.Connection:
     root = workspace.expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -114,11 +146,51 @@ def _connect(workspace: Path) -> sqlite3.Connection:
             adjudicator TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS assessment_instruments (
+            instrument_id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            version TEXT NOT NULL,
+            domains_json TEXT NOT NULL,
+            judgement_scale_json TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS risk_of_bias_judgements (
+            judgement_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reference_id TEXT NOT NULL REFERENCES literature_references(reference_id),
+            instrument_id TEXT NOT NULL REFERENCES assessment_instruments(instrument_id),
+            domain_id TEXT NOT NULL,
+            reviewer TEXT NOT NULL,
+            judgement TEXT NOT NULL,
+            rationale TEXT NOT NULL,
+            support_text TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS risk_of_bias_consensus (
+            consensus_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reference_id TEXT NOT NULL REFERENCES literature_references(reference_id),
+            instrument_id TEXT NOT NULL REFERENCES assessment_instruments(instrument_id),
+            domain_id TEXT NOT NULL,
+            judgement TEXT NOT NULL,
+            rationale TEXT NOT NULL,
+            adjudicator TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
         CREATE INDEX IF NOT EXISTS idx_literature_references_doi ON literature_references(doi);
         CREATE INDEX IF NOT EXISTS idx_screening_reference ON screening_decisions(reference_id, stage, decision_id);
         CREATE INDEX IF NOT EXISTS idx_extractions_reference ON evidence_extractions(reference_id, extraction_id);
         """
     )
+
+    for instrument in BUILTIN_ASSESSMENT_INSTRUMENTS:
+        db.execute(
+            """INSERT OR IGNORE INTO assessment_instruments
+            (instrument_id,name,version,domains_json,judgement_scale_json)
+            VALUES(?,?,?,?,?)""",
+            (
+                instrument["instrument_id"], instrument["name"], instrument["version"],
+                json.dumps(instrument["domains"], sort_keys=True),
+                json.dumps(instrument["judgement_scale"], sort_keys=True),
+            ),
+        )
     db.commit()
     return db
 
@@ -643,6 +715,263 @@ def prisma_flow_counts(workspace: Path) -> dict[str, int]:
             "full_text_conflicts_unresolved": full_conflicts,
             "studies_included": included,
         }
+    finally:
+        db.close()
+
+
+def list_assessment_instruments(workspace: Path) -> list[dict[str, Any]]:
+    db = _connect(workspace)
+    try:
+        return [
+            {
+                **dict(row),
+                "domains": json.loads(row["domains_json"]),
+                "judgement_scale": json.loads(row["judgement_scale_json"]),
+            }
+            for row in db.execute(
+                "SELECT * FROM assessment_instruments ORDER BY instrument_id"
+            ).fetchall()
+        ]
+    finally:
+        db.close()
+
+
+def _assessment_instrument(db: sqlite3.Connection, instrument_id: str) -> dict[str, Any]:
+    row = db.execute(
+        "SELECT * FROM assessment_instruments WHERE instrument_id=?", (instrument_id,)
+    ).fetchone()
+    if row is None:
+        raise ValueError("Unknown risk-of-bias assessment instrument.")
+    return {
+        **dict(row),
+        "domains": json.loads(row["domains_json"]),
+        "judgement_scale": json.loads(row["judgement_scale_json"]),
+    }
+
+
+def _latest_risk_of_bias_judgements(
+    db: sqlite3.Connection, reference_id: str, instrument_id: str, domain_id: str,
+) -> dict[str, dict[str, Any]]:
+    rows = db.execute(
+        """SELECT reviewer,judgement,rationale,support_text,created_at,judgement_id
+        FROM risk_of_bias_judgements
+        WHERE reference_id=? AND instrument_id=? AND domain_id=?
+        ORDER BY judgement_id DESC""",
+        (reference_id, instrument_id, domain_id),
+    ).fetchall()
+    latest: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        latest.setdefault(row["reviewer"], dict(row))
+    return latest
+
+
+def _effective_risk_of_bias_judgement(
+    db: sqlite3.Connection, reference_id: str, instrument_id: str, domain_id: str,
+) -> tuple[str | None, bool, dict[str, Any] | None, dict[str, dict[str, Any]]]:
+    latest = _latest_risk_of_bias_judgements(db, reference_id, instrument_id, domain_id)
+    consensus_row = db.execute(
+        """SELECT judgement,rationale,adjudicator,created_at FROM risk_of_bias_consensus
+        WHERE reference_id=? AND instrument_id=? AND domain_id=?
+        ORDER BY consensus_id DESC LIMIT 1""",
+        (reference_id, instrument_id, domain_id),
+    ).fetchone()
+    latest_time = max((item["created_at"] for item in latest.values()), default=None)
+    consensus = dict(consensus_row) if consensus_row else None
+    if consensus and (latest_time is None or consensus["created_at"] >= latest_time):
+        return consensus["judgement"], False, consensus, latest
+    values = {item["judgement"] for item in latest.values()}
+    if not values:
+        return None, False, consensus, latest
+    if len(values) > 1:
+        return "conflict", True, consensus, latest
+    return next(iter(values)), False, consensus, latest
+
+
+def record_risk_of_bias_judgement(
+    workspace: Path, reference_id: str, instrument_id: str, domain_id: str,
+    reviewer: str, judgement: str, rationale: str, support_text: str = "",
+) -> dict[str, Any]:
+    if not isinstance(reference_id, str) or not SAFE_REFERENCE_ID.fullmatch(reference_id):
+        raise ValueError("Reference ID must be a 32-character lowercase hexadecimal identifier.")
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        raise ValueError("Reviewer identity is required.")
+    if not isinstance(rationale, str) or not rationale.strip():
+        raise ValueError("Risk-of-bias rationale is required.")
+    if not isinstance(support_text, str):
+        raise TypeError("Supporting text must be text.")
+    created_at = _now()
+    db = _connect(workspace)
+    try:
+        with db:
+            if not db.execute(
+                "SELECT 1 FROM literature_references WHERE reference_id=?", (reference_id,)
+            ).fetchone():
+                raise ValueError("Reference not found.")
+            instrument = _assessment_instrument(db, instrument_id)
+            domain_ids = {item["domain_id"] for item in instrument["domains"]}
+            if domain_id not in domain_ids:
+                raise ValueError("Unknown domain for the selected assessment instrument.")
+            if judgement not in instrument["judgement_scale"]:
+                raise ValueError("Judgement is not part of the selected instrument's scale.")
+            cursor = db.execute(
+                """INSERT INTO risk_of_bias_judgements
+                (reference_id,instrument_id,domain_id,reviewer,judgement,rationale,support_text,created_at)
+                VALUES(?,?,?,?,?,?,?,?)""",
+                (
+                    reference_id, instrument_id, domain_id, reviewer.strip(), judgement,
+                    rationale.strip(), support_text.strip(), created_at,
+                ),
+            )
+            judgement_id = cursor.lastrowid
+    finally:
+        db.close()
+    return {
+        "judgement_id": judgement_id, "reference_id": reference_id,
+        "instrument_id": instrument_id, "domain_id": domain_id,
+        "reviewer": reviewer.strip(), "judgement": judgement, "created_at": created_at,
+    }
+
+
+def risk_of_bias_conflicts(workspace: Path) -> list[dict[str, Any]]:
+    db = _connect(workspace)
+    try:
+        keys = db.execute(
+            """SELECT DISTINCT reference_id,instrument_id,domain_id
+            FROM risk_of_bias_judgements ORDER BY reference_id,instrument_id,domain_id"""
+        ).fetchall()
+        conflicts = []
+        for key in keys:
+            effective, unresolved, consensus, latest = _effective_risk_of_bias_judgement(
+                db, key["reference_id"], key["instrument_id"], key["domain_id"]
+            )
+            if len({item["judgement"] for item in latest.values()}) < 2:
+                continue
+            reference = db.execute(
+                "SELECT title FROM literature_references WHERE reference_id=?",
+                (key["reference_id"],),
+            ).fetchone()
+            instrument = _assessment_instrument(db, key["instrument_id"])
+            domain = next(
+                item for item in instrument["domains"] if item["domain_id"] == key["domain_id"]
+            )
+            conflicts.append({
+                "reference_id": key["reference_id"],
+                "title": reference["title"] if reference else "",
+                "instrument_id": key["instrument_id"],
+                "instrument_name": instrument["name"],
+                "domain_id": key["domain_id"],
+                "domain_label": domain["label"],
+                "reviewer_judgements": [
+                    {
+                        "reviewer": item["reviewer"],
+                        "judgement": item["judgement"],
+                        "rationale": item["rationale"],
+                        "support_text": item["support_text"],
+                    }
+                    for item in sorted(latest.values(), key=lambda item: item["reviewer"].lower())
+                ],
+                "consensus": consensus,
+                "effective_judgement": effective,
+                "resolved": not unresolved,
+            })
+        return conflicts
+    finally:
+        db.close()
+
+
+def record_risk_of_bias_consensus(
+    workspace: Path, reference_id: str, instrument_id: str, domain_id: str,
+    judgement: str, rationale: str, adjudicator: str,
+) -> dict[str, Any]:
+    if not isinstance(reference_id, str) or not SAFE_REFERENCE_ID.fullmatch(reference_id):
+        raise ValueError("Reference ID must be a 32-character lowercase hexadecimal identifier.")
+    if not isinstance(rationale, str) or not rationale.strip():
+        raise ValueError("Adjudication rationale is required.")
+    if not isinstance(adjudicator, str) or not adjudicator.strip():
+        raise ValueError("Adjudicator identity is required.")
+    created_at = _now()
+    db = _connect(workspace)
+    try:
+        with db:
+            if not db.execute(
+                "SELECT 1 FROM literature_references WHERE reference_id=?", (reference_id,)
+            ).fetchone():
+                raise ValueError("Reference not found.")
+            instrument = _assessment_instrument(db, instrument_id)
+            if domain_id not in {item["domain_id"] for item in instrument["domains"]}:
+                raise ValueError("Unknown domain for the selected assessment instrument.")
+            if judgement not in instrument["judgement_scale"]:
+                raise ValueError("Judgement is not part of the selected instrument's scale.")
+            latest = _latest_risk_of_bias_judgements(db, reference_id, instrument_id, domain_id)
+            if len({item["judgement"] for item in latest.values()}) < 2:
+                raise ValueError("Consensus is only required when current reviewer judgements conflict.")
+            cursor = db.execute(
+                """INSERT INTO risk_of_bias_consensus
+                (reference_id,instrument_id,domain_id,judgement,rationale,adjudicator,created_at)
+                VALUES(?,?,?,?,?,?,?)""",
+                (
+                    reference_id, instrument_id, domain_id, judgement,
+                    rationale.strip(), adjudicator.strip(), created_at,
+                ),
+            )
+            consensus_id = cursor.lastrowid
+    finally:
+        db.close()
+    return {
+        "consensus_id": consensus_id, "reference_id": reference_id,
+        "instrument_id": instrument_id, "domain_id": domain_id,
+        "judgement": judgement, "adjudicator": adjudicator.strip(), "created_at": created_at,
+    }
+
+
+def risk_of_bias_assessments(
+    workspace: Path, reference_id: str | None = None,
+) -> list[dict[str, Any]]:
+    db = _connect(workspace)
+    try:
+        params: tuple[Any, ...] = ()
+        where = ""
+        if reference_id is not None:
+            where = "WHERE j.reference_id=?"
+            params = (reference_id,)
+        keys = db.execute(
+            f"""SELECT DISTINCT j.reference_id,j.instrument_id,j.domain_id,r.title
+            FROM risk_of_bias_judgements j
+            LEFT JOIN literature_references r ON r.reference_id=j.reference_id
+            {where}
+            ORDER BY r.title,j.instrument_id,j.domain_id""",
+            params,
+        ).fetchall()
+        assessments = []
+        for key in keys:
+            effective, unresolved, consensus, latest = _effective_risk_of_bias_judgement(
+                db, key["reference_id"], key["instrument_id"], key["domain_id"]
+            )
+            instrument = _assessment_instrument(db, key["instrument_id"])
+            domain = next(
+                item for item in instrument["domains"] if item["domain_id"] == key["domain_id"]
+            )
+            assessments.append({
+                "reference_id": key["reference_id"],
+                "title": key["title"] or "",
+                "instrument_id": key["instrument_id"],
+                "instrument_name": instrument["name"],
+                "instrument_version": instrument["version"],
+                "domain_id": key["domain_id"],
+                "domain_label": domain["label"],
+                "reviewer_judgements": [
+                    {
+                        "reviewer": item["reviewer"], "judgement": item["judgement"],
+                        "rationale": item["rationale"], "support_text": item["support_text"],
+                        "created_at": item["created_at"],
+                    }
+                    for item in sorted(latest.values(), key=lambda item: item["reviewer"].lower())
+                ],
+                "consensus": consensus,
+                "effective_judgement": effective,
+                "unresolved_conflict": unresolved,
+            })
+        return assessments
     finally:
         db.close()
 

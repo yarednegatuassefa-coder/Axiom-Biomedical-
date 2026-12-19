@@ -29,6 +29,7 @@ from axiom.genomics.vcf import inspect_vcf
 from axiom.literature import (
     export_evidence_csv,
     import_ris,
+    list_assessment_instruments,
     list_extractions,
     list_literature_searches,
     list_references,
@@ -36,8 +37,12 @@ from axiom.literature import (
     prisma_flow_counts,
     record_evidence_extraction,
     record_literature_search,
+    record_risk_of_bias_consensus,
+    record_risk_of_bias_judgement,
     record_screening_consensus,
     record_screening_decision,
+    risk_of_bias_assessments,
+    risk_of_bias_conflicts,
     screening_conflicts,
     screening_work_queue,
 )
@@ -482,6 +487,22 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError, RuntimeError) as exc:
                 self._json(400, {"error": str(exc)})
             return
+
+        if route == "/api/literature/assessment-instruments":
+            try:
+                self._json(200, {"instruments": list_assessment_instruments(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/literature/risk-of-bias":
+            try:
+                self._json(200, {
+                    "assessments": risk_of_bias_assessments(WORKSPACE_ROOT),
+                    "conflicts": risk_of_bias_conflicts(WORKSPACE_ROOT),
+                })
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if route == "/api/literature/searches":
             try:
                 self._json(200, {"searches": list_literature_searches(WORKSPACE_ROOT)})
@@ -591,6 +612,7 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "benchmarks", "name": "Benchmark Centre", "status": "CLI/CI reports", "scope": "Synthetic differential benchmarks; not biological validation"},
                     {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"},
                     {"id": "effect_size_meta_analysis", "name": "Effect-Size Meta-Analysis", "status": "Operational", "scope": "Inverse-variance fixed-effect and DerSimonian-Laird random-effects pooling for comparable study estimates; human review of assumptions required"},
+                    {"id": "risk_of_bias", "name": "Risk-of-Bias Assessment", "status": "Operational", "scope": "Reviewer-attributed RoB 2 and ROBINS-I domain judgements, conflict detection and adjudication; no automated overall score"},
                     {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, search logs, reviewer conflict adjudication, PRISMA-style flow counts, source-anchored extraction and CSV export"},
                     {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"},
                     {"id": "omics_design_validation", "name": "Omics Study Design Validation", "status": "Operational", "scope": "Match count matrix and metadata samples, validate categorical contrasts and detect rank-deficient/confounded designs; no inference"},
@@ -620,7 +642,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/literature/search-log", "/api/literature/consensus", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
+        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/literature/search-log", "/api/literature/consensus", "/api/literature/risk-of-bias", "/api/literature/risk-of-bias/consensus", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
@@ -685,6 +707,19 @@ class Handler(BaseHTTPRequestHandler):
                     payload.get("search_date"), payload.get("retrieved_count"),
                     payload.get("searched_by"), payload.get("export_file_name", ""),
                     payload.get("export_sha256", ""), payload.get("notes", ""),
+                )
+
+            elif route == "/api/literature/risk-of-bias":
+                result = record_risk_of_bias_judgement(
+                    WORKSPACE_ROOT, payload.get("reference_id"), payload.get("instrument_id"),
+                    payload.get("domain_id"), payload.get("reviewer"), payload.get("judgement"),
+                    payload.get("rationale"), payload.get("support_text", ""),
+                )
+            elif route == "/api/literature/risk-of-bias/consensus":
+                result = record_risk_of_bias_consensus(
+                    WORKSPACE_ROOT, payload.get("reference_id"), payload.get("instrument_id"),
+                    payload.get("domain_id"), payload.get("judgement"), payload.get("rationale"),
+                    payload.get("adjudicator"),
                 )
             elif route == "/api/literature/consensus":
                 result = record_screening_consensus(
