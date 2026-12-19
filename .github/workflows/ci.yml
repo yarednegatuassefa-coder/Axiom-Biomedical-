@@ -55,3 +55,33 @@ jobs:
           test -s build/ci-demo/synthetic_observations.csv
           test -s build/ci-demo/analysis_report.json
           test -s build/ci-demo/provenance.json
+
+  differential-vcf-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create pinned bioinformatics environment
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: benchmarks/variant-normalization/environment.yml
+          cache-environment: true
+      - name: Install Axiom
+        shell: bash -el {0}
+        run: python -m pip install .
+      - name: Index synthetic reference
+        shell: bash -el {0}
+        run: samtools faidx benchmarks/variant-normalization/reference.fasta
+      - name: Run differential normalization benchmark
+        shell: bash -el {0}
+        run: |
+          python benchmarks/variant-normalization/run_differential.py \
+            --reference benchmarks/variant-normalization/reference.fasta \
+            --metadata benchmarks/variant-normalization/reference.metadata.json \
+            --input benchmarks/variant-normalization/input.vcf \
+            --output build/vcf-normalization-differential.json
+      - name: Upload differential benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-vcf-differential-benchmark
+          path: build/vcf-normalization-differential.json

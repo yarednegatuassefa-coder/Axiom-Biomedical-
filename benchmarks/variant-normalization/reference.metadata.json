@@ -1,0 +1,10 @@
+{
+  "assembly_accession": "SYNTHETIC-VCF-BENCH-001",
+  "assembly_name": "Fabricated repeat benchmark fixture; not a biological assembly",
+  "organism": "Synthetic test construct",
+  "taxon_id": null,
+  "source_name": "Axiom synthetic differential benchmark",
+  "source_url": "https://example.invalid/axiom-vcf-benchmark",
+  "retrieved_at": "2026-12-19T00:00:00Z",
+  "license_or_terms": "Fabricated test data; no external source"
+}
