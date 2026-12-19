@@ -24,6 +24,32 @@
 <article class="work"><div class="eyebrow">02 · Variant laboratory</div><h3>VCF structural inspection</h3><p>Inspect VCF records, header declarations, contigs, sample names and format metadata.</p><label for="vcffile">VCF file</label><input id="vcffile" type="file" accept=".vcf,.gz"><p class="hint">Maximum 25 MiB · compressed VCF accepted where supported by engine</p><button onclick="runVcf()">Inspect VCF</button></article>
 <article class="work"><div class="eyebrow">03 · Alignment laboratory</div><h3>Pairwise sequence alignment</h3><p>Align the first FASTA record from each input using Axiom's reference implementation.</p><label for="queryfile">Query FASTA</label><input id="queryfile" type="file" accept=".fasta,.fa,.fna"><label for="targetfile">Target FASTA</label><input id="targetfile" type="file" accept=".fasta,.fa,.fna"><label for="mode">Algorithm</label><select id="mode"><option value="local">Smith–Waterman · local</option><option value="global">Needleman–Wunsch · global</option></select><button onclick="runAlign()">Run alignment</button></article>
 </div><div id="result" class="result"><h3 id="resultTitle">Analysis output</h3><pre id="resultBody"></pre></div></section>
+<section class="section">
+<div class="section-head"><h2>Reference & annotation workspace</h2><p>These workflows use registered assembly provenance and checksums.</p></div>
+<div class="labs">
+<article class="work"><div class="eyebrow">04 · Reference registry</div><h3>Register a reference assembly</h3><p>Register a small uncompressed FASTA with required provenance metadata. A copy is retained in your local Axiom workspace.</p>
+<label for="reffile">Reference FASTA</label><input id="reffile" type="file" accept=".fasta,.fa,.fna">
+<label for="accession">Assembly accession</label><input id="accession" type="text" placeholder="e.g. SYNTHETIC-AXIOM-001">
+<label for="assemblyname">Assembly name</label><input id="assemblyname" type="text" placeholder="Reference assembly name">
+<label for="organism">Organism / construct</label><input id="organism" type="text" placeholder="Organism name">
+<label for="taxon">NCBI taxon ID (leave blank for synthetic)</label><input id="taxon" type="text" placeholder="e.g. 9606">
+<label for="sourcename">Source name</label><input id="sourcename" type="text" placeholder="Provider or dataset source">
+<label for="sourceurl">Source URL</label><input id="sourceurl" type="text" placeholder="https://...">
+<label for="retrieved">Retrieved at (ISO-8601 with timezone)</label><input id="retrieved" type="text" placeholder="2026-12-19T10:00:00Z">
+<label for="license">License / reuse terms</label><input id="license" type="text" placeholder="Specify the source terms">
+<p class="hint">25 MiB browser limit. Larger assemblies must be registered through the CLI.</p><button onclick="registerReference()">Register assembly</button></article>
+<article class="work"><div class="eyebrow">05 · Reference validation</div><h3>Validate VCF against assembly</h3><p>Check each VCF REF allele against a registered reference sequence.</p>
+<label for="vcfref">VCF file</label><input id="vcfref" type="file" accept=".vcf,.gz">
+<label for="vcfassembly">Registered assembly</label><select id="vcfassembly"><option value="">Loading assemblies…</option></select>
+<p class="hint">Checks REF sequence compatibility. Does not normalize or interpret variants.</p><button onclick="validateVcfReference()">Validate reference alleles</button></article>
+<article class="work"><div class="eyebrow">06 · Annotation laboratory</div><h3>Inspect GFF3 / GTF</h3><p>Validate feature structure, coordinates, contig IDs and parent relationships against a registered assembly.</p>
+<label for="annfile">Annotation file</label><input id="annfile" type="file" accept=".gff3,.gff,.gtf">
+<label for="annformat">Format</label><select id="annformat"><option value="gff3">GFF3</option><option value="gtf">GTF</option></select>
+<label for="annassembly">Registered assembly</label><select id="annassembly"><option value="">Loading assemblies…</option></select>
+<p class="hint">Structural and coordinate inspection only; no gene function or variant consequence interpretation.</p><button onclick="inspectAnnotation()">Inspect annotation</button></article>
+</div>
+<div class="tile" style="margin-top:14px"><div class="num">LOCAL REFERENCE REGISTER</div><h3>Registered assemblies</h3><div id="referenceList" style="color:var(--muted);font-size:12px">Loading registered references…</div><button style="margin-top:12px;background:#203c46;color:var(--text);border:1px solid var(--line);padding:8px 12px;border-radius:8px" onclick="refreshReferences()">Refresh register</button></div>
+</section>
 <section class="section"><div class="section-head"><h2>Engine capability register</h2><p>Availability is explicit; no placeholder modules are presented as operational.</p></div><div id="modules" class="modules"><div class="module"><span>Loading capability register…</span></div></div></section>
 <div class="notice"><strong>Research boundary.</strong> Software correctness is not scientific validity. These tools do not establish biological truth, diagnose disease, interpret pathogenicity or recommend treatment. Use synthetic, public or explicitly authorized data only. Do not upload patient-identifiable, restricted or confidential material. Uploaded files are held in temporary server directories and removed after each run.</div>
 <footer class="foot">AXIOM BIOMEDICAL · LOCAL-FIRST · VERSION 0.1.0 · NOT A CLINICAL SYSTEM</footer>
@@ -35,5 +61,11 @@ async function submit(operation,files,extra={}){const panel=$("result");panel.st
 function runSequence(){submit("sequence_qc",[$("seqfile").files[0]])}
 function runVcf(){submit("inspect_vcf",[$("vcffile").files[0]])}
 function runAlign(){submit("align",[$("queryfile").files[0],$("targetfile").files[0]],{mode:$("mode").value})}
+function selectedAssembly(id){const value=$(id).value;if(!value)throw new Error("Register or select a reference assembly first.");return value}
+async function registerReference(){try{const taxon=$("taxon").value.trim();const metadata={assembly_accession:$("accession").value.trim(),assembly_name:$("assemblyname").value.trim(),organism:$("organism").value.trim(),taxon_id:taxon?Number(taxon):null,source_name:$("sourcename").value.trim(),source_url:$("sourceurl").value.trim(),retrieved_at:$("retrieved").value.trim(),license_or_terms:$("license").value.trim()};if(taxon&&(!Number.isInteger(metadata.taxon_id)||metadata.taxon_id<=0))throw new Error("Taxon ID must be a positive integer, or blank for synthetic data.");await submit("register_reference",[$("reffile").files[0]],{metadata});await refreshReferences()}catch(e){$("result").style.display="block";$("resultTitle").textContent="Reference registration not completed";$("resultBody").textContent=e.message;$("resultBody").className="err"}}
+function validateVcfReference(){let assembly;try{assembly=selectedAssembly("vcfassembly")}catch(e){$("result").style.display="block";$("resultTitle").textContent="Reference validation not completed";$("resultBody").textContent=e.message;return}submit("validate_vcf_reference",[$("vcfref").files[0]],{assembly_accession:assembly})}
+function inspectAnnotation(){let assembly;try{assembly=selectedAssembly("annassembly")}catch(e){$("result").style.display="block";$("resultTitle").textContent="Annotation inspection not completed";$("resultBody").textContent=e.message;return}submit("inspect_annotation",[$("annfile").files[0]],{assembly_accession:assembly,format:$("annformat").value})}
+async function refreshReferences(){try{const response=await fetch("/api/references");const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not read reference registry.");const list=$("referenceList");list.textContent="";const selects=[$("vcfassembly"),$("annassembly")];for(const select of selects){select.replaceChildren(new Option("Select an assembly",""))}if(!data.references.length){list.textContent="No assemblies registered yet.";return}for(const ref of data.references){const line=document.createElement("div");line.style.padding="7px 0";line.style.borderBottom="1px solid var(--line)";line.textContent=ref.assembly_accession+" · "+ref.assembly_name+" · "+ref.contig_count+" contig(s) · "+ref.total_bases.toLocaleString()+" bases";list.appendChild(line);for(const select of selects)select.add(new Option(ref.assembly_accession+" — "+ref.assembly_name,ref.assembly_accession))}}catch(e){$("referenceList").textContent=e.message}}
 fetch("/api/status").then(r=>r.json()).then(data=>{$("modules").innerHTML=data.modules.map(m=>'<div class="module"><span>'+m.name+'<br><small>'+m.scope+'</small></span><span class="pill">'+m.status+'</span></div>').join("")}).catch(()=>{$("modules").textContent="Local service unavailable."});
+refreshReferences();
 </script></body></html>
