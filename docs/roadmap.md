@@ -47,8 +47,8 @@
 - [x] Bounded VCF 4.x parsing and structural validation for headers, INFO/FORMAT, FILTER, sample fields and genotype allele indexes.
 - [x] Synthetic VCF fixtures, regression tests and inspect-vcf CLI.
 - [x] Reference-aware VCF REF-allele validation against registered FASTA assemblies.
-- [ ] Variant normalization, left alignment, annotation and consequence interpretation.
-- [ ] Reproducible benchmark harness and tool-version provenance.
+- [x] Reference-aware minimal sequence-allele representation and repeat left-alignment reports; preserve original VCF records and provenance.\n- [ ] Semantics-preserving normalized VCF emission with GT and INFO/FORMAT A/R/G cardinality remapping.\n- [ ] Variant annotation resource registry and consequence interpretation.
+- [ ] Reproducible benchmark harness against pinned bcftools/vt versions and tool-version provenance.
 - [ ] Independent scientific review of algorithm definitions and outputs.
 
 ## Stage 3 — Axiom AMR Atlas: evidence-mapping pilot
