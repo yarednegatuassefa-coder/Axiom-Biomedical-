@@ -15,7 +15,7 @@ Axiom builds trustworthy biomedical research infrastructure: reproducible data w
 6. AI may assist analysis; it cannot certify scientific validity or replace independent review.
 
 ## Current technical foundation
-Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation adds streaming FASTA/FASTQ parsing, IUPAC validation, Phred+33 quality decoding and sequence QC summaries. The workflow runner does not execute arbitrary code.
+Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation adds streaming FASTA/FASTQ parsing, IUPAC validation, Phred+33 quality decoding, sequence QC, and deterministic Needleman–Wunsch global and Smith–Waterman local alignment. The workflow runner does not execute arbitrary code.
 
 ## Quick start
 
@@ -49,6 +49,7 @@ axiom list-runs --workspace ./axiom-workspace
 ```bash
 axiom inspect-sequences --file examples/synthetic_sequences.fasta --format fasta
 axiom inspect-sequences --file examples/synthetic_reads.fastq --format fastq
+axiom align-sequences --query examples/synthetic_sequences.fasta --target examples/synthetic_reference.fasta --mode local
 ```
 
 Use `--alphabet rna` for RNA sequences. FASTQ quality scores are interpreted as Phred+33. The command streams input records and returns aggregate QC; the Python API also exposes per-record metrics.
@@ -62,4 +63,4 @@ Use `--alphabet rna` for RNA sequences. FASTQ quality scores are interpreted as 
 - .github/workflows/: CI.
 
 ## Limitations
-This is an early local workbench, not a hardened production biomedical platform, secure multi-user service, validated model, clinical system or proof of scientific validity. The sequence foundation does not yet provide alignment, read trimming, variant calling, compressed-file support or biological interpretation. Only synthetic and public dataset classifications are accepted by the registry; public reuse terms must still be independently checked. Never commit patient-level, identifiable, confidential or licensed research data.
+This is an early local workbench, not a hardened production biomedical platform, secure multi-user service, validated model, clinical system or proof of scientific validity. The sequence foundation does not yet provide production-scale alignment, read trimming, variant calling, compressed-file support or biological interpretation. The included pairwise aligners are reference implementations for short sequences and testing. Only synthetic and public dataset classifications are accepted by the registry; public reuse terms must still be independently checked. Never commit patient-level, identifiable, confidential or licensed research data.
