@@ -41,10 +41,10 @@ def rerun_workflow_from_snapshot(workspace: Path, run_id: str) -> dict[str, Any]
         raise ValueError("Rerun refused: original run has no verified input snapshot.")
     for item in recorded_inputs:
         if not isinstance(item, dict):
-            raise ValueError("Rerun refused: malformed input snapshot.")
+            raise TypeError("Rerun refused: malformed input snapshot.")
         dataset_id, expected_hash = item.get("dataset_id"), item.get("sha256")
         if not isinstance(dataset_id, str) or not isinstance(expected_hash, str):
-            raise ValueError("Rerun refused: incomplete input snapshot.")
+            raise TypeError("Rerun refused: incomplete input snapshot.")
         dataset = get_dataset(workspace, dataset_id)
         source = Path(dataset["source_path"])
         if not source.is_file() or sha256_file(source) != expected_hash:
