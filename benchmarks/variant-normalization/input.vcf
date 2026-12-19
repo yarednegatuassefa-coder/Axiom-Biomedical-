@@ -6,4 +6,4 @@
 #CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SYNTHETIC
 chrRepeat	5	multi-ins-snv	A	AA,T	50	PASS	AF=0.2,0.3;DP=30	GT	1/2
 chrRepeat	6	repeat-deletion	AA	A	40	PASS	AF=0.4;DP=25	GT	0/1
-chrRepeat	12	plain-snv	C	G	60	PASS	AF=0.1;DP=18	GT	0/1
+chrRepeat	12	plain-snv	G	A	60	PASS	AF=0.1;DP=18	GT	0/1
