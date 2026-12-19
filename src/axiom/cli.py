@@ -11,6 +11,7 @@ from axiom.genomics.alignment import global_align, local_align
 from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences, validate_paired_fastq
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
+from axiom.genomics.reference import register_reference, validate_vcf_reference
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
 from axiom.workflow import run_workflow
 
@@ -113,6 +114,16 @@ def main() -> int:
     vcf = sub.add_parser("inspect-vcf", help="Validate a VCF file and summarize variant records")
     vcf.add_argument("--file", type=Path, required=True)
 
+    register_ref = sub.add_parser("register-reference", help="Index and register a reference genome assembly")
+    register_ref.add_argument("--fasta", type=Path, required=True)
+    register_ref.add_argument("--metadata", type=Path, required=True)
+    register_ref.add_argument("--registry", type=Path, required=True)
+
+    validate_ref = sub.add_parser("validate-vcf-reference", help="Check VCF REF alleles against a registered reference assembly")
+    validate_ref.add_argument("--file", type=Path, required=True)
+    validate_ref.add_argument("--registry", type=Path, required=True)
+    validate_ref.add_argument("--assembly", required=True)
+
     paired = sub.add_parser("inspect-paired-fastq", help="Check paired FASTQ synchronization, identifiers and mate annotations")
     paired.add_argument("--read1", type=Path, required=True)
     paired.add_argument("--read2", type=Path, required=True)
@@ -211,6 +222,31 @@ def main() -> int:
                     "Only the first FASTA record in each input is aligned."
                 ]
             }
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "register-reference":
+            record = register_reference(args.fasta, args.metadata, args.registry)
+            print(json.dumps({
+                "status": "registered",
+                "assembly_accession": record["assembly_accession"],
+                "assembly_name": record["assembly_name"],
+                "fasta_sha256": record["fasta_sha256"],
+                "index_path": record["index_path"],
+                "contig_count": record["contig_count"],
+                "total_bases": record["total_bases"],
+                "taxon_id": record["taxon_id"],
+                "license_or_terms": record["license_or_terms"],
+                "limitations": [
+                    "Only uncompressed FASTA with regular sequence line widths is indexed.",
+                    "Registration records provenance metadata; it does not certify assembly authenticity or license compliance.",
+                    "Synthetic example metadata is not a real biological reference assembly.",
+                ],
+            }, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "validate-vcf-reference":
+            result = validate_vcf_reference(args.file, args.registry, args.assembly)
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
