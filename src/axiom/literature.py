@@ -429,7 +429,7 @@ def screening_conflicts(workspace: Path) -> list[dict[str, Any]]:
     db = _connect(workspace)
     try:
         rows = db.execute(
-            """SELECT reference_id,stage,reviewer,decision,reason,decision_id
+            """SELECT reference_id,stage,reviewer,decision,reason,decision_id,created_at
             FROM screening_decisions ORDER BY decision_id DESC"""
         ).fetchall()
         latest: dict[tuple[str, str, str], dict[str, Any]] = {}
