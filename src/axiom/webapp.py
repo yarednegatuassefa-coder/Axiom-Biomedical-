@@ -36,7 +36,7 @@ from axiom.literature import (
     screening_conflicts,
     screening_work_queue,
 )
-from axiom.literature.meta_analysis import run_inverse_variance_meta_analysis
+from axiom.meta_analysis import run_inverse_variance_meta_analysis
 from axiom.omics.design import validate_count_matrix_design
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.projects import (
