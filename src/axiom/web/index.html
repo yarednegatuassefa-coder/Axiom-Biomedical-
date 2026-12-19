@@ -121,6 +121,16 @@
 </div>
 </section>
 <section class="section">
+<div class="section-head"><h2>Effect-Size Meta-Analysis</h2><p>Pool comparable study-level estimates using inverse-variance fixed-effect and DerSimonian–Laird random-effects models.</p></div>
+<div class="grid">
+<article class="work"><div class="eyebrow">20 · Evidence synthesis</div><h3>Analyse study effect estimates</h3>
+<label for="metaAnalysisFile">Study-level effect CSV</label><input id="metaAnalysisFile" type="file" accept=".csv">
+<p class="hint">Required columns: study_id, outcome, effect_measure, effect, standard_error. All studies must share the same outcome and effect scale.</p>
+<button onclick="runEffectMetaAnalysis()">Run meta-analysis</button>
+<p class="hint">Review comparability, risk of bias and protocol assumptions before interpreting pooled estimates. No clinical recommendation is generated.</p></article>
+</div>
+</section>
+<section class="section">
 <div class="section-head"><h2>Literature Intelligence & Evidence Workspace</h2><p>Import bibliographic records, deduplicate, screen, and extract source-anchored evidence. Local-only; no automatic literature search or scientific conclusions.</p></div>
 <div class="grid">
 <article class="work"><div class="eyebrow">10 · Reference ingestion</div><h3>Import RIS bibliography</h3><p>Import RIS exports from bibliographic databases. DOI matching is preferred; records without DOI use a title/year/first-author heuristic.</p>
@@ -293,6 +303,7 @@ async function inspectRun(runId){try{const data=await auditRequest("/api/runs/"+
 async function verifyRun(runId){try{const data=await auditRequest("/api/runs/"+encodeURIComponent(runId)+"/verify");workspaceOutput("Artifact integrity verification · "+runId,data.verification)}catch(e){workspaceOutput("Integrity verification failed",e.message,true)}}
 async function verifyAuditChain(){try{const data=await auditRequest("/api/audit/verify");$("auditResult").textContent=JSON.stringify(data.audit_chain,null,2)}catch(e){$("auditResult").textContent=e.message}}
 async function compareRuns(){try{const left=$("leftRun").value,right=$("rightRun").value;if(!left||!right)throw new Error("Select two recorded runs.");const data=await auditRequest("/api/runs/compare",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({left_run_id:left,right_run_id:right})});$("auditResult").textContent=JSON.stringify(data.result,null,2)}catch(e){$("auditResult").textContent=e.message}}
+function runEffectMetaAnalysis(){const file=$("metaAnalysisFile").files[0];if(!file){workspaceOutput("Meta-analysis not started","Choose a study-level effect CSV.",true);return}submit("meta_analyze_effects",[file])}
 function runCountDesignValidation(){const matrix=$("designMatrixFile").files[0],metadata=$("designMetadataFile").files[0],condition=$("designConditionColumn").value.trim();if(!matrix||!metadata||!condition){workspaceOutput("Study design validation not started","Choose both CSV files and enter the condition column.",true);return}const covariates=$("designCovariates").value.split(",").map(x=>x.trim()).filter(Boolean);submit("validate_count_matrix_design",[matrix,metadata],{condition_column:condition,covariate_columns:covariates,reference_level:$("designReference").value.trim()||null,target_level:$("designTarget").value.trim()||null})}
 function runVariantCohortQc(){const file=$("variantQcFile").files[0];if(!file){workspaceOutput("Cohort QC not started","Choose a VCF file with sample genotype columns.",true);return}submit("inspect_variant_qc",[file])}
 function runVariantFeatureMap(){const assembly=$("variantAssembly").value,vcf=$("variantVcfFile").files[0],annotation=$("variantAnnotationFile").files[0];if(!assembly||!vcf||!annotation){workspaceOutput("Variant-feature mapping not started","Choose a registered assembly, a VCF file and a GFF3/GTF annotation file.",true);return}submit("map_variants_to_features",[vcf,annotation],{assembly_accession:assembly,annotation_format:$("variantAnnotationFormat").value})}
