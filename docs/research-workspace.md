@@ -47,9 +47,9 @@ The current runner executes only allowlisted CSV profiling. It does not execute 
 
 ## Review history
 
-The browser lists registered datasets and completed workflow runs. Each successful run has a run ID, workflow hash, timestamps, step summaries, output hashes, runtime metadata and limitations in its provenance JSON.
+The browser lists registered datasets and workflow runs, including failed executions. Each run has a run ID, workflow hash, timestamps, step summaries, output hashes where available, runtime metadata and limitations in its provenance JSON. Failed runs retain the failing step, exception type and diagnostic message. SQLite audit events distinguish workflow.completed from workflow.failed.
 
-Failed-run persistence and detailed audit-event browsing are not yet exposed in the browser. A failure is returned to the user; do not assume it has been recorded as a completed run.
+A failed run is recorded after its failure is caught. If the machine loses power or the process is forcibly terminated before the record is committed, the failure may not be persisted; crash-recovery journaling is not yet implemented.
 
 ## Data handling and scientific boundary
 

@@ -361,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 result = run_operation(payload)
             self._json(200, {"ok": True, "result": result})
-        except (ValueError, TypeError, KeyError, OSError) as exc:
+        except (ValueError, TypeError, KeyError, OSError, RuntimeError) as exc:
             self._json(400, {"ok": False, "error": str(exc)})
         except Exception:  # noqa: BLE001 - prevent internal exception details leaking to the browser
             self._json(500, {"ok": False, "error": "The analysis failed unexpectedly. Check the local terminal for diagnostic details."})

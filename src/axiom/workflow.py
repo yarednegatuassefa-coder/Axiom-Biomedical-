@@ -70,48 +70,112 @@ def _csv_profile(path: Path) -> dict[str, Any]:
     return {"operation":"csv_profile","file_name":path.name,"row_count":count,
             "column_count":len(columns),"columns":columns,"missing_values_by_column":missing}
 
+def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
 def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path) -> dict[str, Any]:
-    errors=validate_workflow(workflow)
-    if errors: raise ValueError("Workflow rejected: " + "; ".join(errors))
-    workspace=workspace.expanduser().resolve()
-    artifacts=workspace/"artifacts"
-    artifacts.mkdir(parents=True,exist_ok=True)
-    workflow_file=workflow_file.expanduser().resolve(strict=True)
-    started=datetime.now(UTC).isoformat()
-    workflow_hash=sha256_file(workflow_file)
-    run_token=hashlib.sha256((workflow_hash+started).encode("utf-8")).hexdigest()[:24]
-    run_dir=artifacts/run_token
-    run_dir.mkdir(parents=True,exist_ok=False)
-    step_results, outputs=[],[]
-    for step in workflow["steps"]:
-        dataset=get_dataset(workspace,step["dataset_id"])
-        if dataset["classification"] not in {"synthetic","public"}:
-            raise ValueError("Workflow input classification is not permitted.")
-        source=Path(dataset["source_path"])
-        if not source.is_file(): raise ValueError(f"Registered dataset source is missing: {dataset['dataset_id']}")
-        current_hash=sha256_file(source)
-        if current_hash!=dataset["sha256"]:
-            raise ValueError(f"Dataset integrity check failed for {dataset['dataset_id']}; registered source has changed.")
-        if source.suffix.lower()!=".csv": raise ValueError("csv_profile accepts CSV files only.")
-        result=_csv_profile(source)
-        result.update({"dataset_id":dataset["dataset_id"],"dataset_sha256":dataset["sha256"]})
-        output_path=run_dir/step["output"]
-        output_path.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n",encoding="utf-8")
-        outputs.append({"path":str(output_path),"sha256":sha256_file(output_path)})
-        step_results.append({"step_id":step["step_id"],"status":"succeeded",**result})
-    completed=datetime.now(UTC).isoformat()
-    identity={"workflow_id":workflow["workflow_id"],"workflow_version":workflow["workflow_version"],
-              "workflow_sha256":workflow_hash,"started_at":started,"outputs":outputs}
-    run_id=hashlib.sha256(json.dumps(identity,sort_keys=True,separators=(",",":")).encode()).hexdigest()[:24]
-    provenance={"provenance_version":"1.0","run_id":run_id,**identity,"status":"succeeded",
-      "completed_at":completed,"steps":step_results,"runtime":{"python":sys.version.split()[0]},
-      "limitations":["CSV profiling is descriptive software functionality, not scientific validation.",
-        "Dataset registration does not independently establish lawful access or reuse rights.",
-        "Successful execution does not establish clinical validity or utility."]}
-    provenance_path=run_dir/f"{run_id}-provenance.json"
-    provenance_path.write_text(json.dumps(provenance,indent=2,sort_keys=True)+"\n",encoding="utf-8")
-    record_workflow_run(workspace,{"run_id":run_id,"workflow_id":workflow["workflow_id"],
-      "workflow_version":workflow["workflow_version"],"status":"succeeded","started_at":started,
-      "completed_at":completed,"workflow_sha256":workflow_hash,"provenance_path":str(provenance_path),
-      "summary_json":json.dumps({"step_count":len(step_results),"outputs":outputs},sort_keys=True)})
+    errors = validate_workflow(workflow)
+    if errors:
+        raise ValueError("Workflow rejected: " + "; ".join(errors))
+    workspace = workspace.expanduser().resolve()
+    artifacts = workspace / "artifacts"
+    artifacts.mkdir(parents=True, exist_ok=True)
+    workflow_file = workflow_file.expanduser().resolve(strict=True)
+    started = datetime.now(UTC).isoformat()
+    workflow_hash = sha256_file(workflow_file)
+    identity = {
+        "workflow_id": workflow["workflow_id"],
+        "workflow_version": workflow["workflow_version"],
+        "workflow_sha256": workflow_hash,
+        "started_at": started,
+    }
+    run_id = hashlib.sha256(
+        json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()[:24]
+    run_dir = artifacts / run_id
+    run_dir.mkdir(parents=True, exist_ok=False)
+    step_results: list[dict[str, Any]] = []
+    outputs: list[dict[str, str]] = []
+    failure: dict[str, str] | None = None
+
+    try:
+        for step in workflow["steps"]:
+            dataset = get_dataset(workspace, step["dataset_id"])
+            if dataset["classification"] not in {"synthetic", "public"}:
+                raise ValueError("Workflow input classification is not permitted.")
+            source = Path(dataset["source_path"])
+            if not source.is_file():
+                raise ValueError(f"Registered dataset source is missing: {dataset['dataset_id']}")
+            current_hash = sha256_file(source)
+            if current_hash != dataset["sha256"]:
+                raise ValueError(
+                    f"Dataset integrity check failed for {dataset['dataset_id']}; "
+                    "registered source has changed."
+                )
+            if source.suffix.lower() != ".csv":
+                raise ValueError("csv_profile accepts CSV files only.")
+            result = _csv_profile(source)
+            result.update({
+                "dataset_id": dataset["dataset_id"],
+                "dataset_sha256": dataset["sha256"],
+            })
+            output_path = run_dir / step["output"]
+            _write_json_atomic(output_path, result)
+            outputs.append({"path": str(output_path), "sha256": sha256_file(output_path)})
+            step_results.append({"step_id": step["step_id"], "status": "succeeded", **result})
+    except Exception as exc:  # noqa: BLE001 - persist a safe, inspectable failed-run record
+        failure = {"type": type(exc).__name__, "message": str(exc)}
+        step_results.append({
+            "step_id": workflow["steps"][len(step_results)]["step_id"],
+            "status": "failed",
+            "error_type": failure["type"],
+            "error": failure["message"],
+        })
+
+    completed = datetime.now(UTC).isoformat()
+    status = "failed" if failure else "succeeded"
+    provenance = {
+        "provenance_version": "1.0",
+        "run_id": run_id,
+        **identity,
+        "status": status,
+        "completed_at": completed,
+        "steps": step_results,
+        "outputs": outputs,
+        "runtime": {"python": sys.version.split()[0]},
+        "limitations": [
+            "CSV profiling is descriptive software functionality, not scientific validation.",
+            "Dataset registration does not independently establish lawful access or reuse rights.",
+            "Successful execution does not establish clinical validity or utility.",
+        ],
+    }
+    if failure:
+        provenance["failure"] = failure
+    provenance_path = run_dir / f"{run_id}-provenance.json"
+    _write_json_atomic(provenance_path, provenance)
+    record_workflow_run(workspace, {
+        "run_id": run_id,
+        "workflow_id": workflow["workflow_id"],
+        "workflow_version": workflow["workflow_version"],
+        "status": status,
+        "started_at": started,
+        "completed_at": completed,
+        "workflow_sha256": workflow_hash,
+        "provenance_path": str(provenance_path),
+        "summary_json": json.dumps({
+            "step_count": len(step_results),
+            "succeeded_steps": sum(step["status"] == "succeeded" for step in step_results),
+            "failed_steps": sum(step["status"] == "failed" for step in step_results),
+            "outputs": outputs,
+            "failure": failure,
+        }, sort_keys=True),
+    })
+    if failure:
+        raise ValueError(
+            f"Workflow {run_id} failed: {failure['message']} "
+            f"Provenance recorded at {provenance_path}"
+        )
     return provenance
