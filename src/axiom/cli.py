@@ -8,7 +8,7 @@ from typing import Any
 
 from axiom.demo_pipeline import run_synthetic_demo
 from axiom.genomics.alignment import global_align, local_align
-from axiom.genomics.annotation_resources import load_annotation_resources, register_annotation_resource
+from axiom.genomics.annotation_resources import (\n    load_annotation_resources,\n    register_annotation_resource,\n)
 from axiom.genomics.reference import register_reference, validate_vcf_reference
 from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences, validate_paired_fastq
 from axiom.genomics.sequence_qc import profile_sequences
