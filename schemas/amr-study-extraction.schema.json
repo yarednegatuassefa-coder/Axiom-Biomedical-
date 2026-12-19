@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axiom-biomedical.example/schemas/amr-study-extraction.schema.json",
+  "title": "Axiom AMR Atlas study-level extraction record",
+  "description": "Study-level evidence extraction schema. This is not a clinical dataset or a patient-level schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_id",
+    "source",
+    "study",
+    "setting",
+    "microbiology",
+    "ast_results",
+    "review"
+  ],
+  "properties": {
+    "record_id": {"type": "string", "minLength": 1},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_type", "title", "retrieved_at"],
+      "properties": {
+        "source_type": {"enum": ["journal_article", "institutional_report", "public_genomic_record"]},
+        "title": {"type": "string", "minLength": 1},
+        "doi": {"type": ["string", "null"]},
+        "pmid": {"type": ["string", "null"]},
+        "url": {"type": ["string", "null"], "format": "uri"},
+        "retrieved_at": {"type": "string", "format": "date"},
+        "licence_or_terms": {"type": ["string", "null"]},
+        "reuse_review_status": {"enum": ["not_assessed", "permitted", "restricted", "unclear"]}
+      }
+    },
+    "study": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["publication_year", "study_design", "study_period_start", "study_period_end"],
+      "properties": {
+        "publication_year": {"type": "integer", "minimum": 1900, "maximum": 2100},
+        "study_design": {"type": "string", "minLength": 1},
+        "study_period_start": {"type": ["string", "null"], "format": "date"},
+        "study_period_end": {"type": ["string", "null"], "format": "date"},
+        "funding_statement": {"type": ["string", "null"]},
+        "conflict_statement": {"type": ["string", "null"]}
+      }
+    },
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["country", "region_or_city", "facility_type", "population_description"],
+      "properties": {
+        "country": {"const": "Ethiopia"},
+        "region_or_city": {"type": ["string", "null"]},
+        "facility_type": {"type": ["string", "null"]},
+        "population_description": {"type": ["string", "null"]}
+      }
+    },
+    "microbiology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["specimen_type", "organism", "identification_method"],
+      "properties": {
+        "specimen_type": {"type": ["string", "null"]},
+        "organism": {"type": "string", "minLength": 1},
+        "identification_method": {"type": ["string", "null"]},
+        "patients_n": {"type": ["integer", "null"], "minimum": 0},
+        "specimens_n": {"type": ["integer", "null"], "minimum": 0},
+        "isolates_n": {"type": ["integer", "null"], "minimum": 0},
+        "denominator_unit": {"enum": ["patients", "specimens", "isolates", "not_reported"]}
+      }
+    },
+    "ast_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["antibiotic", "tested_n", "susceptible_n", "intermediate_n", "resistant_n", "ast_method", "interpretive_standard"],
+        "properties": {
+          "antibiotic": {"type": "string", "minLength": 1},
+          "tested_n": {"type": ["integer", "null"], "minimum": 0},
+          "susceptible_n": {"type": ["integer", "null"], "minimum": 0},
+          "intermediate_n": {"type": ["integer", "null"], "minimum": 0},
+          "resistant_n": {"type": ["integer", "null"], "minimum": 0},
+          "ast_method": {"type": ["string", "null"]},
+          "interpretive_standard": {"type": ["string", "null"]},
+          "interpretive_version": {"type": ["string", "null"]},
+          "reported_percentage": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+          "result_page_table": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["screening_status", "extraction_status", "reviewer_initials", "uncertainty_notes"],
+      "properties": {
+        "screening_status": {"enum": ["pending", "include", "exclude", "unclear"]},
+        "extraction_status": {"enum": ["not_started", "in_progress", "verified"]},
+        "reviewer_initials": {"type": "string", "minLength": 1},
+        "second_reviewer_status": {"enum": ["not_reviewed", "agreed", "disagreement", "resolved"]},
+        "uncertainty_notes": {"type": "string"}
+      }
+    }
+  }
+}
