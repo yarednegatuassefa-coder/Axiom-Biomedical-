@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import asdict, dataclass
 from statistics import mean, median
-from typing import Iterable
+from collections.abc import Iterable
 
 from axiom.genomics.sequence_io import SequenceRecord
 
