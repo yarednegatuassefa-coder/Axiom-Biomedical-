@@ -1,0 +1,6 @@
+##fileformat=VCFv4.3
+##contig=<ID=synthetic-reference-001,length=16>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+synthetic-reference-001	3	syn-ref-check-1	A	G	60	PASS	.
+synthetic-reference-001	5	syn-ref-check-2	G	T	40	PASS	.
+synthetic-reference-001	13	syn-ref-check-3	N	<DEL>	.	PASS	.
