@@ -65,7 +65,7 @@ def test_resource_id_cannot_be_rebound_to_different_content(tmp_path):
     registry = tmp_path / "annotations.json"
     register_annotation_resource(resource, _metadata(tmp_path), registry, reference_registry)
     resource.write_text("##gff-version 3\n# changed\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="different content or assembly"):
+    with pytest.raises(ValueError, match="different metadata, content or assembly"):
         register_annotation_resource(resource, _metadata(tmp_path), registry, reference_registry)
 
 
