@@ -80,6 +80,7 @@ jobs:
             --input benchmarks/variant-normalization/input.vcf \
             --output build/vcf-normalization-differential.json
       - name: Upload differential benchmark report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: axiom-vcf-differential-benchmark
