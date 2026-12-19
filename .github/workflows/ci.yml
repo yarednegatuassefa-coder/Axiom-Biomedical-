@@ -38,7 +38,7 @@ jobs:
       - name: Register synthetic reference
         run: axiom register-reference --fasta examples/synthetic_reference.fasta --metadata examples/synthetic_reference.metadata.json --registry build/references.json > build/reference-registration.json
       - name: Validate synthetic VCF against reference
-        run: axiom validate-vcf-reference --file examples/synthetic_variants.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001 > build/reference-validation.json
+        run: axiom validate-vcf-reference --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001 > build/reference-validation.json
       - name: Run synthetic local alignment
         run: axiom align-sequences --query examples/synthetic_sequences.fasta --target examples/synthetic_reference.fasta --mode local > build/pairwise-alignment.json
       - name: Execute synthetic pipeline
