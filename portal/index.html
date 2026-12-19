@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07110f">
+  <meta name="description" content="Axiom Biomedical Systems builds reproducible, locally controlled computational infrastructure for biomedical research.">
+  <title>Axiom Biomedical Systems — Research infrastructure, engineered for trust</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Axiom home">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span>AXIOM<span class="brand-light"> / BIOMEDICAL</span></span>
+    </a>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation"><span></span><span></span></button>
+    <nav id="primary-nav" class="nav">
+      <a href="#platform">Platform</a><a href="#research">Research</a><a href="#assurance">Assurance</a><a href="#governance">Governance</a>
+      <a class="nav-cta" href="https://github.com/yarednegatuassefa-coder/Axiom-Biomedical-" target="_blank" rel="noreferrer">GitHub <span>↗</span></a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero section-wrap" id="top">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> INDEPENDENT COMPUTATIONAL RESEARCH INFRASTRUCTURE</div>
+        <h1>Research deserves<br><em>evidence you can trace.</em></h1>
+        <p class="hero-lede">Axiom is building a reproducible biomedical research platform where data provenance, deterministic computation and human oversight are part of the architecture—not afterthoughts.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#platform">Explore the platform <span>↘</span></a>
+          <a class="button button-quiet" href="https://github.com/yarednegatuassefa-coder/Axiom-Biomedical-" target="_blank" rel="noreferrer">Inspect source code <span>↗</span></a>
+        </div>
+        <div class="hero-footnote"><span class="mono">CURRENT MODE</span> <span>Local-first · Open development · Research use only</span></div>
+      </div>
+      <div class="hero-visual" aria-label="Abstract representation of linked research evidence and computational provenance">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+        <div class="core"><span>AX</span><small>TRACEABLE<br>COMPUTATION</small></div>
+        <div class="node node-a"><b>01</b><span>DATA</span></div>
+        <div class="node node-b"><b>02</b><span>METHOD</span></div>
+        <div class="node node-c"><b>03</b><span>RESULT</span></div>
+        <div class="node node-d"><b>04</b><span>REVIEW</span></div>
+        <div class="visual-caption mono">PROVENANCE GRAPH / CONCEPTUAL</div>
+      </div>
+    </section>
+
+    <section class="signal-strip">
+      <div><span class="signal-number">LOCAL</span><span class="signal-label">Data stays under researcher control</span></div>
+      <div><span class="signal-number">DETERMINISTIC</span><span class="signal-label">Reproducible computational steps</span></div>
+      <div><span class="signal-number">AUDITABLE</span><span class="signal-label">Evidence and decisions leave a trail</span></div>
+      <div><span class="signal-number">HUMAN-LED</span><span class="signal-label">Review remains accountable</span></div>
+    </section>
+
+    <section class="section-wrap section-block" id="platform">
+      <div class="section-heading"><div><div class="eyebrow">01 / THE PLATFORM</div><h2>From raw inputs<br>to reviewable outputs.</h2></div><p>Axiom connects computational workflows with the records needed to understand what ran, on which inputs, under which protocol, and what still requires human judgement.</p></div>
+      <div class="capability-grid">
+        <article class="capability capability-featured"><div class="cap-index">AX / 01</div><div class="cap-icon">⌘</div><h3>Sequence analysis</h3><p>FASTA and FASTQ inspection, quality summaries, pairwise alignment and reference-aware variant workflows.</p><span class="cap-tag">COMPUTATIONAL ENGINE</span></article>
+        <article class="capability"><div class="cap-index">AX / 02</div><div class="cap-icon">⌗</div><h3>Reference & annotation</h3><p>Assembly registries, checksums, annotation resources and structured GFF3/GTF inspection.</p><span class="cap-tag">RESOURCE INTEGRITY</span></article>
+        <article class="capability"><div class="cap-index">AX / 03</div><div class="cap-icon">◈</div><h3>Research workspace</h3><p>Dataset registration, workflow runs, artifact verification and project-level research records.</p><span class="cap-tag">REPRODUCIBILITY</span></article>
+        <article class="capability"><div class="cap-index">AX / 04</div><div class="cap-icon">⌁</div><h3>Protocol governance</h3><p>Versioned protocols, milestones, deviations and traceable project event histories.</p><span class="cap-tag">HUMAN GOVERNANCE</span></article>
+        <article class="capability"><div class="cap-index">AX / 05</div><div class="cap-icon">◎</div><h3>Evidence assistance</h3><p>Optional local AI assistance grounded in imported literature, with citation checks and human review.</p><span class="cap-tag">ASSISTIVE ONLY</span></article>
+        <article class="capability"><div class="cap-index">AX / 06</div><div class="cap-icon">⛨</div><h3>Provenance & audit</h3><p>Content hashes, run records and hash-linked audit events designed to expose changes.</p><span class="cap-tag">TRACEABILITY</span></article>
+      </div>
+    </section>
+
+    <section class="dark-band" id="assurance">
+      <div class="section-wrap assurance-layout">
+        <div><div class="eyebrow">02 / ENGINEERING ASSURANCE</div><h2>Test the computation.<br><em>State the limits.</em></h2><p>We use deterministic fixtures, automated tests and differential comparisons with established tools. We distinguish software correctness from biological validity—and document the gap.</p><a class="text-link" href="https://github.com/yarednegatuassefa-coder/Axiom-Biomedical-/tree/main/docs" target="_blank" rel="noreferrer">Read engineering documentation ↗</a></div>
+        <div class="assurance-panel">
+          <div class="panel-top"><span class="mono">ALIGNMENT / DIFFERENTIAL CHECK</span><span class="status-dot">PASSED</span></div>
+          <div class="metric"><strong>15,376</strong><span>score comparisons</span></div>
+          <div class="metric-row"><div><strong>0</strong><span>score mismatches</span></div><div><strong>1.85</strong><span>Biopython version</span></div></div>
+          <div class="panel-rule"></div>
+          <p class="panel-note">Exhaustive short synthetic A/C sequences; global and local linear/affine score comparisons. This is algorithmic benchmarking, not biological validation.</p>
+          <div class="panel-footer mono">REPRODUCIBLE TEST FIXTURE · NOT CLINICAL EVIDENCE</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-wrap section-block" id="research">
+      <div class="section-heading"><div><div class="eyebrow">03 / RESEARCH PROGRAMMES</div><h2>Tools serve<br>questions worth testing.</h2></div><p>Research programmes are developed separately from the computational engine. Axiom does not present draft plans as completed studies or unreviewed outputs as findings.</p></div>
+      <div class="research-card">
+        <div class="research-meta"><span class="mono">PROGRAMME / AMR ATLAS</span><span class="research-state">PROTOCOL DEVELOPMENT</span></div>
+        <h3>Antimicrobial resistance evidence in Ethiopia</h3>
+        <p>A planned evidence-mapping programme focused on published human-health AMR research in Ethiopia. Its charter, draft protocol and search strategy are being developed; formal screening and scientific review remain outstanding.</p>
+        <div class="research-bottom"><span>Evidence mapping · Research methods · Ethiopia</span><a href="https://github.com/yarednegatuassefa-coder/Axiom-Biomedical-" target="_blank" rel="noreferrer">Project source ↗</a></div>
+      </div>
+    </section>
+
+    <section class="section-wrap section-block governance-section" id="governance">
+      <div class="section-heading"><div><div class="eyebrow">04 / GOVERNANCE BY DESIGN</div><h2>Capability without<br>overclaiming.</h2></div><p>Research infrastructure must make its authority boundaries visible. Axiom is an independent software project, not a clinical service or accredited research institution.</p></div>
+      <div class="governance-grid">
+        <div><span class="gov-symbol">01</span><h3>Data boundaries</h3><p>Local-first operation. Do not upload patient-identifiable, restricted or unauthorized clinical data.</p></div>
+        <div><span class="gov-symbol">02</span><h3>Human responsibility</h3><p>AI may assist with retrieval and drafting. It does not replace scientific review, protocol approval or researcher accountability.</p></div>
+        <div><span class="gov-symbol">03</span><h3>Clear scope</h3><p>No diagnosis, treatment recommendations, clinical decision support or medical-device claims.</p></div>
+        <div><span class="gov-symbol">04</span><h3>Honest validation</h3><p>Synthetic fixtures demonstrate software behaviour only. Scientific and clinical validity require independent evidence.</p></div>
+      </div>
+    </section>
+
+    <section class="closing-cta"><div class="section-wrap cta-inner"><div><div class="eyebrow">OPEN DEVELOPMENT</div><h2>Inspect the work.<br><em>Challenge the assumptions.</em></h2></div><a class="button button-primary" href="https://github.com/yarednegatuassefa-coder/Axiom-Biomedical-" target="_blank" rel="noreferrer">View Axiom on GitHub ↗</a></div></section>
+  </main>
+
+  <footer class="footer"><div class="section-wrap footer-inner"><a class="brand" href="#top"><span class="brand-mark">A</span><span>AXIOM<span class="brand-light"> / BIOMEDICAL</span></span></a><span class="footer-disclaimer">Independent computational research infrastructure. Not for clinical use.</span><span class="mono">© <span id="year"></span> AXIOM</span></div></footer>
+</body>
+</html>
