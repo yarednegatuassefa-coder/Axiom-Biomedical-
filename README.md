@@ -120,3 +120,10 @@ It does not automatically filter data or make clinical interpretations. See
 
 
 Dataset manifests and workflow definitions are checked against packaged Draft 2020-12 JSON Schemas at runtime. The validator checks date and timezone-aware date-time formats, rejects unknown fields, and retains separate Axiom policy checks for data classification and safe workflow execution.
+
+
+## Omics study design validation
+
+Axiom validates sample metadata alignment and checks the structural rank of a categorical
+count-matrix design before modelling. It does not fit statistical models or calculate
+inferential results. See [docs/omics-study-design.md](docs/omics-study-design.md).
