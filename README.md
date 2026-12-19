@@ -101,3 +101,11 @@ then checks whether model-provided quotations occur in the cited local source re
 not call a hosted model API. Ollama and model weights must be installed separately. The output
 is a human-review draft, not scientific validation or clinical advice. See
 [docs/local-scientific-ai.md](docs/local-scientific-ai.md).
+
+
+## Variant-to-feature overlap mapping
+
+Axiom can map reference-validated VCF alleles to GFF3/GTF feature intervals (genes, transcripts,
+exons, CDS and other features). This reports coordinate overlap only; it does not predict
+functional consequences or clinical significance. See
+[docs/variant-feature-overlap.md](docs/variant-feature-overlap.md).
