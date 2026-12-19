@@ -335,3 +335,28 @@ def test_recovery_does_not_mark_runs_from_current_process_as_interrupted(tmp_pat
     })
     assert recover_interrupted_runs(workspace, "current-instance") == []
     assert list_runs(workspace)[0]["status"] == "running"
+
+
+def test_missing_dataset_is_recorded_as_a_failed_workflow_run(tmp_path: Path) -> None:
+    import json
+
+    from axiom.registry import list_runs
+
+    workspace = tmp_path / "workbench"
+    workflow = {
+        "workflow_version": "1.0",
+        "workflow_id": "MISSING-DATASET",
+        "title": "Missing dataset test",
+        "steps": [{
+            "step_id": "profile", "operation": "csv_profile",
+            "dataset_id": "DOES-NOT-EXIST", "output": "profile.json",
+        }],
+    }
+    workflow_file = tmp_path / "missing-workflow.json"
+    workflow_file.write_text(json.dumps(workflow), encoding="utf-8")
+    with pytest.raises(ValueError, match="Dataset not found"):
+        run_workflow(workspace, workflow, workflow_file)
+    runs = list_runs(workspace)
+    assert len(runs) == 1
+    assert runs[0]["status"] == "failed"
+    assert runs[0]["provenance_sha256"]
