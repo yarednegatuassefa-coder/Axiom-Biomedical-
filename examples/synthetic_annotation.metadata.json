@@ -1,0 +1,11 @@
+{
+  "resource_id": "SYNTHETIC-AXIOM-GENES-001",
+  "resource_name": "Fabricated gene-feature fixture",
+  "resource_version": "0.1",
+  "assembly_accession": "SYNTHETIC-AXIOM-001",
+  "resource_format": "gff3",
+  "source_name": "Axiom synthetic CI fixture",
+  "source_url": "https://example.invalid/axiom-synthetic-annotation",
+  "retrieved_at": "2026-12-19T00:00:00Z",
+  "license_or_terms": "Fabricated software test data; no external source"
+}
