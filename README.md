@@ -101,3 +101,6 @@ then checks whether model-provided quotations occur in the cited local source re
 not call a hosted model API. Ollama and model weights must be installed separately. The output
 is a human-review draft, not scientific validation or clinical advice. See
 [docs/local-scientific-ai.md](docs/local-scientific-ai.md).
+
+
+Dataset manifests and workflow definitions are checked against packaged Draft 2020-12 JSON Schemas at runtime. The validator checks date and timezone-aware date-time formats, rejects unknown fields, and retains separate Axiom policy checks for data classification and safe workflow execution.
