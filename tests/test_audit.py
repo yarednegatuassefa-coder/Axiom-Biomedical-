@@ -146,5 +146,5 @@ def test_registry_anchor_is_checked_against_chained_run_event(tmp_path: Path) ->
             ("0" * 64, run_id),
         )
     result = verify_run_integrity(workspace, run_id)
-    assert result["provenance_registry_anchor"] == "match"
+    assert result["provenance_registry_anchor"] == "mismatch"
     assert result["provenance_chain_anchor"] == "mismatch"
