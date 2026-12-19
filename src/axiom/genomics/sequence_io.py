@@ -145,7 +145,7 @@ def iter_fastq(
             if raw == "":
                 raise ValueError(f"Truncated FASTQ quality string for record {identifier!r}.")
             line_number += 1
-            quality = raw.rstrip("\\r\\n")
+            quality = raw.rstrip("\r\n")
             quality_chars.append(quality)
             quality_length += len(quality)
         if quality_length != len(sequence):
@@ -200,7 +200,7 @@ def _paired_identifier(record: SequenceRecord, expected_mate: int) -> str:
     fields = record.description.split()
     token = fields[0]
     suffix_mate: int | None = None
-    if token.endswith("/1") or token.endswith("/2"):
+    if token.endswith(("/1", "/2")):
         suffix_mate = int(token[-1])
         token = token[:-2]
 
