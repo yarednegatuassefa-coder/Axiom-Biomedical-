@@ -19,7 +19,7 @@
           "step_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$" },
           "operation": { "const": "csv_profile" },
           "dataset_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$" },
-          "output": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,115}\.json$" }
+          "output": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,115}[.]json$" }
         }
       }
     }
