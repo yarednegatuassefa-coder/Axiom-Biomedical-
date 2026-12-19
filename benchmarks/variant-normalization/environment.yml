@@ -1,0 +1,8 @@
+name: axiom-vcf-benchmark
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - bcftools=1.21
+  - vt=0.57721
