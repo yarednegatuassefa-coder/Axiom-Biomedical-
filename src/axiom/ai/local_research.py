@@ -261,7 +261,10 @@ def ask_local_research_model(
     )
     try:
         with urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+            raw_response = response.read(1_000_001)
+        if len(raw_response) > 1_000_000:
+            raise ValueError("Local model response exceeded the 1 MiB safety limit.")
+        payload = json.loads(raw_response.decode("utf-8"))
         content = payload["message"]["content"]
         if not isinstance(content, str):
             raise ValueError("Local model returned a non-text response.")
@@ -272,6 +275,10 @@ def ask_local_research_model(
     if not isinstance(generated, dict) or not isinstance(generated.get("answer"), str):
         raise ValueError("Local model response did not match the required structured answer.")
     validated_claims, citations_valid = _validate_claim_citations(generated.get("claims"), evidence)
+    checked_claims = [item["claim"] for item in validated_claims if item.get("citation_validation") == "passed"]
+    checked_answer = " ".join(checked_claims) if checked_claims else (
+        "No citation-checked claims could be produced from the retrieved local evidence."
+    )
     limitations = generated.get("limitations", [])
     if not isinstance(limitations, list) or not all(isinstance(item, str) for item in limitations):
         limitations = ["The model returned malformed limitations metadata."]
@@ -283,7 +290,7 @@ def ask_local_research_model(
     )
     return {
         "model": model,
-        "answer": generated["answer"],
+        "answer": checked_answer,
         "claims": validated_claims,
         "limitations": limitations,
         "retrieved_sources": [
