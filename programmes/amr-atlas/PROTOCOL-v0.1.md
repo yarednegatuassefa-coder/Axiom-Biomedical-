@@ -7,7 +7,9 @@
 
 ## 1. Background and rationale
 
-Antimicrobial resistance is a public-health and health-system challenge. Ethiopia has developed national AMR surveillance and One Health policy activity, but available reports identify continuing needs around surveillance capacity, data use, laboratory information systems and coordination. Axiom's first contribution will be a reproducible map of published evidence, not a parallel national surveillance system.
+Ethiopia launched its Fourth National Action Plan for AMR Prevention and Containment (NAP 4.0, 2026–2030) in December 2025. The plan is One Health-oriented and includes surveillance and research, laboratory capacity, antimicrobial stewardship, infection prevention and control, awareness, and governance/coordination. WHO reported 26 human-health AMR sentinel sites and stewardship programmes in 328 health facilities as achievements under the preceding plan, while identifying continuing diagnostic and workforce constraints.
+
+Axiom's initial contribution is deliberately narrower: a reproducible map of published and openly accessible human-health AMR evidence. It will complement national surveillance and policy activity, not duplicate it or claim access to non-public surveillance data. See `docs/reference-sources.md`.
 
 ## 2. Objective
 
@@ -40,27 +42,10 @@ Proposed sources:
 - WHO publications and GLASS public outputs where accessible
 - Ethiopian institutional repositories and EPHI publications
 - Citation chaining from included studies and relevant reviews
-- NCBI Pathogen Detection only for eligible public isolate records with documented metadata and terms
 
-The final protocol must record platform, exact query, date searched, filters, export format, record count and any access limitations. Do not assume access to non-public GLASS or national sentinel-site datasets.
+The exact draft database strings, search log fields and execution gates are in `SEARCH-STRATEGY-v0.1.md`. Searches are not yet executed as a formal review. The final protocol must record platform, exact query, date searched, filters, export format, record count and access limitations. Do not assume access to non-public GLASS or national sentinel-site datasets.
 
-## 5. Search concepts
-
-Combine Ethiopia geography terms with antimicrobial resistance/susceptibility terms and bacterial organism concepts. The final search strings must be adapted to each database syntax and reviewed by an information specialist or qualified reviewer.
-
-Example PubMed concept draft:
-
-```text
-(Ethiopia[Title/Abstract] OR Ethiopia[Affiliation])
-AND
-("Drug Resistance, Bacterial"[Mesh] OR antimicrobial resistance[Title/Abstract]
- OR antibiotic resistance[Title/Abstract] OR antimicrobial susceptibility[Title/Abstract]
- OR antibiotic susceptibility[Title/Abstract])
-```
-
-This is a starting query, not a validated exhaustive search. Search sensitivity must be tested against known relevant studies.
-
-## 6. Screening
+## 5. Screening
 
 - Import all records with source database, search date and source identifier.
 - Deduplicate using DOI, PMID, title normalization and manual adjudication.
@@ -70,7 +55,7 @@ This is a starting query, not a validated exhaustive search. Search sensitivity 
 - Preserve a PRISMA-style flow count and audit trail.
 - Resolve disagreements by discussion or a third reviewer.
 
-## 7. Data extraction fields
+## 6. Data extraction fields
 
 At minimum:
 - Bibliographic identifier, title, authors, year, DOI/PMID and source.
@@ -86,7 +71,7 @@ At minimum:
 
 Do not calculate missing denominators or infer values from graphs without a pre-specified method and source verification.
 
-## 8. Outcomes
+## 7. Outcomes
 
 Primary mapping outcomes:
 - Number of eligible studies by publication year and study period.
@@ -99,18 +84,18 @@ Secondary outcomes:
 - Reported resistance proportions by organism-antibiotic pair, only with exact denominators and contextual metadata.
 - Evidence gaps and methodological limitations.
 
-## 9. Synthesis
+## 8. Synthesis
 
 Begin with descriptive evidence mapping and narrative synthesis. Do not pool a single national resistance estimate. Consider meta-analysis only for sufficiently comparable organism-antibiotic, specimen, population, setting, time and AST definitions. Pre-specify transformations, random-effects model, heterogeneity measures, subgroup/sensitivity analyses and small-study/publication-bias assessment with the scientific lead before quantitative synthesis.
 
-## 10. Quality appraisal
+## 9. Quality appraisal
 
 The scientific lead will select appropriate appraisal tools based on included study designs and reporting. Do not apply a single generic quality score across fundamentally different designs. Report domain-level limitations and avoid treating a quality score as a correction for bias.
 
-## 11. Ethics, data and publication
+## 10. Ethics, data and publication
 
 Obtain an institutional determination on whether ethics review is required for literature/public-record synthesis. Confirm copyright, database terms, licences and permitted redistribution. Store bibliographic metadata and extracted aggregate study results only as permitted. Do not collect patient-level data. Publish protocol deviations, conflicts, funding, limitations and reproducibility details.
 
-## 12. Amendments and sign-off
+## 11. Amendments and sign-off
 
 Every protocol amendment must include date, rationale, affected methods and whether it occurred before or after screening/data extraction. Formal execution requires approval by the named scientific lead and documented independent review.
