@@ -259,8 +259,8 @@ def emit_normalized_vcf(
                     "GT alleles belonging to other ALT alleles become missing, not reference.",
                     "Number=A, Number=R and FORMAT Number=G fields are projected to the selected allele.",
                     "INFO Number=G is rejected because INFO has no sample ploidy context.",
-                    "Fixed-number and Number=. annotations are retained unchanged; their biological "
-                    "meaning must be reviewed before downstream use.",
+                    ("Fixed-number and Number=. annotations are retained unchanged; their biological "
+                    "meaning must be reviewed before downstream use."),
                     "Symbolic and spanning-deletion alleles are split but not normalized.",
                     "Breakends remain unsupported by the VCF parser.",
                     "This output is not a substitute for benchmarking against bcftools norm or vt.",
