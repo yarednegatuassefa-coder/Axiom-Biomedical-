@@ -210,7 +210,6 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError("Annotation format must be gff3 or gtf.")
             vcf_item, annotation_item = uploads
             vcf_name = vcf_item.get("name", "") if isinstance(vcf_item, dict) else ""
-            annotation_name = annotation_item.get("name", "") if isinstance(annotation_item, dict) else ""
             vcf_source = _decode_upload(vcf_item, {".vcf", ".gz"}, root / Path(vcf_name).name)
             annotation_suffix = ".gff3" if annotation_format == "gff3" else ".gtf"
             annotation_source = _decode_upload(
