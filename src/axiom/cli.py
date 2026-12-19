@@ -11,6 +11,7 @@ from axiom.genomics.alignment import global_align, local_align
 from axiom.genomics.reference import register_reference, validate_vcf_reference
 from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences, validate_paired_fastq
 from axiom.genomics.sequence_qc import profile_sequences
+from axiom.genomics.variant_normalization import normalize_vcf_alleles
 from axiom.genomics.vcf import inspect_vcf
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
 from axiom.workflow import run_workflow
@@ -123,6 +124,11 @@ def main() -> int:
     validate_ref.add_argument("--file", type=Path, required=True)
     validate_ref.add_argument("--registry", type=Path, required=True)
     validate_ref.add_argument("--assembly", required=True)
+
+    normalize = sub.add_parser("normalize-vcf", help="Generate reference-aware per-allele normalization report")
+    normalize.add_argument("--file", type=Path, required=True)
+    normalize.add_argument("--registry", type=Path, required=True)
+    normalize.add_argument("--assembly", required=True)
 
     paired = sub.add_parser("inspect-paired-fastq", help="Check paired FASTQ synchronization, identifiers and mate annotations")
     paired.add_argument("--read1", type=Path, required=True)
@@ -247,6 +253,11 @@ def main() -> int:
 
         if args.command == "validate-vcf-reference":
             result = validate_vcf_reference(args.file, args.registry, args.assembly)
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "normalize-vcf":
+            result = normalize_vcf_alleles(args.file, args.registry, args.assembly)
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
