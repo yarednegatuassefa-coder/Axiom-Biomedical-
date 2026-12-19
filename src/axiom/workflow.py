@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from axiom.registry import get_dataset, record_workflow_run, record_workflow_run_start, sha256_file
+from axiom.schema_validation import validate_json_schema
 
 WORKFLOW_KEYS = {"workflow_version","workflow_id","title","steps"}
 STEP_KEYS = {"step_id","operation","dataset_id","output"}
@@ -46,44 +47,30 @@ def _dependency_fingerprint() -> dict[str, Any]:
     }
 
 def validate_workflow(payload: Any) -> list[str]:
-    errors: list[str] = []
+    """Validate a workflow against its packaged schema and runtime uniqueness rules."""
+    errors = validate_json_schema(payload, "workflow.schema.json")
     if not isinstance(payload, dict):
-        return ["Workflow root must be a JSON object."]
-    unknown, missing = sorted(set(payload)-WORKFLOW_KEYS), sorted(WORKFLOW_KEYS-set(payload))
-    if unknown: errors.append("Unknown workflow fields: " + ", ".join(unknown))
-    if missing: errors.append("Missing workflow fields: " + ", ".join(missing))
-    if payload.get("workflow_version") != "1.0": errors.append("workflow_version must be '1.0'.")
-    for field in ("workflow_id","title"):
-        if not isinstance(payload.get(field),str) or not payload[field].strip():
-            errors.append(f"{field} must be a non-empty string.")
+        return errors
     steps = payload.get("steps")
-    if not isinstance(steps,list) or not steps:
-        errors.append("steps must be a non-empty array.")
+    if not isinstance(steps, list):
         return errors
     seen: set[str] = set()
     seen_outputs: set[str] = set()
     for index, step in enumerate(steps):
-        prefix=f"steps[{index}]"
-        if not isinstance(step,dict):
-            errors.append(f"{prefix} must be an object."); continue
-        unknown_step, missing_step = sorted(set(step)-STEP_KEYS), sorted(STEP_KEYS-set(step))
-        if unknown_step: errors.append(f"{prefix} has unknown fields: " + ", ".join(unknown_step))
-        if missing_step: errors.append(f"{prefix} is missing fields: " + ", ".join(missing_step))
-        sid=step.get("step_id")
-        if not isinstance(sid,str) or not SAFE_NAME.fullmatch(sid): errors.append(f"{prefix}.step_id must be a safe identifier.")
-        elif sid in seen: errors.append(f"Duplicate step_id: {sid}")
-        else: seen.add(sid)
-        if step.get("operation") != "csv_profile": errors.append(f"{prefix}.operation must be 'csv_profile'.")
-        for field in ("dataset_id","output"):
-            value=step.get(field)
-            if not isinstance(value,str) or not SAFE_NAME.fullmatch(value):
-                errors.append(f"{prefix}.{field} must be a safe filename or identifier.")
-        output=step.get("output")
-        if isinstance(output,str):
-            if not output.endswith(".json"): errors.append(f"{prefix}.output must end in .json.")
-            if output in seen_outputs: errors.append(f"Duplicate workflow output: {output}")
+        if not isinstance(step, dict):
+            continue
+        step_id = step.get("step_id")
+        if isinstance(step_id, str):
+            if step_id in seen:
+                errors.append(f"Duplicate step_id: {step_id}")
+            seen.add(step_id)
+        output = step.get("output")
+        if isinstance(output, str):
+            if output in seen_outputs:
+                errors.append(f"Duplicate workflow output: {output}")
             seen_outputs.add(output)
-    return errors
+    return sorted(set(errors))
+
 
 def _csv_profile(path: Path) -> dict[str, Any]:
     with path.open("r",encoding="utf-8-sig",newline="") as stream:

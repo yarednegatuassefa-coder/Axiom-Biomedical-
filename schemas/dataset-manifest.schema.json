@@ -83,7 +83,10 @@
     },
     "created_at": {
       "type": "string",
-      "format": "date"
+      "anyOf": [
+        { "format": "date" },
+        { "format": "date-time" }
+      ]
     },
     "created_by": {
       "type": "string",

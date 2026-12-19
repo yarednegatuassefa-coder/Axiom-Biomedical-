@@ -17,7 +17,7 @@
 - [x] CSV structural profiling operation with missing-value summaries.
 - [x] Input integrity verification before workflow execution.
 - [x] JSON output artifacts, provenance records and audit events.
-- [x] Browser API exposes local dataset registration, registry listing, allowlisted workflow validation/execution and completed-run history.\n- [ ] Formal JSON Schema validation wired into runtime.
+- [x] Browser API exposes local dataset registration, registry listing, allowlisted workflow validation/execution and completed-run history.\n- [x] Draft 2020-12 JSON Schema validation wired into manifest and allowlisted workflow runtime checks.
 - [ ] Dependency lock and software bill of materials.
 - [ ] Dataset-card and source/license review workflow.
 - [ ] Workflow failure records, structured logs and robust recovery semantics.

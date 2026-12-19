@@ -117,3 +117,6 @@ Axiom calculates descriptive genotype call rates, observed allele frequencies, d
 heterozygosity, ploidy counts and transition/transversion metrics from sample-level VCF data.
 It does not automatically filter data or make clinical interpretations. See
 [docs/vcf-cohort-qc.md](docs/vcf-cohort-qc.md).
+
+
+Dataset manifests and workflow definitions are checked against packaged Draft 2020-12 JSON Schemas at runtime. The validator checks date and timezone-aware date-time formats, rejects unknown fields, and retains separate Axiom policy checks for data classification and safe workflow execution.

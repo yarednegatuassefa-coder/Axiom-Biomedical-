@@ -133,3 +133,34 @@ def test_repeated_runs_have_distinct_ids_and_preserve_artifacts(tmp_path):
     assert len(list_runs(workspace)) == 2
     assert Path(first["outputs"][0]["path"]).is_file()
     assert Path(second["outputs"][0]["path"]).is_file()
+
+
+def test_workflow_schema_rejects_unknown_fields() -> None:
+    payload = {
+        "workflow_version": "1.0",
+        "workflow_id": "schema-test",
+        "title": "Schema test",
+        "steps": [{
+            "step_id": "profile",
+            "operation": "csv_profile",
+            "dataset_id": "SYNTH-TEST",
+            "output": "profile.json",
+            "shell_command": "echo unsafe",
+        }],
+    }
+    assert any("Additional properties are not allowed" in error for error in validate_workflow(payload))
+
+
+def test_workflow_schema_rejects_invalid_output_filename() -> None:
+    payload = {
+        "workflow_version": "1.0",
+        "workflow_id": "schema-test",
+        "title": "Schema test",
+        "steps": [{
+            "step_id": "profile",
+            "operation": "csv_profile",
+            "dataset_id": "SYNTH-TEST",
+            "output": "../profile.json",
+        }],
+    }
+    assert any("does not match" in error for error in validate_workflow(payload))
