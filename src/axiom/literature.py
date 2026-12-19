@@ -74,6 +74,17 @@ def _connect(workspace: Path) -> sqlite3.Connection:
             reviewer TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS screening_adjudications (
+            adjudication_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reference_id TEXT NOT NULL REFERENCES literature_references(reference_id),
+            stage TEXT NOT NULL CHECK(stage IN ('title_abstract','full_text')),
+            resolution TEXT NOT NULL CHECK(resolution IN ('include','exclude','maybe')),
+            reason TEXT NOT NULL,
+            adjudicator TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_adjudications_reference
+            ON screening_adjudications(reference_id, stage, adjudication_id);
         CREATE TABLE IF NOT EXISTS evidence_extractions (
             extraction_id INTEGER PRIMARY KEY AUTOINCREMENT,
             reference_id TEXT NOT NULL REFERENCES literature_references(reference_id),
@@ -434,3 +445,132 @@ def literature_summary(workspace: Path) -> dict[str, int]:
         }
     finally:
         db.close()
+
+
+def screening_work_queue(
+    workspace: Path, stage: str = "title_abstract", limit: int = 500,
+) -> list[dict[str, Any]]:
+    """Return reviewer-level decisions and consensus state for one screening stage."""
+    if stage not in {"title_abstract", "full_text"}:
+        raise ValueError("Screening stage must be title_abstract or full_text.")
+    if not 1 <= limit <= 2000:
+        raise ValueError("Screening queue limit must be between 1 and 2000.")
+    db = _connect(workspace)
+    try:
+        references = db.execute(
+            """SELECT reference_id,title,authors_json,publication_year,journal,doi,abstract,keywords_json
+            FROM literature_references ORDER BY imported_at,title LIMIT ?""",
+            (limit,),
+        ).fetchall()
+        decisions = db.execute(
+            """SELECT s.reference_id,s.decision,s.reason,s.reviewer,s.created_at
+            FROM screening_decisions s
+            JOIN (
+                SELECT reference_id,reviewer,MAX(decision_id) AS latest_id
+                FROM screening_decisions WHERE stage=? GROUP BY reference_id,reviewer
+            ) latest ON latest.latest_id=s.decision_id
+            ORDER BY s.reference_id,s.reviewer""",
+            (stage,),
+        ).fetchall()
+        adjudications = db.execute(
+            """SELECT a.reference_id,a.resolution,a.reason,a.adjudicator,a.created_at
+            FROM screening_adjudications a
+            JOIN (
+                SELECT reference_id,MAX(adjudication_id) AS latest_id
+                FROM screening_adjudications WHERE stage=? GROUP BY reference_id
+            ) latest ON latest.latest_id=a.adjudication_id""",
+            (stage,),
+        ).fetchall()
+        by_reference: dict[str, list[dict[str, Any]]] = {}
+        for decision in decisions:
+            by_reference.setdefault(decision["reference_id"], []).append(dict(decision))
+        adjudicated = {item["reference_id"]: dict(item) for item in adjudications}
+        result = []
+        for row in references:
+            reference_id = row["reference_id"]
+            reviewer_decisions = by_reference.get(reference_id, [])
+            unique_decisions = {item["decision"] for item in reviewer_decisions}
+            adjudication = adjudicated.get(reference_id)
+            if adjudication:
+                status = "adjudicated"
+            elif len(reviewer_decisions) < 2:
+                status = "awaiting_second_review" if reviewer_decisions else "pending"
+            elif len(unique_decisions) == 1:
+                status = "consensus_" + next(iter(unique_decisions))
+            else:
+                status = "conflict"
+            result.append({
+                "reference_id": reference_id,
+                "title": row["title"],
+                "authors": json.loads(row["authors_json"]),
+                "publication_year": row["publication_year"],
+                "journal": row["journal"],
+                "doi": row["doi"],
+                "abstract": row["abstract"],
+                "keywords": json.loads(row["keywords_json"]),
+                "stage": stage,
+                "reviewer_decisions": reviewer_decisions,
+                "adjudication": adjudication,
+                "status": status,
+            })
+        return result
+    finally:
+        db.close()
+
+
+def record_screening_adjudication(
+    workspace: Path, reference_id: str, stage: str, resolution: str,
+    reason: str, adjudicator: str,
+) -> dict[str, Any]:
+    if not isinstance(reference_id, str) or not SAFE_REFERENCE_ID.fullmatch(reference_id):
+        raise ValueError("Reference ID must be a 32-character lowercase hexadecimal identifier.")
+    if stage not in {"title_abstract", "full_text"}:
+        raise ValueError("Screening stage must be title_abstract or full_text.")
+    if resolution not in {"include", "exclude", "maybe"}:
+        raise ValueError("Adjudication resolution must be include, exclude or maybe.")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError("Adjudication rationale is required.")
+    if not isinstance(adjudicator, str) or not adjudicator.strip():
+        raise ValueError("Adjudicator identity is required.")
+    created_at = _now()
+    db = _connect(workspace)
+    try:
+        with db:
+            if not db.execute(
+                "SELECT 1 FROM literature_references WHERE reference_id=?", (reference_id,)
+            ).fetchone():
+                raise ValueError("Reference not found.")
+            latest = db.execute(
+                """SELECT reviewer,decision FROM screening_decisions
+                WHERE reference_id=? AND stage=?
+                AND decision_id IN (
+                    SELECT MAX(decision_id) FROM screening_decisions
+                    WHERE reference_id=? AND stage=? GROUP BY reviewer
+                ) ORDER BY reviewer""",
+                (reference_id, stage, reference_id, stage),
+            ).fetchall()
+            if len(latest) < 2:
+                raise ValueError("Adjudication requires two independent reviewer decisions.")
+            if len({item["decision"] for item in latest}) < 2:
+                raise ValueError("Adjudication is only available when reviewers disagree.")
+            reviewers = {item["reviewer"] for item in latest}
+            if adjudicator.strip() in reviewers:
+                raise ValueError("Adjudicator must be independent of the two screening reviewers.")
+            cursor = db.execute(
+                """INSERT INTO screening_adjudications
+                (reference_id,stage,resolution,reason,adjudicator,created_at)
+                VALUES(?,?,?,?,?,?)""",
+                (reference_id, stage, resolution, reason.strip(), adjudicator.strip(), created_at),
+            )
+            adjudication_id = cursor.lastrowid
+    finally:
+        db.close()
+    return {
+        "adjudication_id": adjudication_id,
+        "reference_id": reference_id,
+        "stage": stage,
+        "resolution": resolution,
+        "reason": reason.strip(),
+        "adjudicator": adjudicator.strip(),
+        "created_at": created_at,
+    }
