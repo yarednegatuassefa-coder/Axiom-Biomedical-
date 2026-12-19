@@ -57,6 +57,8 @@ def test_emits_biallelic_records_and_projects_a_r_g_and_gt(tmp_path):
     assert records[0][9] == "1|.:10,4:0,10,20"
     assert records[1][7] == "AF=0.3;DP=20"
     assert records[1][9] == ".|1:10,6:0,30,50"
+    _, summary = inspect_vcf(output)
+    assert summary.records == 2
     provenance = json.loads(Path(result["provenance_json"]).read_text(encoding="utf-8"))
     assert provenance["records"][0]["source_alt_index_1_based"] == 1
     assert provenance["records"][1]["source_alt_index_1_based"] == 2
