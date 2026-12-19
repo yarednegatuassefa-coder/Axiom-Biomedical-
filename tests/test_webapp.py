@@ -45,7 +45,7 @@ def test_upload_size_limit_is_enforced() -> None:
 
 
 def test_gzip_sequence_qc_uses_streaming_engine() -> None:
-    compressed = gzip.compress(b">seq1\\nACGT\\n")
+    compressed = gzip.compress(b">seq1\nACGT\n")
     result = run_operation({
         "operation": "sequence_qc",
         "files": [upload("sample.fasta.gz", compressed)],
