@@ -24,6 +24,7 @@ class SequenceQC:
     c_count: int
     g_count: int
     t_count: int
+    u_count: int
     mean_phred: float | None
     median_phred: float | None
     q20_fraction: float | None
@@ -37,7 +38,7 @@ def profile_sequence(record: SequenceRecord) -> SequenceQC:
     sequence = record.sequence.upper()
     counts = Counter(sequence)
     gc_count = counts["G"] + counts["C"]
-    unambiguous_count = sum(counts.values())
+    unambiguous_count = sum(counts[base] for base in "ACGTU")
     qualities = record.qualities
     if qualities is None:
         mean_phred = median_phred = q20_fraction = q30_fraction = None
@@ -60,6 +61,7 @@ def profile_sequence(record: SequenceRecord) -> SequenceQC:
         c_count=counts["C"],
         g_count=counts["G"],
         t_count=counts["T"],
+        u_count=counts["U"],
         mean_phred=mean_phred,
         median_phred=median_phred,
         q20_fraction=q20_fraction,
@@ -87,7 +89,7 @@ def profile_sequences(records: Iterable[SequenceRecord]) -> dict[str, object]:
         count += 1
         total_bases += qc.length
         total_gc += qc.gc_count
-        total_unambiguous += qc.a_count + qc.c_count + qc.g_count + qc.t_count
+        total_unambiguous += qc.a_count + qc.c_count + qc.g_count + qc.t_count + qc.u_count
         total_ambiguous += qc.ambiguous_count
         total_gaps += qc.gap_count
         minimum_length = qc.length if minimum_length is None else min(minimum_length, qc.length)
