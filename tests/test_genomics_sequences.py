@@ -46,12 +46,12 @@ def test_fastq_rejects_quality_length_mismatch():
 
 
 def test_fastq_rejects_missing_plus_separator():
-    with pytest.raises(ValueError, match="missing '\+' separator"):
+    with pytest.raises(ValueError, match=r"missing '\+' separator"):
         list(iter_fastq(StringIO("@read\nACGT\n")))
 
 
 def test_fastq_rejects_invalid_quality_characters():
-    with pytest.raises(ValueError, match="invalid Phred\+33"):
+    with pytest.raises(ValueError, match=r"invalid Phred\+33"):
         list(iter_fastq(StringIO("@read\nAC\n+\nI\x01\n")))
 
 
