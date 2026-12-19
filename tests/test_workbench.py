@@ -176,7 +176,7 @@ def test_workflow_schema_rejects_invalid_output_filename() -> None:
 def test_dataset_card_exposes_provenance_and_review_state(tmp_path):
     workspace = tmp_path / "workspace"
     source = tmp_path / "data.csv"
-    source.write_text("sample,value\\nA,1\\n", encoding="utf-8")
+    source.write_text("sample,value\nA,1\n", encoding="utf-8")
     payload = manifest()
     payload["source_reference"] = "Axiom-generated fixture"
     payload["license_identifier"] = "Internal synthetic"
@@ -192,7 +192,7 @@ def test_dataset_card_exposes_provenance_and_review_state(tmp_path):
 def test_public_dataset_requires_approved_source_license_review(tmp_path):
     workspace = tmp_path / "workspace"
     source = tmp_path / "public.csv"
-    source.write_text("sample,value\\nA,1\\n", encoding="utf-8")
+    source.write_text("sample,value\nA,1\n", encoding="utf-8")
     payload = manifest("PUBLIC-001")
     payload["data_classification"] = "public"
     payload["source_reference"] = "https://example.org/dataset"
@@ -237,7 +237,7 @@ def test_public_dataset_requires_approved_source_license_review(tmp_path):
 def test_incomplete_dataset_review_is_blocked_and_append_only(tmp_path):
     workspace = tmp_path / "workspace"
     source = tmp_path / "public.csv"
-    source.write_text("sample\\nA\\n", encoding="utf-8")
+    source.write_text("sample\nA\n", encoding="utf-8")
     payload = manifest("PUBLIC-002")
     payload["data_classification"] = "public"
     register_dataset(workspace, payload, source)
