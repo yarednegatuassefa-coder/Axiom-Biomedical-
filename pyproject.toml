@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "axiom-biomedical"
-version = "0.3.0"
+version = "0.4.0"
 description = "Reproducible biomedical research infrastructure foundations"
 readme = "README.md"
 requires-python = ">=3.11"
