@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
-DNA_IUPAC = frozenset("ACGTRYSWKMBDHVN")
-RNA_IUPAC = frozenset("ACGURYSWKMBDHVN")
+DNA_IUPAC = frozenset("ACGTRYSWKMBDHVN-")
+RNA_IUPAC = frozenset("ACGURYSWKMBDHVN-")
 VALID_FORMATS = frozenset({"fasta", "fastq"})
 
 
