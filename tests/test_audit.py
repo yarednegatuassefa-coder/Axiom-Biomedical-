@@ -214,7 +214,7 @@ def test_interrupted_run_is_recovered_and_can_be_inspected_and_rerun(tmp_path: P
     import sqlite3
 
     from axiom.audit import get_run_detail, verify_run_integrity
-    from axiom.registry import record_workflow_run_start, recover_interrupted_runs, sha256_file
+    from axiom.registry import get_dataset, record_workflow_run_start, recover_interrupted_runs, sha256_file
     from axiom.reproducibility import rerun_workflow_from_snapshot, verify_workflow_snapshot
 
     workspace = tmp_path / "workbench"
@@ -240,9 +240,7 @@ def test_interrupted_run_is_recovered_and_can_be_inspected_and_rerun(tmp_path: P
     run_dir.mkdir(parents=True)
     snapshot = run_dir / "workflow-definition.json"
     snapshot.write_text(json.dumps(workflow), encoding="utf-8")
-    dataset_record = __import__("axiom.registry", fromlist=["get_dataset"]).get_dataset(
-        workspace, "DATA-INTERRUPTED"
-    )
+    dataset_record = get_dataset(workspace, "DATA-INTERRUPTED")
     start_manifest = {
         "run_id": run_id,
         "workflow_snapshot": {"path": snapshot.name, "sha256": sha256_file(snapshot)},
@@ -313,3 +311,20 @@ def test_recovery_finalizes_provenance_written_before_process_termination(tmp_pa
             "SELECT status FROM workflow_runs WHERE run_id=?", (run_id,)
         ).fetchone()[0]
     assert status == "succeeded"
+
+ 
+def test_recovery_does_not_mark_runs_from_current_process_as_interrupted(tmp_path: Path) -> None:
+    from axiom.registry import record_workflow_run_start, recover_interrupted_runs, list_runs
+
+    workspace = tmp_path / "workbench"
+    run_id = "d" * 24
+    run_dir = workspace / "artifacts" / run_id
+    run_dir.mkdir(parents=True)
+    record_workflow_run_start(workspace, {
+        "run_id": run_id, "workflow_id": "ACTIVE-RUN", "workflow_version": "1.0",
+        "started_at": "2026-12-19T10:00:00+00:00", "workflow_sha256": "2" * 64,
+        "provenance_path": str(run_dir / f"{run_id}-provenance.json"),
+        "server_instance_id": "current-instance",
+    })
+    assert recover_interrupted_runs(workspace, "current-instance") == []
+    assert list_runs(workspace)[0]["status"] == "running"
