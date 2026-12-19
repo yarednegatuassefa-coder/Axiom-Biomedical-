@@ -5,8 +5,8 @@ import sqlite3
 
 import pytest
 
-from axiom.literature import import_ris, list_references, record_evidence_extraction
 from axiom.ai import local_research
+from axiom.literature import import_ris, list_references, record_evidence_extraction
 
 
 RIS = """TY  - JOUR
