@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import zipfile
 from pathlib import Path
@@ -52,7 +51,7 @@ def export_experiment_package(workspace: Path, run_id: str, destination: Path) -
     }
     for index, output in enumerate(detail["provenance"].get("outputs", [])):
         if not isinstance(output, dict) or not isinstance(output.get("path"), str):
-            raise ValueError("Cannot export: malformed output record.")
+            raise TypeError("Cannot export: malformed output record.")
         path = Path(output["path"]).resolve()
         if path.parent != run_dir or not path.is_file():
             raise ValueError("Cannot export: output is missing or outside the run directory.")
