@@ -133,7 +133,7 @@ def test_v1_registry_migration_backfills_existing_audit_events(tmp_path: Path) -
         version = connection.execute(
             "SELECT value FROM registry_metadata WHERE key='schema_version'"
         ).fetchone()[0]
-    assert version == "2"
+    assert version == "3"
 
 
 def test_registry_anchor_is_checked_against_chained_run_event(tmp_path: Path) -> None:
@@ -148,3 +148,168 @@ def test_registry_anchor_is_checked_against_chained_run_event(tmp_path: Path) ->
     result = verify_run_integrity(workspace, run_id)
     assert result["provenance_registry_anchor"] == "mismatch"
     assert result["provenance_chain_anchor"] == "mismatch"
+
+
+def test_completed_workflow_has_start_and_completion_events(tmp_path: Path) -> None:
+    import sqlite3
+
+    workspace, run_id = make_run(tmp_path, "start-events")
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        events = connection.execute(
+            "SELECT event_type FROM audit_chain WHERE subject_id=? ORDER BY sequence",
+            (run_id,),
+        ).fetchall()
+    assert [item[0] for item in events] == ["workflow.started", "workflow.completed"]
+
+
+def test_v2_registry_migration_preserves_existing_workflow_runs(tmp_path: Path) -> None:
+    import sqlite3
+
+    from axiom.registry import connect_registry, list_runs
+
+    workspace = tmp_path / "v2-registry"
+    workspace.mkdir()
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        connection.executescript(
+            """
+            CREATE TABLE registry_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            INSERT INTO registry_metadata VALUES ('schema_version','2');
+            CREATE TABLE datasets (
+                dataset_id TEXT PRIMARY KEY, title TEXT NOT NULL, classification TEXT NOT NULL,
+                source_path TEXT NOT NULL, sha256 TEXT NOT NULL, byte_size INTEGER NOT NULL,
+                license_or_terms TEXT NOT NULL, registered_at TEXT NOT NULL, manifest_json TEXT NOT NULL
+            );
+            CREATE TABLE workflow_runs (
+                run_id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, workflow_version TEXT NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('succeeded','failed')), started_at TEXT NOT NULL,
+                completed_at TEXT NOT NULL, workflow_sha256 TEXT NOT NULL, provenance_path TEXT NOT NULL,
+                summary_json TEXT NOT NULL, provenance_sha256 TEXT
+            );
+            CREATE TABLE audit_events (
+                event_id INTEGER PRIMARY KEY AUTOINCREMENT, occurred_at TEXT NOT NULL,
+                event_type TEXT NOT NULL, subject_id TEXT NOT NULL, details_json TEXT NOT NULL
+            );
+            CREATE TABLE audit_chain (
+                sequence INTEGER PRIMARY KEY, occurred_at TEXT NOT NULL, event_type TEXT NOT NULL,
+                subject_id TEXT NOT NULL, details_json TEXT NOT NULL,
+                previous_hash TEXT NOT NULL, event_hash TEXT NOT NULL UNIQUE
+            );
+            INSERT INTO workflow_runs VALUES (
+                'bbbbbbbbbbbbbbbbbbbbbbbb','legacy-workflow','1.0','succeeded',
+                '2026-01-01T00:00:00+00:00','2026-01-01T00:00:01+00:00',
+                'abc','/tmp/legacy-provenance.json','{}','def'
+            );
+            """
+        )
+    db = connect_registry(workspace)
+    db.close()
+    rows = list_runs(workspace)
+    assert len(rows) == 1
+    assert rows[0]["run_id"] == "b" * 24
+    assert rows[0]["status"] == "succeeded"
+    assert rows[0]["server_instance_id"] == "legacy"
+
+
+def test_interrupted_run_is_recovered_and_can_be_inspected_and_rerun(tmp_path: Path) -> None:
+    import sqlite3
+
+    from axiom.audit import get_run_detail, verify_run_integrity
+    from axiom.registry import record_workflow_run_start, recover_interrupted_runs, sha256_file
+    from axiom.reproducibility import rerun_workflow_from_snapshot, verify_workflow_snapshot
+
+    workspace = tmp_path / "workbench"
+    dataset_path = tmp_path / "input.csv"
+    dataset_path.write_text("sample,value\nS1,7\n", encoding="utf-8")
+    register_dataset(workspace, {
+        "dataset_id": "DATA-INTERRUPTED",
+        "title": "Synthetic interrupted-run input",
+        "data_classification": "synthetic",
+        "license_or_terms": "Synthetic test fixture",
+    }, dataset_path)
+    workflow = {
+        "workflow_version": "1.0",
+        "workflow_id": "INTERRUPTED-TEST",
+        "title": "Interrupted run test",
+        "steps": [{
+            "step_id": "profile", "operation": "csv_profile",
+            "dataset_id": "DATA-INTERRUPTED", "output": "profile.json",
+        }],
+    }
+    run_id = "a" * 24
+    run_dir = workspace / "artifacts" / run_id
+    run_dir.mkdir(parents=True)
+    snapshot = run_dir / "workflow-definition.json"
+    snapshot.write_text(json.dumps(workflow), encoding="utf-8")
+    dataset_record = __import__("axiom.registry", fromlist=["get_dataset"]).get_dataset(
+        workspace, "DATA-INTERRUPTED"
+    )
+    start_manifest = {
+        "run_id": run_id,
+        "workflow_snapshot": {"path": snapshot.name, "sha256": sha256_file(snapshot)},
+        "inputs": [{
+            "dataset_id": "DATA-INTERRUPTED",
+            "sha256": dataset_record["sha256"],
+            "classification": "synthetic",
+        }],
+        "runtime": {"python": "3.12"},
+        "server_instance_id": "old-instance",
+    }
+    (run_dir / "run-start.json").write_text(json.dumps(start_manifest), encoding="utf-8")
+    record_workflow_run_start(workspace, {
+        "run_id": run_id,
+        "workflow_id": workflow["workflow_id"],
+        "workflow_version": workflow["workflow_version"],
+        "started_at": "2026-12-19T10:00:00+00:00",
+        "workflow_sha256": sha256_file(snapshot),
+        "provenance_path": str(run_dir / f"{run_id}-provenance.json"),
+        "server_instance_id": "old-instance",
+    })
+    recovered = recover_interrupted_runs(workspace, "new-instance")
+    assert recovered == [{"run_id": run_id, "status": "interrupted"}]
+    detail = get_run_detail(workspace, run_id)
+    assert detail["record"]["status"] == "interrupted"
+    assert detail["provenance"]["inputs"][0]["dataset_id"] == "DATA-INTERRUPTED"
+    assert verify_workflow_snapshot(workspace, run_id)["status"] == "match"
+    integrity = verify_run_integrity(workspace, run_id)
+    assert integrity["provenance_registry_anchor"] == "not_available_interrupted"
+    rerun = rerun_workflow_from_snapshot(workspace, run_id)
+    assert rerun["status"] == "succeeded"
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        status = connection.execute(
+            "SELECT status FROM workflow_runs WHERE run_id=?", (run_id,)
+        ).fetchone()[0]
+    assert status == "interrupted"
+
+
+def test_recovery_finalizes_provenance_written_before_process_termination(tmp_path: Path) -> None:
+    import sqlite3
+
+    from axiom.registry import record_workflow_run_start, recover_interrupted_runs, sha256_file
+    from axiom.audit import verify_run_integrity
+
+    workspace = tmp_path / "workbench"
+    run_id = "c" * 24
+    run_dir = workspace / "artifacts" / run_id
+    run_dir.mkdir(parents=True)
+    provenance_path = run_dir / f"{run_id}-provenance.json"
+    record_workflow_run_start(workspace, {
+        "run_id": run_id, "workflow_id": "RECOVERY-TEST", "workflow_version": "1.0",
+        "started_at": "2026-12-19T10:00:00+00:00", "workflow_sha256": "1" * 64,
+        "provenance_path": str(provenance_path), "server_instance_id": "old-instance",
+    })
+    provenance = {
+        "run_id": run_id, "workflow_id": "RECOVERY-TEST", "workflow_version": "1.0",
+        "status": "succeeded", "completed_at": "2026-12-19T10:00:05+00:00",
+        "outputs": [], "steps": [],
+    }
+    provenance_path.write_text(json.dumps(provenance), encoding="utf-8")
+    recovered = recover_interrupted_runs(workspace, "new-instance")
+    assert recovered == [{"run_id": run_id, "status": "succeeded"}]
+    result = verify_run_integrity(workspace, run_id)
+    assert result["provenance_registry_anchor"] == "match"
+    assert result["provenance_chain_anchor"] == "match"
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        status = connection.execute(
+            "SELECT status FROM workflow_runs WHERE run_id=?", (run_id,)
+        ).fetchone()[0]
+    assert status == "succeeded"
