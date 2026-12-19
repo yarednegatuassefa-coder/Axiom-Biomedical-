@@ -139,7 +139,8 @@ def main() -> int:
             "scope": [
                 "Comparison is limited to normalized CHROM/POS/REF/ALT tuples.",
                 "Genotype and INFO/FORMAT semantics are not compared by this harness.",
-                "Symbolic alleles, breakends, MNV atomization and structural variants are out of scope.",
+                "Symbolic alleles, breakends, MNV atomization and structural",
+                "variants are out of scope.",
                 "Agreement on fabricated fixtures is not biological validation.",
             ],
         }
