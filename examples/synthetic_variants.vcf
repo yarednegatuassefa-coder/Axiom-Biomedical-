@@ -1,0 +1,14 @@
+##fileformat=VCFv4.3
+##contig=<ID=chrSynthetic,length=1000>
+##FILTER=<ID=lowqual,Description="Synthetic quality filter">
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Synthetic read depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Synthetic alternate allele frequency">
+##INFO=<ID=DB,Number=0,Type=Flag,Description="Synthetic database flag">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Synthetic sample read depth">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Synthetic allelic depths">
+##FORMAT=<ID=PL,Number=G,Type=Integer,Description="Synthetic genotype likelihoods">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SYNTHETIC_SAMPLE
+chrSynthetic	10	syn-snv-1	A	G	60	PASS	DP=40;AF=0.25;DB	GT:DP:AD:PL	0/1:40:30,10:0,60,120
+chrSynthetic	20	syn-indel-1	AT	A	35	lowqual	DP=18;AF=0.5	GT:DP:AD:PL	1/1:18:0,18:0,35,70
+chrSynthetic	30	syn-symbolic-1	N	<DEL>	.	PASS	.	GT	0/1
