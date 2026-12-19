@@ -7,7 +7,7 @@ import platform
 import random
 import statistics
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +33,7 @@ def run_synthetic_demo(
     if manifest.get("contains_direct_identifiers") or manifest.get("contains_indirect_identifiers"):
         raise ValueError("Synthetic manifest cannot declare identifiers.")
     if not isinstance(seed, int) or isinstance(seed, bool):
-        raise ValueError("Seed must be an integer.")
+        raise TypeError("Seed must be an integer.")
 
     output_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
@@ -94,7 +94,7 @@ def run_synthetic_demo(
     provenance = {
         **identity,
         "run_id": run_id,
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "created_at_utc": datetime.now(UTC).isoformat(),
         "runtime": {
             "python": sys.version.split()[0],
             "implementation": platform.python_implementation(),
