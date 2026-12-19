@@ -36,6 +36,7 @@ from axiom.literature import (
     screening_conflicts,
     screening_work_queue,
 )
+from axiom.omics.design import validate_count_matrix_design
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.projects import (
     add_milestone,
@@ -258,6 +259,22 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 "summary": summary,
                 "interpretation": "Descriptive sequence QC only. This does not establish organism identity, sample quality, biological validity or clinical significance.",
             }
+        if operation == "validate_count_matrix_design":
+            if len(uploads) != 2:
+                raise ValueError("Study design validation requires one count matrix and one metadata CSV.")
+            matrix_item, metadata_item = uploads
+            matrix_name = matrix_item.get("name", "") if isinstance(matrix_item, dict) else ""
+            metadata_name = metadata_item.get("name", "") if isinstance(metadata_item, dict) else ""
+            matrix_source = _decode_upload(matrix_item, {".csv"}, root / Path(matrix_name).name)
+            metadata_source = _decode_upload(metadata_item, {".csv"}, root / Path(metadata_name).name)
+            covariates = payload.get("covariate_columns", [])
+            if not isinstance(covariates, list):
+                raise ValueError("covariate_columns must be a list of column names.")
+            result = validate_count_matrix_design(
+                matrix_source, metadata_source, payload.get("condition_column"),
+                covariates, payload.get("reference_level"), payload.get("target_level"),
+            )
+            return {"operation": operation, **result}
         if operation == "inspect_count_matrix":
             if len(uploads) != 1:
                 raise ValueError("Count-matrix QC accepts exactly one CSV file.")
@@ -524,6 +541,7 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"},
                     {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, search logs, reviewer conflict adjudication, PRISMA-style flow counts, source-anchored extraction and CSV export"},
                     {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"},
+                    {"id": "omics_design_validation", "name": "Omics Study Design Validation", "status": "Operational", "scope": "Match count matrix and metadata samples, validate categorical contrasts and detect rank-deficient/confounded designs; no inference"},
                     {"id": "variant_feature_overlap", "name": "Variant-to-Feature Overlap", "status": "Operational", "scope": "Reference-validated VCF allele coordinate overlap with GFF3/GTF gene, transcript, exon and CDS features; no consequence prediction"},
                     {"id": "variant_cohort_qc", "name": "Variant Cohort QC", "status": "Operational", "scope": "Descriptive genotype call rates, allele frequencies, sample heterozygosity and transition/transversion metrics; no automated filtering"},
                     {"id": "project_governance", "name": "Project & Protocol Governance", "status": "Operational", "scope": "Project registry, immutable protocol versions, resource links, milestones, deviations and hash-linked local event history"},
