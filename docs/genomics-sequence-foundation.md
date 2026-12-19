@@ -7,6 +7,8 @@
 - FASTQ quality decoding using Phred+33, with printable-character and length checks.
 - Per-record QC: sequence length, A/C/G/T/U counts, GC percentage, ambiguity, N and gap counts, mean/median Phred, Q20 and Q30 fractions.
 - Collection-level summaries with duplicate identifier detection.
+- Needleman–Wunsch global and Smith–Waterman local pairwise alignment reference algorithms.
+- Deterministic traceback, coordinate and identity summaries, scoring controls and a dynamic-programming cell budget.
 - CLI command `axiom inspect-sequences` that streams records and emits aggregate JSON.
 - Synthetic FASTA and FASTQ fixtures and regression tests.
 
@@ -33,5 +35,8 @@ The tests use fabricated synthetic sequences only. They verify parser behavior a
 ## Next steps
 1. Add gzip-aware streaming and paired-read integrity checks.
 2. Add sequence alignment algorithms with independent golden fixtures and benchmark comparisons.
-3. Add VCF parsing and schema validation.
-4. Add tool-version capture, command/input provenance and reproducible benchmark reports.
+3. Add affine gap scoring and independently validated ambiguity compatibility only if scientifically justified.
+4. Add VCF parsing and schema validation.
+5. Add tool-version capture, command/input provenance and reproducible benchmark reports.
+
+See [Pairwise Alignment Foundation](pairwise-alignment-foundation.md) for algorithm definitions and constraints.
