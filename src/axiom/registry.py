@@ -180,7 +180,7 @@ def get_run_audit_anchors(workspace: Path, run_id: str) -> list[dict[str, Any]]:
     try:
         rows = db.execute(
             """SELECT sequence,event_type,details_json,event_hash FROM audit_chain
-            WHERE subject_id=? AND event_type IN ('workflow.completed','workflow.failed')
+            WHERE subject_id=? AND event_type IN ('workflow.completed','workflow.failed','workflow.recovered_completed','workflow.recovered_failed')
             ORDER BY sequence""",
             (run_id,),
         ).fetchall()
