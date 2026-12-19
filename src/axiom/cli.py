@@ -26,6 +26,7 @@ from axiom.genomics.variant_normalization import normalize_vcf_alleles
 from axiom.genomics.variant_qc import inspect_vcf_cohort_qc
 from axiom.genomics.vcf import inspect_vcf
 from axiom.genomics.vcf_emission import emit_normalized_vcf
+from axiom.meta_analysis import run_inverse_variance_meta_analysis
 from axiom.omics.design import validate_count_matrix_design
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
@@ -95,6 +96,9 @@ def main() -> int:
 
     runs = sub.add_parser("list-runs", help="List workflow execution records")
     _add_workspace_argument(runs)
+
+    meta_analysis = sub.add_parser("meta-analyze-effects", help="Pool comparable study-level effect estimates with fixed and DerSimonian-Laird random effects")
+    meta_analysis.add_argument("--file", type=Path, required=True)
 
     sequence_qc = sub.add_parser("inspect-sequences", help="Validate FASTA/FASTQ and calculate descriptive sequence QC")
     sequence_qc.add_argument("--file", type=Path, required=True)
@@ -368,6 +372,10 @@ def main() -> int:
                 args.reference_level, args.target_level,
             )
             print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "meta-analyze-effects":
+            print(json.dumps(run_inverse_variance_meta_analysis(args.file), indent=2, sort_keys=True))
             return 0
 
         if args.command == "inspect-variant-qc":
