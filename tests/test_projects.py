@@ -142,3 +142,24 @@ def test_project_event_chain_detects_tampering(tmp_path) -> None:
     result = verify_project_event_chain(tmp_path)
     assert result["valid"] is False
     assert any(item["issue"] == "event_hash_mismatch" for item in result["errors"])
+
+
+def test_protocol_content_tampering_is_reported(tmp_path) -> None:
+    _project(tmp_path)
+    save_protocol_version(tmp_path, "AMR-ETH-001", PROTOCOL, "Research lead", "Initial protocol")
+    with sqlite3.connect(tmp_path / "projects.sqlite3") as db:
+        db.execute(
+            "UPDATE protocol_versions SET protocol_json=? WHERE project_id=? AND version_no=1",
+            ('{"tampered":true}', "AMR-ETH-001"),
+        )
+    detail = get_project(tmp_path, "AMR-ETH-001")
+    assert detail["protocol_versions"][0]["integrity_status"] == "mismatch"
+
+
+def test_milestone_due_date_requires_iso_format(tmp_path) -> None:
+    _project(tmp_path)
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        add_milestone(
+            tmp_path, "AMR-ETH-001", "Milestone", "Description",
+            "15/01/2027", "Research lead"
+        )
