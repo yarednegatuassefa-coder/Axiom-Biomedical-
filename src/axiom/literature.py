@@ -23,6 +23,38 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+
+BUILTIN_ASSESSMENT_INSTRUMENTS = [
+    {
+        "instrument_id": "ROB2",
+        "name": "Cochrane Risk of Bias 2",
+        "version": "2019",
+        "domains": [
+            {"domain_id": "D1", "label": "Bias arising from the randomization process"},
+            {"domain_id": "D2", "label": "Bias due to deviations from intended interventions"},
+            {"domain_id": "D3", "label": "Bias due to missing outcome data"},
+            {"domain_id": "D4", "label": "Bias in measurement of the outcome"},
+            {"domain_id": "D5", "label": "Bias in selection of the reported result"},
+        ],
+        "judgement_scale": ["low", "some_concerns", "high", "no_information"],
+    },
+    {
+        "instrument_id": "ROBINS_I",
+        "name": "ROBINS-I",
+        "version": "2016",
+        "domains": [
+            {"domain_id": "D1", "label": "Bias due to confounding"},
+            {"domain_id": "D2", "label": "Bias in selection of participants into the study"},
+            {"domain_id": "D3", "label": "Bias in classification of interventions"},
+            {"domain_id": "D4", "label": "Bias due to deviations from intended interventions"},
+            {"domain_id": "D5", "label": "Bias due to missing data"},
+            {"domain_id": "D6", "label": "Bias in measurement of outcomes"},
+            {"domain_id": "D7", "label": "Bias in selection of the reported result"},
+        ],
+        "judgement_scale": ["low", "moderate", "serious", "critical", "no_information"],
+    },
+]
+
 def _connect(workspace: Path) -> sqlite3.Connection:
     root = workspace.expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -114,11 +146,51 @@ def _connect(workspace: Path) -> sqlite3.Connection:
             adjudicator TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS assessment_instruments (
+            instrument_id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            version TEXT NOT NULL,
+            domains_json TEXT NOT NULL,
+            judgement_scale_json TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS risk_of_bias_judgements (
+            judgement_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reference_id TEXT NOT NULL REFERENCES literature_references(reference_id),
+            instrument_id TEXT NOT NULL REFERENCES assessment_instruments(instrument_id),
+            domain_id TEXT NOT NULL,
+            reviewer TEXT NOT NULL,
+            judgement TEXT NOT NULL,
+            rationale TEXT NOT NULL,
+            support_text TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS risk_of_bias_consensus (
+            consensus_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reference_id TEXT NOT NULL REFERENCES literature_references(reference_id),
+            instrument_id TEXT NOT NULL REFERENCES assessment_instruments(instrument_id),
+            domain_id TEXT NOT NULL,
+            judgement TEXT NOT NULL,
+            rationale TEXT NOT NULL,
+            adjudicator TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
         CREATE INDEX IF NOT EXISTS idx_literature_references_doi ON literature_references(doi);
         CREATE INDEX IF NOT EXISTS idx_screening_reference ON screening_decisions(reference_id, stage, decision_id);
         CREATE INDEX IF NOT EXISTS idx_extractions_reference ON evidence_extractions(reference_id, extraction_id);
         """
     )
+
+    for instrument in BUILTIN_ASSESSMENT_INSTRUMENTS:
+        db.execute(
+            """INSERT OR IGNORE INTO assessment_instruments
+            (instrument_id,name,version,domains_json,judgement_scale_json)
+            VALUES(?,?,?,?,?)""",
+            (
+                instrument["instrument_id"], instrument["name"], instrument["version"],
+                json.dumps(instrument["domains"], sort_keys=True),
+                json.dumps(instrument["judgement_scale"], sort_keys=True),
+            ),
+        )
     db.commit()
     return db
 
