@@ -223,7 +223,11 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
             name = item.get("name", "") if isinstance(item, dict) else ""
             source = _decode_upload(item, {".csv"}, root / "count-matrix.csv")
             result = inspect_count_matrix(source)
-            result["input"]["name"] = Path(name).name
+            result["input"] = {
+                "name": Path(name).name,
+                "sha256": result["matrix"]["sha256"],
+                "bytes": result["matrix"]["byte_size"],
+            }
             return {"operation": operation, **result}
         if operation == "inspect_vcf":
             if len(uploads) != 1:
