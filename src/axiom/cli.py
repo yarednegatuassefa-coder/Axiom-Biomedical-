@@ -21,6 +21,7 @@ from axiom.genomics.variant_normalization import normalize_vcf_alleles
 from axiom.genomics.variant_qc import inspect_vcf_cohort_qc
 from axiom.genomics.vcf import inspect_vcf
 from axiom.genomics.vcf_emission import emit_normalized_vcf
+from axiom.literature.meta_analysis import run_inverse_variance_meta_analysis
 from axiom.omics.design import validate_count_matrix_design
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
@@ -326,6 +327,10 @@ def main() -> int:
 
         if args.command == "inspect-count-matrix":
             print(json.dumps(inspect_count_matrix(args.file), indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "meta-analyze-effects":
+            print(json.dumps(run_inverse_variance_meta_analysis(args.file), indent=2, sort_keys=True))
             return 0
 
         if args.command == "validate-count-matrix-design":
