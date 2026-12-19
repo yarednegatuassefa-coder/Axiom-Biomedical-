@@ -254,8 +254,8 @@ def test_affine_alignment_is_available_through_local_workbench() -> None:
         "gap_open_penalty": -3,
         "gap_extend_penalty": -1,
         "files": [
-            upload("query.fasta", b">query\\nACGT\\n"),
-            upload("target.fasta", b">target\\nAGT\\n"),
+            upload("query.fasta", b">query\nACGT\n"),
+            upload("target.fasta", b">target\nAGT\n"),
         ],
     })
     assert result["gap_model"] == "affine"
@@ -271,7 +271,7 @@ def test_alignment_api_rejects_unknown_gap_model() -> None:
             "mode": "local",
             "gap_model": "unknown",
             "files": [
-                upload("query.fasta", b">query\\nACGT\\n"),
-                upload("target.fasta", b">target\\nACGT\\n"),
+                upload("query.fasta", b">query\nACGT\n"),
+                upload("target.fasta", b">target\nACGT\n"),
             ],
         })
