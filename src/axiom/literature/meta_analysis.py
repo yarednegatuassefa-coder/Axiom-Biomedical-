@@ -33,10 +33,16 @@ def _pooled_result(
         **_normal_summary(effect, standard_error),
     }
     if measure in LOG_RATIO_MEASURES:
-        result["back_transformed_ratio"] = math.exp(effect)
+        def exp_or_none(value: float) -> float | None:
+            try:
+                return math.exp(value)
+            except OverflowError:
+                return None
+
+        result["back_transformed_ratio"] = exp_or_none(effect)
         result["back_transformed_ci_95"] = [
-            math.exp(result["ci_95_lower"]),
-            math.exp(result["ci_95_upper"]),
+            exp_or_none(result["ci_95_lower"]),
+            exp_or_none(result["ci_95_upper"]),
         ]
     return result
 
@@ -97,6 +103,8 @@ def run_inverse_variance_meta_analysis(path: Path) -> dict[str, Any]:
         raise ValueError("All studies must use the same effect_measure and scale.")
 
     weights = [1.0 / (study["standard_error"] ** 2) for study in studies]
+    if any(not math.isfinite(weight) or weight <= 0 for weight in weights):
+        raise ValueError("Standard errors are outside the numerically stable inverse-variance range.")
     total_weight = sum(weights)
     fixed_effect = sum(
         weight * study["effect"] for weight, study in zip(weights, studies, strict=True)
@@ -113,6 +121,8 @@ def run_inverse_variance_meta_analysis(path: Path) -> dict[str, Any]:
         1.0 / (study["standard_error"] ** 2 + tau_squared)
         for study in studies
     ]
+    if any(not math.isfinite(weight) or weight <= 0 for weight in random_weights):
+        raise ValueError("Random-effects weights are outside the numerically stable range.")
     random_total_weight = sum(random_weights)
     random_effect = sum(
         weight * study["effect"]
