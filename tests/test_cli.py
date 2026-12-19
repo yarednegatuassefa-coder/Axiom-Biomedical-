@@ -49,12 +49,10 @@ def test_synthetic_demo_is_reproducible(tmp_path):
     first = run_synthetic_demo(manifest, tmp_path / "first", seed=17)
     second = run_synthetic_demo(manifest, tmp_path / "second", seed=17)
     assert first["run_id"] == second["run_id"]
-    assert (tmp_path / "first" / "synthetic_observations.csv").read_bytes() == (
-        tmp_path / "second" / "synthetic_observations.csv"
-    )
-    assert (tmp_path / "first" / "analysis_report.json").read_bytes() == (
-        tmp_path / "second" / "analysis_report.json"
-    )
+    first_dir = tmp_path / "first"
+    second_dir = tmp_path / "second"
+    for filename in ("synthetic_observations.csv", "analysis_report.json"):
+        assert (first_dir / filename).read_bytes() == (second_dir / filename).read_bytes()
 
 
 def test_demo_rejects_non_synthetic_manifest(tmp_path):
