@@ -1,0 +1,105 @@
+from __future__ import annotations
+import csv, hashlib, json, re, sys
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from axiom.registry import get_dataset, record_workflow_run, sha256_file
+
+WORKFLOW_KEYS = {"workflow_version","workflow_id","title","steps"}
+STEP_KEYS = {"step_id","operation","dataset_id","output"}
+SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
+
+def validate_workflow(payload: Any) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(payload, dict):
+        return ["Workflow root must be a JSON object."]
+    unknown, missing = sorted(set(payload)-WORKFLOW_KEYS), sorted(WORKFLOW_KEYS-set(payload))
+    if unknown: errors.append("Unknown workflow fields: " + ", ".join(unknown))
+    if missing: errors.append("Missing workflow fields: " + ", ".join(missing))
+    if payload.get("workflow_version") != "1.0": errors.append("workflow_version must be '1.0'.")
+    for field in ("workflow_id","title"):
+        if not isinstance(payload.get(field),str) or not payload[field].strip():
+            errors.append(f"{field} must be a non-empty string.")
+    steps = payload.get("steps")
+    if not isinstance(steps,list) or not steps:
+        errors.append("steps must be a non-empty array.")
+        return errors
+    seen: set[str] = set()
+    for index, step in enumerate(steps):
+        prefix=f"steps[{index}]"
+        if not isinstance(step,dict):
+            errors.append(f"{prefix} must be an object."); continue
+        unknown_step, missing_step = sorted(set(step)-STEP_KEYS), sorted(STEP_KEYS-set(step))
+        if unknown_step: errors.append(f"{prefix} has unknown fields: " + ", ".join(unknown_step))
+        if missing_step: errors.append(f"{prefix} is missing fields: " + ", ".join(missing_step))
+        sid=step.get("step_id")
+        if not isinstance(sid,str) or not SAFE_NAME.fullmatch(sid): errors.append(f"{prefix}.step_id must be a safe identifier.")
+        elif sid in seen: errors.append(f"Duplicate step_id: {sid}")
+        else: seen.add(sid)
+        if step.get("operation") != "csv_profile": errors.append(f"{prefix}.operation must be 'csv_profile'.")
+        for field in ("dataset_id","output"):
+            value=step.get(field)
+            if not isinstance(value,str) or not SAFE_NAME.fullmatch(value):
+                errors.append(f"{prefix}.{field} must be a safe filename or identifier.")
+        if isinstance(step.get("output"),str) and not step["output"].endswith(".json"):
+            errors.append(f"{prefix}.output must end in .json.")
+    return errors
+
+def _csv_profile(path: Path) -> dict[str, Any]:
+    with path.open("r",encoding="utf-8-sig",newline="") as stream:
+        reader=csv.DictReader(stream)
+        if not reader.fieldnames: raise ValueError(f"CSV has no header: {path.name}")
+        columns=list(reader.fieldnames)
+        if len(columns)!=len(set(columns)): raise ValueError(f"CSV contains duplicate column names: {path.name}")
+        count=0
+        missing={column:0 for column in columns}
+        for row in reader:
+            count+=1
+            for column in columns:
+                if row.get(column) is None or not row[column].strip(): missing[column]+=1
+    return {"operation":"csv_profile","file_name":path.name,"row_count":count,
+            "column_count":len(columns),"columns":columns,"missing_values_by_column":missing}
+
+def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path) -> dict[str, Any]:
+    errors=validate_workflow(workflow)
+    if errors: raise ValueError("Workflow rejected: " + "; ".join(errors))
+    workspace=workspace.expanduser().resolve()
+    artifacts=workspace/"artifacts"
+    artifacts.mkdir(parents=True,exist_ok=True)
+    workflow_file=workflow_file.expanduser().resolve(strict=True)
+    started=datetime.now(UTC).isoformat()
+    workflow_hash=sha256_file(workflow_file)
+    step_results, outputs=[],[]
+    for step in workflow["steps"]:
+        dataset=get_dataset(workspace,step["dataset_id"])
+        if dataset["classification"] not in {"synthetic","public"}:
+            raise ValueError("Workflow input classification is not permitted.")
+        source=Path(dataset["source_path"])
+        if not source.is_file(): raise ValueError(f"Registered dataset source is missing: {dataset['dataset_id']}")
+        current_hash=sha256_file(source)
+        if current_hash!=dataset["sha256"]:
+            raise ValueError(f"Dataset integrity check failed for {dataset['dataset_id']}; registered source has changed.")
+        if source.suffix.lower()!=".csv": raise ValueError("csv_profile accepts CSV files only.")
+        result=_csv_profile(source)
+        result.update({"dataset_id":dataset["dataset_id"],"dataset_sha256":dataset["sha256"]})
+        output_path=artifacts/step["output"]
+        output_path.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+        outputs.append({"path":str(output_path),"sha256":sha256_file(output_path)})
+        step_results.append({"step_id":step["step_id"],"status":"succeeded",**result})
+    completed=datetime.now(UTC).isoformat()
+    identity={"workflow_id":workflow["workflow_id"],"workflow_version":workflow["workflow_version"],
+              "workflow_sha256":workflow_hash,"outputs":outputs}
+    run_id=hashlib.sha256(json.dumps(identity,sort_keys=True,separators=(",",":")).encode()).hexdigest()[:24]
+    provenance={"provenance_version":"1.0","run_id":run_id,**identity,"status":"succeeded",
+      "started_at":started,"completed_at":completed,"steps":step_results,
+      "runtime":{"python":sys.version.split()[0]},
+      "limitations":["CSV profiling is descriptive software functionality, not scientific validation.",
+        "Dataset registration does not independently establish lawful access or reuse rights.",
+        "Successful execution does not establish clinical validity or utility."]}
+    provenance_path=artifacts/f"{run_id}-provenance.json"
+    provenance_path.write_text(json.dumps(provenance,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+    record_workflow_run(workspace,{"run_id":run_id,"workflow_id":workflow["workflow_id"],
+      "workflow_version":workflow["workflow_version"],"status":"succeeded","started_at":started,
+      "completed_at":completed,"workflow_sha256":workflow_hash,"provenance_path":str(provenance_path),
+      "summary_json":json.dumps({"step_count":len(step_results),"outputs":outputs},sort_keys=True)})
+    return provenance
