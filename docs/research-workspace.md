@@ -73,3 +73,16 @@ Run identifiers are validated and artifact paths are resolved beneath the expect
 The provenance file's checksum is displayed for external recording, but is not independently anchored in the SQLite registry in this release. A matching output checksum therefore does not prove that the provenance record itself has not been altered. A future registry migration can add an independently stored provenance digest and signed audit checkpoints.
 
 Run comparison is metadata and byte-integrity comparison only. It does not prove that a workflow is scientifically appropriate, that independent investigators reproduced a result, or that biological findings are equivalent. The current allowlisted workflow remains CSV profiling.
+
+
+## Trust and provenance infrastructure (registry schema v2)
+
+Registry schema v2 stores a SHA-256 digest of each new run's provenance JSON in a separate `workflow_runs.provenance_sha256` column. The audit verifier recomputes the file digest and reports whether it matches the registry anchor. Existing v1 runs are retained and reported as legacy/unanchored; their historical provenance files are not silently assigned a trusted digest during migration.
+
+Every dataset registration and workflow completion/failure now appends a canonicalized event to `audit_chain`. Each event includes a monotonically increasing sequence, previous-event hash and its own SHA-256 hash. Verification checks sequence continuity, previous-hash links and event digests. The v1-to-v2 migration backfills existing `audit_events` in original event order.
+
+The browser endpoint `/api/audit/verify` reports the chain head and validation errors. Individual run verification also reports the chain state and provenance-anchor status.
+
+**Security boundary:** this is a local tamper-evident mechanism, not a cryptographic signature system. An attacker with write access to the entire SQLite database can rewrite events and recompute the chain. Preserve the reported chain-head hash outside the machine (for example, in a separately controlled, dated record) to create an independent checkpoint. No remote notarization or trusted timestamp service is used.
+
+A provenance digest stored in the same local SQLite database detects accidental or isolated file edits, but it is not independent of an attacker who can rewrite both the provenance file and registry database. No clinical or scientific validity is inferred from integrity checks.
