@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime
 from functools import lru_cache
 from importlib.resources import files
-import re
 from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
