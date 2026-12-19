@@ -39,7 +39,7 @@
 - [ ] Benchmark and validate alignment against established tools and independently reviewed biological fixtures.
 
 - [ ] Reference genome and annotation resource management.
-- [ ] VCF parsing, validation and variant data models.
+- [x] Bounded VCF 4.x parsing and structural validation for headers, INFO/FORMAT, FILTER, sample fields and genotype allele indexes.\n- [x] Synthetic VCF fixtures, regression tests and inspect-vcf CLI.\n- [ ] Reference-aware REF allele validation, normalization and variant annotation.
 - [ ] Reproducible benchmark harness and tool-version provenance.
 - [ ] Independent scientific review of algorithm definitions and outputs.
 
