@@ -86,3 +86,25 @@ The browser endpoint `/api/audit/verify` reports the chain head and validation e
 **Security boundary:** this is a local tamper-evident mechanism, not a cryptographic signature system. An attacker with write access to the entire SQLite database can rewrite events and recompute the chain. Preserve the reported chain-head hash outside the machine (for example, in a separately controlled, dated record) to create an independent checkpoint. No remote notarization or trusted timestamp service is used.
 
 A provenance digest stored in the same local SQLite database detects accidental or isolated file edits, but it is not independent of an attacker who can rewrite both the provenance file and registry database. No clinical or scientific validity is inferred from integrity checks.
+
+
+## Reproducible execution foundations
+
+New workflow runs preserve the exact validated workflow definition as
+`artifacts/<run-id>/workflow-definition.json`. The provenance record stores its SHA-256,
+the registered input dataset IDs and checksums, and a runtime fingerprint containing the
+Python implementation/version, platform metadata, Axiom package version, and a deterministic
+fingerprint of installed Python distributions. No environment-variable values or secrets are
+captured.
+
+The dependency fingerprint does not capture operating-system packages, native libraries,
+hardware drivers, external executables, or the full machine state. It is an environment
+description, not a hermetic lockfile or container image. A workflow snapshot is immutable by
+convention and protected by checksum verification; a local administrator can still modify
+both files and local registry state.
+
+The reproducibility module verifies the preserved workflow snapshot and can export a
+checksum-manifested ZIP experiment package containing the workflow definition, provenance,
+and verified outputs. Packages are unsigned. Importing or executing third-party experiment
+packages is not supported. Matching checksums establish byte identity only; they do not
+establish scientific validity or independent reproduction.

@@ -25,6 +25,7 @@ from axiom.registry import (
     sha256_file,
     verify_audit_chain,
 )
+from axiom.reproducibility import export_experiment_package, verify_workflow_snapshot
 from axiom.workflow import run_workflow, validate_workflow
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -272,6 +273,29 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         route = urlparse(self.path).path
         parts = route.strip("/").split("/")
+        if len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "export":
+            try:
+                with tempfile.TemporaryDirectory(prefix="axiom-export-") as temporary:
+                    package = Path(temporary) / "experiment.zip"
+                    export_experiment_package(WORKSPACE_ROOT, parts[2], package)
+                    body = package.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Content-Disposition", f'attachment; filename="axiom-experiment-{parts[2]}.zip"')
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+            except (ValueError, OSError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "snapshot":
+            try:
+                self._json(200, {"snapshot": verify_workflow_snapshot(WORKSPACE_ROOT, parts[2])})
+            except (ValueError, OSError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if len(parts) == 3 and parts[:2] == ["api", "runs"]:
             try:
                 self._json(200, {"run": get_run_detail(WORKSPACE_ROOT, parts[2])})
