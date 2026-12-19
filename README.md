@@ -127,3 +127,11 @@ Dataset manifests and workflow definitions are checked against packaged Draft 20
 Axiom validates sample metadata alignment and checks the structural rank of a categorical
 count-matrix design before modelling. It does not fit statistical models or calculate
 inferential results. See [docs/omics-study-design.md](docs/omics-study-design.md).
+
+
+## Effect-size meta-analysis
+
+Axiom computes inverse-variance fixed-effect and DerSimonian-Laird random-effects pooled
+estimates from comparable study-level effects and standard errors. This is not a substitute
+for protocol-driven evidence appraisal. See
+[docs/effect-size-meta-analysis.md](docs/effect-size-meta-analysis.md).
