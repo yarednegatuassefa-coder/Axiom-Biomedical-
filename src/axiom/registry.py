@@ -362,10 +362,10 @@ def build_dataset_card(workspace: Path, dataset_id: str) -> str:
             return "Not supplied"
         if isinstance(value, list):
             return "; ".join(clean(item) for item in value)
-        return str(value).replace("\\r", " ").replace("\\n", " ").strip()
+        return str(value).replace("\r", " ").replace("\n", " ").strip()
 
     review = dataset.get("source_review") or {}
-    return "\\n".join([
+    return "\n".join([
         f"# Dataset card: {clean(dataset['title'])}",
         "",
         f"- Dataset ID: {clean(dataset['dataset_id'])}",
