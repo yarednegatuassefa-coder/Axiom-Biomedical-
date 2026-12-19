@@ -82,3 +82,10 @@ def test_manifest_schema_rejects_wrong_boolean_type() -> None:
     payload = valid_manifest()
     payload["contains_direct_identifiers"] = "false"
     assert any("is not of type 'boolean'" in error for error in validate_manifest(payload))
+
+
+def test_manifest_accepts_source_and_license_identifiers() -> None:
+    payload = valid_manifest()
+    payload["source_reference"] = "https://example.org/dataset"
+    payload["license_identifier"] = "CC-BY-4.0"
+    assert validate_manifest(payload) == []
