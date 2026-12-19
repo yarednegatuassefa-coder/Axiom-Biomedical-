@@ -64,7 +64,7 @@ def main() -> int:
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--expected-bcftools", default="1.21")
-    parser.add_argument("--expected-vt", default="0.57721")
+    parser.add_argument("--expected-vt", default="0.5772")
     args = parser.parse_args()
 
     for executable in ("bcftools", "vt"):
