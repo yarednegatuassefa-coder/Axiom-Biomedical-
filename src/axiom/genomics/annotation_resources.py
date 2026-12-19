@@ -97,18 +97,15 @@ def register_annotation_resource(
             payload = json.loads(registry.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise ValueError(f"Cannot read annotation resource registry: {exc}") from exc
-        if payload.get("schema_version") != "1.0" or not isinstance(payload.get("resources"), dict):
+        if not isinstance(payload, dict) or payload.get("schema_version") != "1.0" or not isinstance(payload.get("resources"), dict):
             raise ValueError("Annotation resource registry has an unsupported or malformed schema.")
         entries = payload["resources"]
 
     resource_id = metadata["resource_id"]
     prior = entries.get(resource_id)
-    if prior and (
-        prior.get("resource_sha256") != digest
-        or prior.get("assembly_accession") != metadata["assembly_accession"]
-    ):
+    if prior and prior != record:
         raise ValueError(
-            f"Resource ID {resource_id!r} is already registered with different content or assembly."
+            f"Resource ID {resource_id!r} is already registered with different metadata, content or assembly."
         )
     entries[resource_id] = record
     _atomic_write(
@@ -123,7 +120,7 @@ def load_annotation_resources(registry_path: Path) -> list[dict[str, Any]]:
         payload = json.loads(registry_path.expanduser().resolve(strict=True).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"Cannot read annotation resource registry: {exc}") from exc
-    if payload.get("schema_version") != "1.0" or not isinstance(payload.get("resources"), dict):
+    if not isinstance(payload, dict) or payload.get("schema_version") != "1.0" or not isinstance(payload.get("resources"), dict):
         raise ValueError("Annotation resource registry has an unsupported or malformed schema.")
     records = []
     for resource_id, record in sorted(payload["resources"].items()):
