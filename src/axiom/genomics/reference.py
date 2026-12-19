@@ -83,7 +83,7 @@ def _metadata(path: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"Cannot read reference metadata JSON: {exc}") from exc
     if not isinstance(payload, dict):
-        raise ValueError("Reference metadata must be a JSON object.")
+        raise TypeError("Reference metadata must be a JSON object.")
     missing = REQUIRED_METADATA - payload.keys()
     if missing:
         raise ValueError("Reference metadata missing: " + ", ".join(sorted(missing)))
@@ -96,7 +96,7 @@ def _metadata(path: Path) -> dict[str, Any]:
     ):
         raise ValueError("taxon_id must be a positive integer or null for a synthetic construct.")
     try:
-        timestamp = datetime.fromisoformat(payload["retrieved_at"].replace("Z", "+00:00"))
+        timestamp = datetime.fromisoformat(payload["retrieved_at"])
     except ValueError as exc:
         raise ValueError("retrieved_at must be an ISO-8601 timestamp with timezone.") from exc
     if timestamp.tzinfo is None:
@@ -300,7 +300,7 @@ def fetch_reference_sequence(record: dict[str, Any], contig_name: str, start: in
 
 
 def validate_vcf_reference(vcf_path: Path, registry_path: Path, assembly_accession: str) -> dict[str, Any]:
-    from axiom.genomics.vcf import parse_vcf_header, parse_vcf_record, _open_vcf
+    from axiom.genomics.vcf import _open_vcf, parse_vcf_header, parse_vcf_record
 
     reference = load_reference(registry_path, assembly_accession)
     index_by_name = {item["name"]: item for item in reference["contigs"]}
