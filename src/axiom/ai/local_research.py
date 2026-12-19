@@ -267,13 +267,13 @@ def ask_local_research_model(
         payload = json.loads(raw_response.decode("utf-8"))
         content = payload["message"]["content"]
         if not isinstance(content, str):
-            raise ValueError("Local model returned a non-text response.")
+            raise TypeError("Local model returned a non-text response.")
         generated = json.loads(content)
     except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
         raise RuntimeError("Local model request failed or returned malformed JSON.") from exc
 
     if not isinstance(generated, dict) or not isinstance(generated.get("answer"), str):
-        raise ValueError("Local model response did not match the required structured answer.")
+        raise TypeError("Local model response did not match the required structured answer.")
     validated_claims, citations_valid = _validate_claim_citations(generated.get("claims"), evidence)
     checked_claims = [item["claim"] for item in validated_claims if item.get("citation_validation") == "passed"]
     checked_answer = " ".join(checked_claims) if checked_claims else (
