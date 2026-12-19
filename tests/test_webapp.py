@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import gzip
 
 import pytest
 
@@ -41,3 +42,14 @@ def test_upload_size_limit_is_enforced() -> None:
             "operation": "sequence_qc",
             "files": [upload("large.fa", b">x\n" + oversized)],
         })
+
+
+def test_gzip_sequence_qc_uses_streaming_engine() -> None:
+    compressed = gzip.compress(b">seq1\\nACGT\\n")
+    result = run_operation({
+        "operation": "sequence_qc",
+        "files": [upload("sample.fasta.gz", compressed)],
+    })
+    assert result["format"] == "fasta"
+    assert result["summary"]["record_count"] == 1
+    assert result["summary"]["total_bases"] == 4
