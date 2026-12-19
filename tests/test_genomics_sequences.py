@@ -23,6 +23,11 @@ def test_fasta_rejects_invalid_symbols():
         list(iter_fasta(StringIO(">bad\nACGTZ\n")))
 
 
+def test_fasta_accepts_alignment_gap_symbols():
+    record = list(iter_fasta(StringIO(">aligned\\nACGT.-\\n")))[0]
+    assert record.sequence == "ACGT--"
+
+
 def test_fasta_rejects_empty_record():
     with pytest.raises(ValueError, match="empty sequence"):
         list(iter_fasta(StringIO(">empty\n>next\nAC\n")))
@@ -58,6 +63,7 @@ def test_sequence_qc_excludes_ambiguous_bases_from_gc_denominator():
     assert qc.gc_percent == pytest.approx(50.0)
     assert qc.ambiguous_count == 3
     assert qc.n_count == 1
+    assert qc.gap_count == 0
 
 
 def test_fastq_quality_statistics():
