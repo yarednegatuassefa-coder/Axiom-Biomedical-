@@ -1,0 +1,13 @@
+{
+  "workflow_version": "1.0",
+  "workflow_id": "axiom.csv-profile",
+  "title": "CSV structural profile",
+  "steps": [
+    {
+      "step_id": "profile-synthetic-observations",
+      "operation": "csv_profile",
+      "dataset_id": "SYNTH-001",
+      "output": "synthetic-profile.json"
+    }
+  ]
+}
