@@ -17,6 +17,7 @@ dev = ["pytest>=8.0", "ruff>=0.5"]
 
 [project.scripts]
 axiom = "axiom.cli:main"
+axiom-workbench = "axiom.webapp:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -28,3 +29,6 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.setuptools.package-data]
+axiom = ["web/*.html"]
