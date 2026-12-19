@@ -19,6 +19,7 @@ from axiom.genomics.reference import register_reference as register_reference_en
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.variant_features import map_vcf_variants_to_features
+from axiom.genomics.variant_qc import inspect_vcf_cohort_qc
 from axiom.genomics.vcf import inspect_vcf
 from axiom.literature import (
     export_evidence_csv,
@@ -270,6 +271,13 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 "bytes": result["matrix"]["byte_size"],
             }
             return {"operation": operation, **result}
+        if operation == "inspect_variant_qc":
+            if len(uploads) != 1:
+                raise ValueError("Cohort QC requires exactly one VCF file.")
+            item = uploads[0]
+            name = item.get("name", "") if isinstance(item, dict) else ""
+            source = _decode_upload(item, {".vcf", ".gz"}, root / Path(name).name)
+            return {"operation": operation, **inspect_vcf_cohort_qc(source)}
         if operation == "inspect_vcf":
             if len(uploads) != 1:
                 raise ValueError("VCF inspection accepts exactly one VCF file.")
@@ -517,6 +525,7 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, search logs, reviewer conflict adjudication, PRISMA-style flow counts, source-anchored extraction and CSV export"},
                     {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"},
                     {"id": "variant_feature_overlap", "name": "Variant-to-Feature Overlap", "status": "Operational", "scope": "Reference-validated VCF allele coordinate overlap with GFF3/GTF gene, transcript, exon and CDS features; no consequence prediction"},
+                    {"id": "variant_cohort_qc", "name": "Variant Cohort QC", "status": "Operational", "scope": "Descriptive genotype call rates, allele frequencies, sample heterozygosity and transition/transversion metrics; no automated filtering"},
                     {"id": "project_governance", "name": "Project & Protocol Governance", "status": "Operational", "scope": "Project registry, immutable protocol versions, resource links, milestones, deviations and hash-linked local event history"},
                     {"id": "local_scientific_ai", "name": "Local Scientific AI Assistant", "status": "Optional", "scope": "Ollama localhost-only evidence retrieval, structured synthesis drafts and quote-string citation checks"}
                 ],

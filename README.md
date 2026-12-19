@@ -109,3 +109,11 @@ Axiom can map reference-validated VCF alleles to GFF3/GTF feature intervals (gen
 exons, CDS and other features). This reports coordinate overlap only; it does not predict
 functional consequences or clinical significance. See
 [docs/variant-feature-overlap.md](docs/variant-feature-overlap.md).
+
+
+## VCF cohort quality control
+
+Axiom calculates descriptive genotype call rates, observed allele frequencies, diploid
+heterozygosity, ploidy counts and transition/transversion metrics from sample-level VCF data.
+It does not automatically filter data or make clinical interpretations. See
+[docs/vcf-cohort-qc.md](docs/vcf-cohort-qc.md).
