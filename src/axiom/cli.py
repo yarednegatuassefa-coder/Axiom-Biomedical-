@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any
 
 from axiom.demo_pipeline import run_synthetic_demo
+from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences
+from axiom.genomics.sequence_qc import profile_sequence, profile_sequences
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset
 from axiom.workflow import run_workflow
 
@@ -101,6 +103,11 @@ def main() -> int:
     runs = sub.add_parser("list-runs", help="List workflow execution records")
     _add_workspace_argument(runs)
 
+    sequence_qc = sub.add_parser("inspect-sequences", help="Validate FASTA/FASTQ and calculate descriptive sequence QC")
+    sequence_qc.add_argument("--file", type=Path, required=True)
+    sequence_qc.add_argument("--format", choices=("fasta", "fastq"), required=True)
+    sequence_qc.add_argument("--alphabet", choices=("dna", "rna"), default="dna")
+
     args = parser.parse_args()
     try:
         if args.command == "validate-manifest":
@@ -155,6 +162,24 @@ def main() -> int:
 
         if args.command == "list-runs":
             print(json.dumps(list_runs(args.workspace), indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "inspect-sequences":
+            alphabet = DNA_IUPAC if args.alphabet == "dna" else RNA_IUPAC
+            records = list(iter_sequences(args.file, args.format, alphabet=alphabet))
+            result = {
+                "source_file": args.file.name,
+                "format": args.format,
+                "alphabet": args.alphabet,
+                "summary": profile_sequences(records),
+                "records": [profile_sequence(record).to_dict() for record in records],
+                "limitations": [
+                    "Descriptive sequence QC is not biological validation.",
+                    "FASTQ quality scores are interpreted as Phred+33.",
+                    "Only uncompressed FASTA and FASTQ are supported in this release."
+                ]
+            }
+            print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
     except (OSError, ValueError, RuntimeError) as exc:
