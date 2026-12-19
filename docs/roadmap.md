@@ -22,6 +22,7 @@
 - [x] Align programme context with Ethiopia's Fourth National Action Plan (2026–2030).
 - [x] Draft PubMed/MEDLINE and Europe PMC search strategies.
 - [x] Create search, screening and study-level extraction templates.
+- [x] Prepare scientific collaboration brief and scientific-lead role specification.
 - [ ] Recruit qualified AMR/microbiology scientific lead and independent reviewer.
 - [ ] Finalize protocol and search syntax with scientific/information specialists.
 - [ ] Confirm institutional ethics/review determination and source reuse conditions.
