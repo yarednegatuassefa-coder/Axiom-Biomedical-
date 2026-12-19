@@ -91,3 +91,60 @@ def test_comparison_reports_input_workflow_and_output_differences(tmp_path: Path
     assert result["fields"]["inputs"]["same"] is False
     assert result["outputs"][0]["status"] == "different"
     assert "do not establish scientific validity" in result["interpretation"]
+
+
+def test_provenance_digest_is_anchored_and_detects_tampering(tmp_path: Path) -> None:
+    workspace, run_id = make_run(tmp_path, "provenance-tamper")
+    detail = get_run_detail(workspace, run_id)
+    assert detail["record"]["provenance_sha256"]
+    provenance_path = Path(detail["provenance"]["outputs"][0]["path"]).parent / f"{run_id}-provenance.json"
+    provenance_path.write_text(json.dumps({"run_id": run_id, "status": "altered"}), encoding="utf-8")
+    result = verify_run_integrity(workspace, run_id)
+    assert result["provenance_registry_anchor"] == "mismatch"
+
+
+def test_audit_chain_detects_event_modification(tmp_path: Path) -> None:
+    import sqlite3
+
+    from axiom.registry import verify_audit_chain
+
+    workspace, _ = make_run(tmp_path, "chain-tamper")
+    assert verify_audit_chain(workspace)["valid"] is True
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        connection.execute("UPDATE audit_chain SET details_json='{}' WHERE sequence=1")
+    result = verify_audit_chain(workspace)
+    assert result["valid"] is False
+    assert any(error["issue"] == "event_hash_mismatch" for error in result["errors"])
+
+
+def test_v1_registry_migration_backfills_existing_audit_events(tmp_path: Path) -> None:
+    import sqlite3
+
+    from axiom.registry import verify_audit_chain
+
+    workspace, _ = make_run(tmp_path, "migration")
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        connection.execute("DELETE FROM audit_chain")
+        connection.execute("UPDATE registry_metadata SET value='1' WHERE key='schema_version'")
+    result = verify_audit_chain(workspace)
+    assert result["valid"] is True
+    assert result["event_count"] >= 2
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        version = connection.execute(
+            "SELECT value FROM registry_metadata WHERE key='schema_version'"
+        ).fetchone()[0]
+    assert version == "2"
+
+
+def test_registry_anchor_is_checked_against_chained_run_event(tmp_path: Path) -> None:
+    import sqlite3
+
+    workspace, run_id = make_run(tmp_path, "anchor-tamper")
+    with sqlite3.connect(workspace / "axiom-registry.sqlite3") as connection:
+        connection.execute(
+            "UPDATE workflow_runs SET provenance_sha256=? WHERE run_id=?",
+            ("0" * 64, run_id),
+        )
+    result = verify_run_integrity(workspace, run_id)
+    assert result["provenance_registry_anchor"] == "mismatch"
+    assert result["provenance_chain_anchor"] == "mismatch"

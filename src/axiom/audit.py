@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from axiom.registry import list_runs, sha256_file
+from axiom.registry import get_run_audit_anchors, list_runs, sha256_file, verify_audit_chain
 
 
 def _load_run(workspace: Path, run_id: str) -> tuple[dict[str, Any], dict[str, Any], Path]:
@@ -38,7 +38,7 @@ def get_run_detail(workspace: Path, run_id: str) -> dict[str, Any]:
         "record": {
             key: record[key]
             for key in ("run_id", "workflow_id", "workflow_version", "status", "started_at",
-                        "completed_at", "workflow_sha256")
+                        "completed_at", "workflow_sha256", "provenance_sha256")
         },
         "provenance": provenance,
     }
@@ -66,6 +66,24 @@ def verify_run_integrity(workspace: Path, run_id: str) -> dict[str, Any]:
             "expected_sha256": expected_hash, "actual_sha256": actual_hash,
         })
     provenance_file_hash = sha256_file(run_dir / f"{run_id}-provenance.json")
+    anchored_hash = record.get("provenance_sha256")
+    provenance_status = (
+        "unanchored_legacy" if not anchored_hash else
+        "match" if anchored_hash == provenance_file_hash else "mismatch"
+    )
+    chain = verify_audit_chain(workspace)
+    anchor_events = get_run_audit_anchors(workspace, run_id)
+    chain_anchor_status = "missing"
+    if anchor_events:
+        try:
+            event_details = json.loads(anchor_events[-1]["details_json"])
+            chained_digest = event_details.get("provenance_sha256")
+            chain_anchor_status = (
+                "unanchored_legacy" if not chained_digest else
+                "match" if chained_digest == anchored_hash else "mismatch"
+            )
+        except (TypeError, json.JSONDecodeError):
+            chain_anchor_status = "invalid_event_details"
     return {
         "run_id": run_id,
         "run_status": record["status"],
@@ -73,10 +91,14 @@ def verify_run_integrity(workspace: Path, run_id: str) -> dict[str, Any]:
         "outputs": results,
         "all_outputs_match": bool(results) and all(item["status"] == "match" for item in results),
         "provenance_file_sha256": provenance_file_hash,
+        "provenance_registry_anchor": provenance_status,
+        "provenance_chain_anchor": chain_anchor_status,
+        "audit_chain": chain,
         "provenance_integrity_note": (
-            "The provenance file is readable and its run ID matches the registry. "
-            "Its own checksum is reported for recording, but is not independently anchored "
-            "in the SQLite registry; provenance-file tampering therefore cannot be ruled out."
+            "The provenance digest is stored separately in the workflow_runs registry row. "
+            "This detects provenance-file changes while the registry remains trustworthy. "
+            "The local hash chain detects partial edits/reordering but can be recomputed by an "
+            "actor able to rewrite the entire database; preserve head-hash checkpoints externally."
         ),
     }
 
