@@ -49,6 +49,7 @@ from axiom.projects import (
 from axiom.registry import (
     list_datasets,
     list_runs,
+    recover_interrupted_runs,
     register_dataset,
     sha256_file,
     verify_audit_chain,
@@ -58,7 +59,7 @@ from axiom.reproducibility import (
     rerun_workflow_from_snapshot,
     verify_workflow_snapshot,
 )
-from axiom.workflow import run_workflow, validate_workflow
+from axiom.workflow import PROCESS_INSTANCE_ID, run_workflow, validate_workflow
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 WEB_ROOT = Path(__file__).resolve().parent / "web"
@@ -613,6 +614,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    recovered = recover_interrupted_runs(WORKSPACE_ROOT, PROCESS_INSTANCE_ID)
+    if recovered:
+        print(f"Recovered {len(recovered)} prior workflow run(s): {recovered}")
     server = ThreadingHTTPServer(("127.0.0.1", 8765), Handler)
     print("Axiom Research Workbench: http://127.0.0.1:8765")
     print("Local-only server. Press Ctrl+C to stop.")
