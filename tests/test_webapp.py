@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+from pathlib import Path
 
 import pytest
 
@@ -94,3 +95,87 @@ def test_reference_registration_persists_and_validates_vcf(tmp_path, monkeypatch
     })
     assert validated["status"] == "valid"
     assert validated["records_ref_checked"] == 1
+
+
+
+def test_workspace_registers_dataset_and_runs_allowlisted_csv_profile(tmp_path, monkeypatch) -> None:
+    from axiom import webapp
+
+    workspace = tmp_path / "workbench"
+    monkeypatch.setattr(webapp, "WORKSPACE_ROOT", workspace)
+    monkeypatch.setattr(webapp, "DATASET_DIR", workspace / "datasets")
+    manifest = {
+        "manifest_version": "1.0",
+        "dataset_id": "SYNTHETIC-CSV-001",
+        "title": "Synthetic test measurements",
+        "description": "Fabricated rows for workspace integration tests.",
+        "data_classification": "synthetic",
+        "data_origin": "Axiom fabricated fixture",
+        "access_basis": "Created locally for software testing",
+        "consent_or_authority_reference": "Not applicable; synthetic data",
+        "contains_direct_identifiers": False,
+        "contains_indirect_identifiers": False,
+        "permitted_uses": ["software testing"],
+        "prohibited_uses": ["clinical interpretation"],
+        "license_or_terms": "Fabricated test data; no external reuse restrictions",
+        "created_at": "2026-12-19T00:00:00Z",
+        "created_by": "Axiom test suite",
+    }
+    dataset = webapp.register_workspace_dataset({
+        "manifest": manifest,
+        "file": upload("measurements.csv", b"sample,value\nS1,10\nS2,\nS3,14\n"),
+    })
+    assert dataset["dataset_id"] == "SYNTHETIC-CSV-001"
+    assert dataset["sha256"]
+    assert len(webapp.list_datasets(workspace)) == 1
+
+    workflow = {
+        "workflow_version": "1.0",
+        "workflow_id": "SYNTHETIC-CSV-PROFILE",
+        "title": "Profile synthetic measurement table",
+        "steps": [{
+            "step_id": "profile_measurements",
+            "operation": "csv_profile",
+            "dataset_id": "SYNTHETIC-CSV-001",
+            "output": "profile.json",
+        }],
+    }
+    result = webapp.execute_workspace_workflow({"workflow": workflow})
+    assert result["status"] == "succeeded"
+    assert result["steps"][0]["row_count"] == 3
+    assert result["steps"][0]["missing_values_by_column"]["value"] == 1
+    assert Path(result["outputs"][0]["path"]).is_file()
+    runs = webapp.list_runs(workspace)
+    assert len(runs) == 1
+    assert runs[0]["run_id"] == result["run_id"]
+
+
+def test_workspace_rejects_restricted_dataset_before_persistence(tmp_path, monkeypatch) -> None:
+    from axiom import webapp
+
+    workspace = tmp_path / "workbench"
+    monkeypatch.setattr(webapp, "WORKSPACE_ROOT", workspace)
+    monkeypatch.setattr(webapp, "DATASET_DIR", workspace / "datasets")
+    manifest = {
+        "manifest_version": "1.0",
+        "dataset_id": "RESTRICTED-001",
+        "title": "Restricted data",
+        "description": "Must be rejected.",
+        "data_classification": "restricted",
+        "data_origin": "Unknown",
+        "access_basis": "Approval pending",
+        "consent_or_authority_reference": "Pending",
+        "contains_direct_identifiers": False,
+        "contains_indirect_identifiers": False,
+        "permitted_uses": ["research"],
+        "prohibited_uses": [],
+        "license_or_terms": "Restricted",
+        "created_at": "2026-12-19T00:00:00Z",
+        "created_by": "Test",
+    }
+    with pytest.raises(ValueError, match="Dataset manifest rejected"):
+        webapp.register_workspace_dataset({
+            "manifest": manifest,
+            "file": upload("restricted.csv", b"value\n1\n"),
+        })
+    assert not (workspace / "datasets").exists()
