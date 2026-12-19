@@ -155,6 +155,8 @@ def build_fasta_index(path: Path, index_path: Path) -> tuple[ContigIndex, ...]:
                 previous_was_short = False
                 continue
             if current_name is None:
+                if stripped.startswith(b";"):
+                    continue
                 if stripped:
                     raise ValueError("Reference sequence data appears before the first FASTA header.")
                 continue
