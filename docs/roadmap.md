@@ -23,6 +23,7 @@
 - [x] Draft PubMed/MEDLINE and Europe PMC search strategies.
 - [x] Create search, screening and study-level extraction templates.
 - [x] Prepare scientific collaboration brief and scientific-lead role specification.
+- [x] Conduct desk research and document a preliminary Ethiopia AMR scientific-candidate shortlist.
 - [ ] Recruit qualified AMR/microbiology scientific lead and independent reviewer.
 - [ ] Finalize protocol and search syntax with scientific/information specialists.
 - [ ] Confirm institutional ethics/review determination and source reuse conditions.
