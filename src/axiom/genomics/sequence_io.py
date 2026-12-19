@@ -170,7 +170,7 @@ def _open_text(path: Path) -> Iterator[TextIO]:
     BGZF block streams. This is not BGZF virtual-offset/random-access support.
     """
     with path.open("rb") as probe:
-        compressed = probe.read(2) == b"\\x1f\\x8b"
+        compressed = probe.read(2) == bytes.fromhex("1f8b")
     opener = gzip.open if compressed else open
     with opener(path, "rt", encoding="utf-8", newline=None) as handle:
         yield handle
