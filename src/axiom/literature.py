@@ -252,7 +252,7 @@ def import_ris(workspace: Path, text: str, source_name: str = "literature.ris") 
     }
 
 
-def list_literature_references(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
+def list_references(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
     if not 1 <= limit <= 2000:
         raise ValueError("Reference list limit must be between 1 and 2000.")
     db = _connect(workspace)
@@ -386,7 +386,7 @@ def list_extractions(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
 
 
 def export_evidence_csv(workspace: Path) -> str:
-    literature_references = list_literature_references(workspace, limit=2000)
+    literature_references = list_references(workspace, limit=2000)
     db = _connect(workspace)
     try:
         latest: dict[str, dict[str, Any]] = {}
