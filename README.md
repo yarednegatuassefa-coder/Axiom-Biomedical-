@@ -36,7 +36,7 @@ axiom inspect-paired-fastq --read1 examples/read1.fastq.gz --read2 examples/read
 axiom align-sequences --query examples/synthetic_sequences.fasta --target examples/synthetic_reference.fasta --mode local
 axiom inspect-vcf --file examples/synthetic_variants.vcf
 axiom register-reference --fasta examples/synthetic_reference.fasta --metadata examples/synthetic_reference.metadata.json --registry build/references.json
-axiom validate-vcf-reference --file examples/synthetic_variants.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
+axiom validate-vcf-reference --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
 ```
 
 Reference indexing currently requires uncompressed FASTA with regular sequence line widths. It supports LF and CRLF and emits an FAI-compatible index. Registered assemblies are bound to FASTA SHA-256 checksums. VCF REF validation checks each record against the selected assembly; it does not normalize, left-align, annotate or interpret variants. The synthetic assembly is fabricated and must never be treated as a biological reference.
