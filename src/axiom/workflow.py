@@ -131,10 +131,19 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
                 "classification": "unregistered",
             }
         else:
+            if (
+                dataset["classification"] == "public"
+                and dataset["source_review_status"] != "approved"
+            ):
+                raise ValueError(
+                    f"Public dataset {dataset['dataset_id']} is blocked until its "
+                    "source, license and permitted-use review is approved."
+                )
             expected_inputs[dataset["dataset_id"]] = {
                 "dataset_id": dataset["dataset_id"],
                 "sha256": dataset["sha256"],
                 "classification": dataset["classification"],
+                "source_review_status": dataset["source_review_status"],
             }
     runtime_snapshot = {
         "python": sys.version.split()[0],
