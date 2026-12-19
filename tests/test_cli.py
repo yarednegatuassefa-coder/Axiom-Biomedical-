@@ -1,4 +1,5 @@
 from axiom.cli import validate_manifest
+from axiom.demo_pipeline import run_synthetic_demo
 
 
 def valid_manifest():
@@ -41,3 +42,27 @@ def test_rejects_synthetic_manifest_with_identifiers():
     payload = valid_manifest()
     payload["contains_direct_identifiers"] = True
     assert any("must not declare identifiers" in error for error in validate_manifest(payload))
+
+
+def test_synthetic_demo_is_reproducible(tmp_path):
+    manifest = valid_manifest()
+    first = run_synthetic_demo(manifest, tmp_path / "first", seed=17)
+    second = run_synthetic_demo(manifest, tmp_path / "second", seed=17)
+    assert first["run_id"] == second["run_id"]
+    assert (tmp_path / "first" / "synthetic_observations.csv").read_bytes() == (
+        tmp_path / "second" / "synthetic_observations.csv"
+    )
+    assert (tmp_path / "first" / "analysis_report.json").read_bytes() == (
+        tmp_path / "second" / "analysis_report.json"
+    )
+
+
+def test_demo_rejects_non_synthetic_manifest(tmp_path):
+    manifest = valid_manifest()
+    manifest["data_classification"] = "deidentified"
+    try:
+        run_synthetic_demo(manifest, tmp_path / "output")
+    except ValueError as exc:
+        assert "Only synthetic" in str(exc)
+    else:
+        raise AssertionError("Expected non-synthetic input to be rejected")
