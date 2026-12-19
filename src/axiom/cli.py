@@ -306,7 +306,7 @@ def main() -> int:
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, TypeError, ValueError, RuntimeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     return 2
