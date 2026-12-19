@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from axiom.registry import list_runs, sha256_file, verify_audit_chain
+from axiom.registry import get_run_audit_anchors, list_runs, sha256_file, verify_audit_chain
 
 
 def _load_run(workspace: Path, run_id: str) -> tuple[dict[str, Any], dict[str, Any], Path]:
@@ -72,6 +72,18 @@ def verify_run_integrity(workspace: Path, run_id: str) -> dict[str, Any]:
         "match" if anchored_hash == provenance_file_hash else "mismatch"
     )
     chain = verify_audit_chain(workspace)
+    anchor_events = get_run_audit_anchors(workspace, run_id)
+    chain_anchor_status = "missing"
+    if anchor_events:
+        try:
+            event_details = json.loads(anchor_events[-1]["details_json"])
+            chained_digest = event_details.get("provenance_sha256")
+            chain_anchor_status = (
+                "unanchored_legacy" if not chained_digest else
+                "match" if chained_digest == anchored_hash else "mismatch"
+            )
+        except (TypeError, json.JSONDecodeError):
+            chain_anchor_status = "invalid_event_details"
     return {
         "run_id": run_id,
         "run_status": record["status"],
@@ -80,6 +92,7 @@ def verify_run_integrity(workspace: Path, run_id: str) -> dict[str, Any]:
         "all_outputs_match": bool(results) and all(item["status"] == "match" for item in results),
         "provenance_file_sha256": provenance_file_hash,
         "provenance_registry_anchor": provenance_status,
+        "provenance_chain_anchor": chain_anchor_status,
         "audit_chain": chain,
         "provenance_integrity_note": (
             "The provenance digest is stored separately in the workflow_runs registry row. "
