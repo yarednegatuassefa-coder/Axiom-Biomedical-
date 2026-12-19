@@ -55,7 +55,7 @@ def test_validates_number_g_using_diploid_genotype_count():
 
 @pytest.mark.parametrize("record, message", [
     ("chr1\t0\t.\tA\tG\t.\tPASS\t.\tGT\t0/1", "positive 1-based"),
-    ("chr1\t1\t.\tA\tG\t.\tPASS\tAF=0.2\tGT\t0/1", "no metadata definition"),
+    ("chr1\t1\t.\tA\tG\t.\tPASS\tUNKNOWN=0.2\tGT\t0/1", "no metadata definition"),
     ("chr1\t1\t.\tA\tG\t.\tPASS\tDP=abc\tGT\t0/1", "Invalid Integer"),
     ("chr1\t1\t.\tA\tG\t.\tPASS\tDP=2;AF=0.1,0.2\tGT\t0/1", "expects 1 value"),
     ("chr1\t1\t.\tA\tG\t.\tPASS\t.\tGT\t0/2", "outside 0..1"),
