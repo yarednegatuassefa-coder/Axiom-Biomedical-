@@ -24,3 +24,9 @@ jobs:
         run: pytest
       - name: Validate synthetic manifest
         run: axiom validate-manifest examples/synthetic_dataset.manifest.json
+      - name: Execute synthetic pipeline
+        run: |
+          axiom run-synthetic-demo --manifest examples/synthetic_dataset.manifest.json --output-dir build/ci-demo
+          test -s build/ci-demo/synthetic_observations.csv
+          test -s build/ci-demo/analysis_report.json
+          test -s build/ci-demo/provenance.json
