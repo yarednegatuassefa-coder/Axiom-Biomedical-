@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axiom-biomedical"
+version = "0.1.0"
+description = "Reproducible biomedical research infrastructure foundations"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary - all rights reserved unless otherwise stated" }
+authors = [{ name = "Axiom Biomedical" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+
+[project.scripts]
+axiom = "axiom.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
