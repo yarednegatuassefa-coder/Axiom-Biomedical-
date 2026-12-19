@@ -473,6 +473,77 @@ def screening_conflicts(workspace: Path) -> list[dict[str, Any]]:
         db.close()
 
 
+
+def screening_work_queue(workspace: Path, limit: int = 500) -> list[dict[str, Any]]:
+    """Build a stage-by-stage queue from current reviewer decisions and adjudications."""
+    if not 1 <= limit <= 2000:
+        raise ValueError("Screening queue limit must be between 1 and 2000.")
+    db = _connect(workspace)
+    try:
+        references = db.execute(
+            """SELECT reference_id,title,doi,publication_year
+            FROM literature_references ORDER BY imported_at,title LIMIT ?""",
+            (limit,),
+        ).fetchall()
+        rows = db.execute(
+            """SELECT reference_id,stage,reviewer,decision,reason,decision_id,created_at
+            FROM screening_decisions ORDER BY decision_id DESC"""
+        ).fetchall()
+        latest: dict[tuple[str, str, str], dict[str, Any]] = {}
+        for row in rows:
+            key = (row["reference_id"], row["stage"], row["reviewer"].strip().casefold())
+            latest.setdefault(key, dict(row))
+        by_reference_stage: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        for (reference_id, stage, _), decision in latest.items():
+            by_reference_stage.setdefault((reference_id, stage), []).append(decision)
+        result = []
+        for reference in references:
+            for stage in ("title_abstract", "full_text"):
+                decisions = by_reference_stage.get((reference["reference_id"], stage), [])
+                distinct = {item["decision"] for item in decisions}
+                consensus = db.execute(
+                    """SELECT decision,reason,adjudicator,created_at FROM screening_consensus
+                    WHERE reference_id=? AND stage=? ORDER BY consensus_id DESC LIMIT 1""",
+                    (reference["reference_id"], stage),
+                ).fetchone()
+                latest_decision = max((item["created_at"] for item in decisions), default="")
+                resolved = bool(
+                    consensus and len(distinct) > 1
+                    and consensus["created_at"] >= latest_decision
+                )
+                if resolved:
+                    status = "adjudicated"
+                elif not decisions:
+                    status = "pending"
+                elif len(decisions) == 1:
+                    status = "awaiting_second_review"
+                elif len(distinct) == 1:
+                    status = "consensus_" + next(iter(distinct))
+                else:
+                    status = "conflict"
+                result.append({
+                    "reference_id": reference["reference_id"],
+                    "title": reference["title"],
+                    "doi": reference["doi"],
+                    "publication_year": reference["publication_year"],
+                    "stage": stage,
+                    "reviewer_decisions": [
+                        {
+                            "reviewer": item["reviewer"],
+                            "decision": item["decision"],
+                            "reason": item["reason"],
+                            "decision_id": item["decision_id"],
+                        }
+                        for item in sorted(decisions, key=lambda item: item["reviewer"].casefold())
+                    ],
+                    "consensus": dict(consensus) if consensus else None,
+                    "status": status,
+                })
+        return result
+    finally:
+        db.close()
+
+
 def record_screening_consensus(
     workspace: Path, reference_id: str, stage: str, decision: str,
     reason: str, adjudicator: str,
