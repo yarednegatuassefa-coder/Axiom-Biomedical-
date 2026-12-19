@@ -5,7 +5,6 @@ import pytest
 
 from axiom.genomics.vcf import inspect_vcf, parse_vcf_header, parse_vcf_record
 
-
 HEADER = """##fileformat=VCFv4.3
 ##contig=<ID=chr1,length=100000>
 ##FILTER=<ID=q10,Description="Quality below threshold">
