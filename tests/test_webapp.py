@@ -226,7 +226,7 @@ def test_failed_workflow_is_persisted_with_provenance_and_audit_event(tmp_path, 
         }],
     }
 
-    with pytest.raises(RuntimeError, match="Dataset integrity check failed"):
+    with pytest.raises(ValueError, match="Dataset integrity check failed"):
         webapp.execute_workspace_workflow({"workflow": workflow})
 
     runs = webapp.list_runs(workspace)
