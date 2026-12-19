@@ -1,0 +1,2 @@
+##gff-version 3
+synthetic-reference-001	AxiomFixture	gene	1	6	.	+	.	ID=synthetic_gene_1;Name=FabricatedGene
