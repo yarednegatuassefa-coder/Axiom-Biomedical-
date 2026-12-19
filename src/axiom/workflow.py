@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import importlib.metadata
 import json
+import platform
 import re
 import sys
 from datetime import UTC, datetime
@@ -14,6 +16,32 @@ from axiom.registry import get_dataset, record_workflow_run, sha256_file
 WORKFLOW_KEYS = {"workflow_version","workflow_id","title","steps"}
 STEP_KEYS = {"step_id","operation","dataset_id","output"}
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
+
+
+def _axiom_version() -> str:
+    try:
+        return importlib.metadata.version("axiom-biomedical")
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
+
+
+def _dependency_fingerprint() -> dict[str, Any]:
+    distributions = sorted(
+        (
+            {"name": distribution.metadata.get("Name", "").lower(),
+             "version": distribution.version}
+            for distribution in importlib.metadata.distributions()
+            if distribution.metadata.get("Name")
+        ),
+        key=lambda item: (item["name"], item["version"]),
+    )
+    canonical = json.dumps(distributions, sort_keys=True, separators=(",", ":"))
+    return {
+        "sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+        "distribution_count": len(distributions),
+        "distributions": distributions,
+        "scope": "Installed Python distributions only; OS libraries, hardware drivers and external tools are not captured.",
+    }
 
 def validate_workflow(payload: Any) -> list[str]:
     errors: list[str] = []
@@ -97,8 +125,15 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
     ).hexdigest()[:24]
     run_dir = artifacts / run_id
     run_dir.mkdir(parents=True, exist_ok=False)
+    workflow_snapshot = run_dir / "workflow-definition.json"
+    workflow_bytes = workflow_file.read_bytes()
+    if json.loads(workflow_bytes) != workflow:
+        raise ValueError("Workflow file content does not match the validated workflow object.")
+    workflow_snapshot.write_bytes(workflow_bytes)
+    workflow_snapshot_sha256 = sha256_file(workflow_snapshot)
     step_results: list[dict[str, Any]] = []
     outputs: list[dict[str, str]] = []
+    input_snapshots: dict[str, dict[str, str]] = {}
     failure: dict[str, str] | None = None
 
     try:
@@ -110,6 +145,11 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
             if not source.is_file():
                 raise ValueError(f"Registered dataset source is missing: {dataset['dataset_id']}")
             current_hash = sha256_file(source)
+            input_snapshots[dataset["dataset_id"]] = {
+                "dataset_id": dataset["dataset_id"],
+                "sha256": current_hash,
+                "classification": dataset["classification"],
+            }
             if current_hash != dataset["sha256"]:
                 raise ValueError(
                     f"Dataset integrity check failed for {dataset['dataset_id']}; "
@@ -145,7 +185,20 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
         "completed_at": completed,
         "steps": step_results,
         "outputs": outputs,
-        "runtime": {"python": sys.version.split()[0]},
+        "workflow_snapshot": {
+            "path": workflow_snapshot.name,
+            "sha256": workflow_snapshot_sha256,
+        },
+        "inputs": [input_snapshots[key] for key in sorted(input_snapshots)],
+        "runtime": {
+            "python": sys.version.split()[0],
+            "implementation": platform.python_implementation(),
+            "platform_system": platform.system(),
+            "platform_release": platform.release(),
+            "machine": platform.machine(),
+            "axiom_package_version": _axiom_version(),
+            "dependency_fingerprint": _dependency_fingerprint(),
+        },
         "limitations": [
             "CSV profiling is descriptive software functionality, not scientific validation.",
             "Dataset registration does not independently establish lawful access or reuse rights.",
