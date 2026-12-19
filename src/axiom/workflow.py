@@ -135,12 +135,20 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
     workflow_snapshot_sha256 = sha256_file(workflow_snapshot)
     expected_inputs: dict[str, dict[str, str]] = {}
     for step in workflow["steps"]:
-        dataset = get_dataset(workspace, step["dataset_id"])
-        expected_inputs[dataset["dataset_id"]] = {
-            "dataset_id": dataset["dataset_id"],
-            "sha256": dataset["sha256"],
-            "classification": dataset["classification"],
-        }
+        try:
+            dataset = get_dataset(workspace, step["dataset_id"])
+        except ValueError:
+            expected_inputs[step["dataset_id"]] = {
+                "dataset_id": step["dataset_id"],
+                "sha256": "",
+                "classification": "unregistered",
+            }
+        else:
+            expected_inputs[dataset["dataset_id"]] = {
+                "dataset_id": dataset["dataset_id"],
+                "sha256": dataset["sha256"],
+                "classification": dataset["classification"],
+            }
     runtime_snapshot = {
         "python": sys.version.split()[0],
         "implementation": platform.python_implementation(),
