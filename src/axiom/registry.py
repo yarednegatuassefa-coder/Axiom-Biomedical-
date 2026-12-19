@@ -389,9 +389,9 @@ def build_dataset_card(workspace: Path, dataset_id: str) -> str:
         f"- Review rationale: {clean(review.get('rationale'))}",
         "",
         "## Governance note",
-        "This card is a structured record of supplied metadata and human review assertions. "
-        "It does not independently establish source authenticity, license interpretation, "
-        "consent validity, legal authority, or scientific quality.",
+        ("This card is a structured record of supplied metadata and human review assertions. "
+         "It does not independently establish source authenticity, license interpretation, "
+         "consent validity, legal authority, or scientific quality."),
         "",
     ])
 
