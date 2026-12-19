@@ -26,14 +26,14 @@ def _reference(tmp_path: Path):
 def test_normalizes_homopolymer_deletion_to_leftmost_representation(tmp_path):
     reference, _ = _reference(tmp_path)
     result = normalize_allele(reference, "chr1", 5, "AA", "A")
-    assert (result["position"], result["reference"], result["alternate"]) == (2, "CA", "C")
-    assert result["left_shift_bases"] == 3
+    assert (result["position"], result["reference"], result["alternate"]) == (1, "CA", "C")
+    assert result["left_shift_bases"] == 4
 
 
 def test_normalizes_insertion_and_preserves_reference_match(tmp_path):
     reference, _ = _reference(tmp_path)
     result = normalize_allele(reference, "chr1", 5, "A", "AA")
-    assert (result["position"], result["reference"], result["alternate"]) == (2, "C", "CA")
+    assert (result["position"], result["reference"], result["alternate"]) == (1, "C", "CA")
     assert result["changed"] is True
 
 
