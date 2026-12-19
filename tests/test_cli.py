@@ -64,3 +64,21 @@ def test_demo_rejects_non_synthetic_manifest(tmp_path):
         assert "Only synthetic" in str(exc)
     else:
         raise AssertionError("Expected non-synthetic input to be rejected")
+
+
+def test_manifest_schema_rejects_unknown_fields() -> None:
+    payload = valid_manifest()
+    payload["unreviewed_extension"] = "not allowed"
+    assert any("Additional properties are not allowed" in error for error in validate_manifest(payload))
+
+
+def test_manifest_schema_validates_date_format() -> None:
+    payload = valid_manifest()
+    payload["created_at"] = "19 December 2026"
+    assert any("does not match format" in error for error in validate_manifest(payload))
+
+
+def test_manifest_schema_rejects_wrong_boolean_type() -> None:
+    payload = valid_manifest()
+    payload["contains_direct_identifiers"] = "false"
+    assert any("is not of type 'boolean'" in error for error in validate_manifest(payload))
