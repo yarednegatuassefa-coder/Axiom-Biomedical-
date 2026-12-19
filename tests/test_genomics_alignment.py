@@ -71,3 +71,53 @@ def test_alignment_result_has_stable_json_friendly_structure():
     assert result["algorithm"] == "smith-waterman"
     assert result["aligned_length"] == 4
     assert result["identity_fraction"] == 1.0
+
+
+def test_affine_global_alignment_of_identical_sequences() -> None:
+    from axiom.genomics.alignment import global_align_affine
+
+    result = global_align_affine("ACGT", "ACGT")
+    assert result.algorithm == "needleman-wunsch-affine"
+    assert result.score == 8
+    assert result.aligned_query == result.aligned_target == "ACGT"
+    assert result.matches == 4
+    assert result.gap_columns == 0
+
+
+def test_affine_global_alignment_uses_open_plus_extension_cost() -> None:
+    from axiom.genomics.alignment import global_align_affine
+
+    result = global_align_affine(
+        "ACCCGT", "AGT",
+        match_score=2, mismatch_score=-10,
+        gap_open_penalty=-3, gap_extend_penalty=-1,
+    )
+    assert result.score == 1
+    assert result.aligned_query.replace("-", "") == "ACCCGT"
+    assert result.aligned_target.replace("-", "") == "AGT"
+    assert result.gap_columns == 3
+
+
+def test_affine_local_alignment_reports_embedded_region_coordinates() -> None:
+    from axiom.genomics.alignment import local_align_affine
+
+    result = local_align_affine("GGACGTCC", "TTACGTTT")
+    assert result.algorithm == "smith-waterman-affine"
+    assert result.score == 8
+    assert result.aligned_query == result.aligned_target == "ACGT"
+    assert (result.query_start, result.query_end) == (2, 6)
+    assert (result.target_start, result.target_end) == (2, 6)
+
+
+def test_affine_alignment_rejects_invalid_gap_penalty_order() -> None:
+    from axiom.genomics.alignment import global_align_affine
+
+    with pytest.raises(ValueError, match="less than or equal"):
+        global_align_affine("AC", "AC", gap_open_penalty=-1, gap_extend_penalty=-2)
+
+
+def test_affine_alignment_enforces_cell_budget() -> None:
+    from axiom.genomics.alignment import global_align_affine
+
+    with pytest.raises(ValueError, match="dynamic-programming cells"):
+        global_align_affine("A" * 20, "A" * 20, max_cells=100)
