@@ -19,6 +19,7 @@ from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.variant_normalization import normalize_vcf_alleles
 from axiom.genomics.vcf import inspect_vcf
 from axiom.genomics.vcf_emission import emit_normalized_vcf
+from axiom.genomics.variant_features import map_vcf_variants_to_features
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
 from axiom.workflow import run_workflow
@@ -121,6 +122,13 @@ def main() -> int:
 
     count_matrix = sub.add_parser("inspect-count-matrix", help="Validate a non-negative integer gene-by-sample count matrix and calculate descriptive QC")
     count_matrix.add_argument("--file", type=Path, required=True)
+
+    variant_map = sub.add_parser("map-variants-to-features", help="Map reference-validated VCF alleles to GFF3/GTF feature intervals")
+    variant_map.add_argument("--vcf", type=Path, required=True)
+    variant_map.add_argument("--annotation", type=Path, required=True)
+    variant_map.add_argument("--annotation-format", choices=("gff3", "gtf"), required=True)
+    variant_map.add_argument("--reference-registry", type=Path, required=True)
+    variant_map.add_argument("--assembly-accession", required=True)
 
     vcf = sub.add_parser("inspect-vcf", help="Validate a VCF file and summarize variant records")
     vcf.add_argument("--file", type=Path, required=True)
@@ -317,6 +325,14 @@ def main() -> int:
         if args.command == "inspect-annotation":
             result = inspect_annotation(
                 args.file, args.format, args.reference_registry, args.assembly
+            )
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "map-variants-to-features":
+            result = map_vcf_variants_to_features(
+                args.vcf, args.annotation, args.annotation_format,
+                args.reference_registry, args.assembly_accession,
             )
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
