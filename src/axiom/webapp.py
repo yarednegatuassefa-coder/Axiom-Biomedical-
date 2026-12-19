@@ -12,7 +12,12 @@ from urllib.parse import urlparse
 from axiom.ai.local_research import ask_local_research_model, get_local_models
 from axiom.audit import compare_runs, get_run_detail, verify_run_integrity
 from axiom.cli import validate_manifest
-from axiom.genomics.alignment import global_align, local_align
+from axiom.genomics.alignment import (
+    global_align,
+    global_align_affine,
+    local_align,
+    local_align_affine,
+)
 from axiom.genomics.annotation_parser import inspect_annotation
 from axiom.genomics.reference import load_reference, validate_vcf_reference
 from axiom.genomics.reference import register_reference as register_reference_engine
@@ -332,11 +337,49 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
             mode = payload.get("mode", "local")
             if mode not in {"global", "local"}:
                 raise ValueError("Alignment mode must be global or local.")
-            aligner = global_align if mode == "global" else local_align
-            result = aligner(query.sequence, target.sequence, max_cells=1_000_000)
+            gap_model = payload.get("gap_model", "linear")
+            if gap_model not in {"linear", "affine"}:
+                raise ValueError("Gap model must be linear or affine.")
+            if gap_model == "affine":
+                aligner = global_align_affine if mode == "global" else local_align_affine
+                scoring = {
+                    "model": "affine",
+                    "match": payload.get("match_score", 2),
+                    "mismatch": payload.get("mismatch_score", -1),
+                    "gap_open": payload.get("gap_open_penalty", -5),
+                    "gap_extend": payload.get("gap_extend_penalty", -1),
+                    "gap_cost_convention": "open + (length - 1) * extend",
+                }
+                result = aligner(
+                    query.sequence,
+                    target.sequence,
+                    match_score=scoring["match"],
+                    mismatch_score=scoring["mismatch"],
+                    gap_open_penalty=scoring["gap_open"],
+                    gap_extend_penalty=scoring["gap_extend"],
+                    max_cells=1_000_000,
+                )
+            else:
+                aligner = global_align if mode == "global" else local_align
+                scoring = {
+                    "model": "linear",
+                    "match": payload.get("match_score", 2),
+                    "mismatch": payload.get("mismatch_score", -1),
+                    "gap": payload.get("gap_penalty", -2),
+                }
+                result = aligner(
+                    query.sequence,
+                    target.sequence,
+                    match_score=scoring["match"],
+                    mismatch_score=scoring["mismatch"],
+                    gap_penalty=scoring["gap"],
+                    max_cells=1_000_000,
+                )
             return {
                 "operation": operation,
                 "mode": mode,
+                "gap_model": gap_model,
+                "scoring": scoring,
                 "inputs": [
                     {"name": Path(uploads[i]["name"]).name, "record": record.identifier, "sha256": sha256_file(paths[i])}
                     for i, record in enumerate((query, target))
@@ -344,7 +387,7 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 "alignment": result.to_dict(),
                 "limitations": [
                     "Only the first FASTA record in each file is aligned.",
-                    "Reference implementation uses linear gap costs and exact IUPAC symbol matching.",
+                    "The selected linear or affine gap model is a deterministic reference implementation; exact IUPAC symbol equality is used.",
                     "Alignment is not proof of organism identity, pathogenicity or clinical significance.",
                 ],
             }

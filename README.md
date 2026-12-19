@@ -15,7 +15,7 @@ Axiom builds trustworthy biomedical research infrastructure: reproducible data w
 6. AI may assist analysis; it cannot certify scientific validity or replace independent review.
 
 ## Current technical foundation
-Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation includes streaming plain/gzip FASTA, FASTQ and VCF parsing; IUPAC sequence validation; Phred+33 quality decoding; descriptive sequence QC; paired-end FASTQ integrity checks; deterministic Needleman–Wunsch global and Smith–Waterman local alignment; structural VCF validation; reference FASTA indexing; assembly provenance registration; indexed VCF REF-allele checks, reference-aware per-allele minimal representation/left-alignment reports, and an assembly-bound annotation resource registry.
+Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation includes streaming plain/gzip FASTA, FASTQ and VCF parsing; IUPAC sequence validation; Phred+33 quality decoding; descriptive sequence QC; paired-end FASTQ integrity checks; deterministic Needleman–Wunsch global and Smith–Waterman local alignment with linear or affine gap costs; structural VCF validation; reference FASTA indexing; assembly provenance registration; indexed VCF REF-allele checks, reference-aware per-allele minimal representation/left-alignment reports, and an assembly-bound annotation resource registry.
 
 ## Quick start
 

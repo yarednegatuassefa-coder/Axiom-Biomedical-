@@ -32,7 +32,7 @@
 - [x] Duplicate sequence identifier detection.
 - [x] Needleman–Wunsch global alignment and Smith–Waterman local alignment reference implementations.
 - [x] Deterministic traceback, alignment coordinates, identity/gap summaries and DP cell budget.
-- [ ] Add affine-gap scoring and independently validated ambiguity compatibility models.
+- [x] Add deterministic Gotoh-style affine-gap global and local scoring with explicit gap-open/extension convention and bounded traceback.
 - [x] Synthetic FASTA/FASTQ fixtures and regression tests.
 - [x] Gzip-aware sequential FASTA/FASTQ streaming (including concatenated BGZF blocks; no virtual-offset random access).
 - [x] Paired-end FASTQ synchronization and mate-header integrity validation.

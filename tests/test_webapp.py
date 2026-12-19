@@ -244,3 +244,34 @@ def test_failed_workflow_is_persisted_with_provenance_and_audit_event(tmp_path, 
             (runs[0]["run_id"],),
         ).fetchall()
     assert events == [("workflow.started",), ("workflow.failed",)]
+
+
+def test_affine_alignment_is_available_through_local_workbench() -> None:
+    result = run_operation({
+        "operation": "align",
+        "mode": "global",
+        "gap_model": "affine",
+        "gap_open_penalty": -3,
+        "gap_extend_penalty": -1,
+        "files": [
+            upload("query.fasta", b">query\nACGT\n"),
+            upload("target.fasta", b">target\nAGT\n"),
+        ],
+    })
+    assert result["gap_model"] == "affine"
+    assert result["scoring"]["gap_cost_convention"] == "open + (length - 1) * extend"
+    assert result["alignment"]["algorithm"] == "needleman-wunsch-affine"
+    assert result["alignment"]["score"] == 3
+
+
+def test_alignment_api_rejects_unknown_gap_model() -> None:
+    with pytest.raises(ValueError, match="Gap model"):
+        run_operation({
+            "operation": "align",
+            "mode": "local",
+            "gap_model": "unknown",
+            "files": [
+                upload("query.fasta", b">query\nACGT\n"),
+                upload("target.fasta", b">target\nACGT\n"),
+            ],
+        })
