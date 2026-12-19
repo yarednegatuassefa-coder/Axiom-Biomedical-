@@ -15,7 +15,7 @@ Axiom builds trustworthy biomedical research infrastructure: reproducible data w
 6. AI may assist analysis; it cannot certify scientific validity or replace independent review.
 
 ## Current technical foundation
-Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation adds streaming FASTA/FASTQ parsing, IUPAC validation, Phred+33 quality decoding, sequence QC, and deterministic Needleman–Wunsch global and Smith–Waterman local alignment. The workflow runner does not execute arbitrary code.
+Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation includes streaming plain/gzip FASTA and FASTQ parsing, IUPAC validation, Phred+33 quality decoding, descriptive sequence QC, paired-end FASTQ integrity checks, and deterministic Needleman–Wunsch global and Smith–Waterman local alignment. The workflow runner does not execute arbitrary code.
 
 ## Quick start
 
@@ -27,32 +27,16 @@ python -m pip install -e ".[dev]"
 pytest
 ```
 
-### Research workbench
-
-```bash
-axiom validate-manifest examples/synthetic_dataset.manifest.json
-axiom run-synthetic-demo --manifest examples/synthetic_dataset.manifest.json --output-dir build/demo
-axiom init-workspace ./axiom-workspace
-axiom register-dataset --workspace ./axiom-workspace --manifest examples/synthetic_dataset.manifest.json --file build/demo/synthetic_observations.csv
-axiom list-datasets --workspace ./axiom-workspace
-```
-
-The example workflow expects a dataset registered with ID SYNTH-001:
-
-```bash
-axiom run-workflow --workspace ./axiom-workspace --workflow examples/workflows/csv-profile.workflow.json
-axiom list-runs --workspace ./axiom-workspace
-```
-
-### Sequence quality control
+## Sequence quality control
 
 ```bash
 axiom inspect-sequences --file examples/synthetic_sequences.fasta --format fasta
 axiom inspect-sequences --file examples/synthetic_reads.fastq --format fastq
+axiom inspect-paired-fastq --read1 examples/read1.fastq.gz --read2 examples/read2.fastq.gz
 axiom align-sequences --query examples/synthetic_sequences.fasta --target examples/synthetic_reference.fasta --mode local
 ```
 
-Use `--alphabet rna` for RNA sequences. FASTQ quality scores are interpreted as Phred+33. The command streams input records and returns aggregate QC; the Python API also exposes per-record metrics.
+Sequence input may be plain text or gzip-compressed; compression is detected from file content, not its suffix. Sequential gzip reading also handles concatenated BGZF blocks, but BGZF random access is not implemented. FASTQ quality scores are interpreted as Phred+33. Paired-read validation requires matching order and identifiers and does not repair or reorder input files.
 
 ## Repository layout
 - docs/: architecture, scientific governance, roadmap, data lifecycle and technical guides.
@@ -63,4 +47,4 @@ Use `--alphabet rna` for RNA sequences. FASTQ quality scores are interpreted as 
 - .github/workflows/: CI.
 
 ## Limitations
-This is an early local workbench, not a hardened production biomedical platform, secure multi-user service, validated model, clinical system or proof of scientific validity. The sequence foundation does not yet provide production-scale alignment, read trimming, variant calling, compressed-file support or biological interpretation. The included pairwise aligners are reference implementations for short sequences and testing. Only synthetic and public dataset classifications are accepted by the registry; public reuse terms must still be independently checked. Never commit patient-level, identifiable, confidential or licensed research data.
+This is an early local workbench, not a hardened production biomedical platform, secure multi-user service, validated model, clinical system or proof of scientific validity. The included pairwise aligners are reference implementations for short sequences and testing. No variant calling or biological interpretation is provided. Only synthetic and public dataset classifications are accepted by the registry; public reuse terms must still be independently checked. Never commit patient-level, identifiable, confidential or licensed research data.
