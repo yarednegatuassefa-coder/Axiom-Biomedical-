@@ -138,7 +138,6 @@ def parse_vcf_header(lines: Iterator[str]) -> tuple[VCFHeader, Iterator[tuple[in
     contigs: set[str] = set()
     metadata_lines = 0
     column_line: str | None = None
-    remaining: list[tuple[int, str]] = []
     line_number = 0
     for raw in lines:
         line_number += 1
@@ -217,9 +216,8 @@ def _validate_scalar(value: str, definition: FieldDefinition, label: str) -> Non
         elif definition.field_type == "Character":
             if len(value) != 1:
                 raise ValueError
-        elif definition.field_type in {"String", "Flag"}:
-            if definition.field_type == "Flag":
-                raise ValueError
+        elif definition.field_type == "Flag":
+            raise ValueError
     except ValueError as exc:
         raise ValueError(f"Invalid {definition.field_type} value {value!r} for {label}.") from exc
 
