@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-REGISTRY_VERSION = 2
+REGISTRY_VERSION = 3
 ALLOWED_CLASSIFICATIONS = {"synthetic", "public"}
 GENESIS_HASH = "0" * 64
 
@@ -80,9 +80,9 @@ def connect_registry(workspace: Path) -> sqlite3.Connection:
     );
     CREATE TABLE IF NOT EXISTS workflow_runs (
       run_id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, workflow_version TEXT NOT NULL,
-      status TEXT NOT NULL CHECK(status IN ('succeeded','failed')), started_at TEXT NOT NULL,
-      completed_at TEXT NOT NULL, workflow_sha256 TEXT NOT NULL, provenance_path TEXT NOT NULL,
-      summary_json TEXT NOT NULL, provenance_sha256 TEXT
+      status TEXT NOT NULL CHECK(status IN ('running','interrupted','succeeded','failed')), started_at TEXT NOT NULL,
+      completed_at TEXT, workflow_sha256 TEXT NOT NULL, provenance_path TEXT NOT NULL,
+      summary_json TEXT NOT NULL, provenance_sha256 TEXT, server_instance_id TEXT NOT NULL DEFAULT 'legacy'
     );
     CREATE TABLE IF NOT EXISTS audit_events (
       event_id INTEGER PRIMARY KEY AUTOINCREMENT, occurred_at TEXT NOT NULL,
@@ -98,10 +98,9 @@ def connect_registry(workspace: Path) -> sqlite3.Connection:
     if "provenance_sha256" not in columns:
         db.execute("ALTER TABLE workflow_runs ADD COLUMN provenance_sha256 TEXT")
     row = db.execute("SELECT value FROM registry_metadata WHERE key='schema_version'").fetchone()
-    if row is None:
-        db.execute("INSERT INTO registry_metadata(key,value) VALUES('schema_version',?)", (str(REGISTRY_VERSION),))
-    elif int(row["value"]) == 1:
-        # Preserve existing audit events in their original order when upgrading v1.
+    schema_version = 0 if row is None else int(row["value"])
+    if schema_version == 1:
+        # Preserve v1 audit events in their original order before changing the run table.
         existing_chain = db.execute("SELECT COUNT(*) AS count FROM audit_chain").fetchone()["count"]
         if not existing_chain:
             for event in db.execute(
@@ -111,8 +110,31 @@ def connect_registry(workspace: Path) -> sqlite3.Connection:
                     db, event["occurred_at"], event["event_type"],
                     event["subject_id"], event["details_json"],
                 )
+    if schema_version in {1, 2}:
+        db.execute("ALTER TABLE workflow_runs RENAME TO workflow_runs_legacy")
+        db.execute(
+            """CREATE TABLE workflow_runs (
+              run_id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, workflow_version TEXT NOT NULL,
+              status TEXT NOT NULL CHECK(status IN ('running','interrupted','succeeded','failed')),
+              started_at TEXT NOT NULL, completed_at TEXT, workflow_sha256 TEXT NOT NULL,
+              provenance_path TEXT NOT NULL, summary_json TEXT NOT NULL,
+              provenance_sha256 TEXT, server_instance_id TEXT NOT NULL DEFAULT 'legacy'
+            )"""
+        )
+        db.execute(
+            """INSERT INTO workflow_runs
+            (run_id,workflow_id,workflow_version,status,started_at,completed_at,workflow_sha256,
+             provenance_path,summary_json,provenance_sha256,server_instance_id)
+            SELECT run_id,workflow_id,workflow_version,status,started_at,completed_at,workflow_sha256,
+                   provenance_path,summary_json,provenance_sha256,'legacy'
+            FROM workflow_runs_legacy"""
+        )
+        db.execute("DROP TABLE workflow_runs_legacy")
+    if schema_version == 0:
+        db.execute("INSERT INTO registry_metadata(key,value) VALUES('schema_version',?)", (str(REGISTRY_VERSION),))
+    elif schema_version in {1, 2}:
         db.execute("UPDATE registry_metadata SET value=? WHERE key='schema_version'", (str(REGISTRY_VERSION),))
-    elif int(row["value"]) != REGISTRY_VERSION:
+    elif schema_version != REGISTRY_VERSION:
         db.close()
         raise RuntimeError("Unsupported Axiom registry schema version.")
     db.commit()
@@ -158,7 +180,7 @@ def get_run_audit_anchors(workspace: Path, run_id: str) -> list[dict[str, Any]]:
     try:
         rows = db.execute(
             """SELECT sequence,event_type,details_json,event_hash FROM audit_chain
-            WHERE subject_id=? AND event_type IN ('workflow.completed','workflow.failed')
+            WHERE subject_id=? AND event_type IN ('workflow.completed','workflow.failed','workflow.recovered_completed','workflow.recovered_failed')
             ORDER BY sequence""",
             (run_id,),
         ).fetchall()
@@ -224,13 +246,50 @@ def get_dataset(workspace: Path, dataset_id: str) -> dict[str, Any]:
         db.close()
 
 
+def record_workflow_run_start(workspace: Path, record: dict[str, Any]) -> None:
+    db = connect_registry(workspace)
+    try:
+        with db:
+            db.execute(
+                """INSERT INTO workflow_runs
+                (run_id,workflow_id,workflow_version,status,started_at,completed_at,workflow_sha256,
+                 provenance_path,summary_json,provenance_sha256,server_instance_id)
+                VALUES (:run_id,:workflow_id,:workflow_version,'running',:started_at,NULL,
+                        :workflow_sha256,:provenance_path,'{}',NULL,:server_instance_id)""",
+                record,
+            )
+            _record_event(
+                db, record["started_at"], "workflow.started", record["run_id"],
+                json.dumps({
+                    "workflow_id": record["workflow_id"],
+                    "workflow_version": record["workflow_version"],
+                    "workflow_sha256": record["workflow_sha256"],
+                    "server_instance_id": record["server_instance_id"],
+                }, sort_keys=True),
+            )
+    finally:
+        db.close()
+
+
 def record_workflow_run(workspace: Path, record: dict[str, Any]) -> None:
     db = connect_registry(workspace)
     try:
         with db:
-            db.execute("""INSERT INTO workflow_runs
-              (run_id,workflow_id,workflow_version,status,started_at,completed_at,workflow_sha256,provenance_path,summary_json,provenance_sha256)
-              VALUES (:run_id,:workflow_id,:workflow_version,:status,:started_at,:completed_at,:workflow_sha256,:provenance_path,:summary_json,:provenance_sha256)""", record)
+            updated = db.execute(
+                """UPDATE workflow_runs SET status=:status,completed_at=:completed_at,
+                summary_json=:summary_json,provenance_sha256=:provenance_sha256
+                WHERE run_id=:run_id AND status='running'""",
+                record,
+            )
+            if updated.rowcount == 0:
+                db.execute(
+                    """INSERT INTO workflow_runs
+                    (run_id,workflow_id,workflow_version,status,started_at,completed_at,
+                     workflow_sha256,provenance_path,summary_json,provenance_sha256)
+                    VALUES (:run_id,:workflow_id,:workflow_version,:status,:started_at,
+                    :completed_at,:workflow_sha256,:provenance_path,:summary_json,:provenance_sha256)""",
+                    record,
+                )
             event_type = "workflow.completed" if record["status"] == "succeeded" else "workflow.failed"
             event_details = json.dumps({
                 "summary": json.loads(record["summary_json"]),
@@ -241,10 +300,112 @@ def record_workflow_run(workspace: Path, record: dict[str, Any]) -> None:
         db.close()
 
 
+def recover_interrupted_runs(workspace: Path, current_instance_id: str) -> list[dict[str, str]]:
+    db = connect_registry(workspace)
+    recovered: list[dict[str, str]] = []
+    try:
+        with db:
+            rows = db.execute(
+                "SELECT * FROM workflow_runs WHERE status='running' AND server_instance_id<>? ORDER BY started_at",
+                (current_instance_id,),
+            ).fetchall()
+            for row in rows:
+                run_id = row["run_id"]
+                provenance_path = Path(row["provenance_path"]).expanduser().resolve()
+                run_dir = (workspace.expanduser().resolve() / "artifacts" / run_id).resolve()
+                expected = (run_dir / f"{run_id}-provenance.json").resolve()
+                completed_provenance: dict[str, Any] | None = None
+                if provenance_path == expected and provenance_path.parent == run_dir and provenance_path.is_file():
+                    try:
+                        candidate = json.loads(provenance_path.read_text(encoding="utf-8"))
+                        if (
+                            isinstance(candidate, dict)
+                            and candidate.get("run_id") == run_id
+                            and candidate.get("workflow_id") == row["workflow_id"]
+                            and candidate.get("workflow_version") == row["workflow_version"]
+                            and candidate.get("workflow_sha256") == row["workflow_sha256"]
+                            and candidate.get("status") in {"succeeded", "failed"}
+                        ):
+                            outputs_valid = True
+                            if candidate["status"] == "succeeded":
+                                outputs = candidate.get("outputs", [])
+                                if not isinstance(outputs, list):
+                                    outputs_valid = False
+                                for output in (outputs if isinstance(outputs, list) else []):
+                                    if not isinstance(output, dict):
+                                        outputs_valid = False
+                                        break
+                                    raw_output_path = output.get("path")
+                                    expected_output = output.get("sha256")
+                                    if not isinstance(raw_output_path, str):
+                                        outputs_valid = False
+                                        break
+                                    output_path = Path(raw_output_path).expanduser().resolve()
+                                    if (
+                                        output_path.parent != run_dir
+                                        or not output_path.is_file()
+                                        or not isinstance(expected_output, str)
+                                        or sha256_file(output_path) != expected_output
+                                    ):
+                                        outputs_valid = False
+                                        break
+                                snapshot = candidate.get("workflow_snapshot", {})
+                                if not isinstance(snapshot, dict):
+                                    outputs_valid = False
+                                    snapshot = {}
+                                snapshot_path = (run_dir / str(snapshot.get("path", ""))).resolve()
+                                if (
+                                    snapshot_path.parent != run_dir
+                                    or not snapshot_path.is_file()
+                                    or sha256_file(snapshot_path) != snapshot.get("sha256")
+                                ):
+                                    outputs_valid = False
+                            if outputs_valid:
+                                completed_provenance = candidate
+                    except (OSError, UnicodeError, json.JSONDecodeError):
+                        completed_provenance = None
+                recovered_at = datetime.now(UTC).isoformat()
+                if completed_provenance is not None:
+                    status = completed_provenance["status"]
+                    digest = sha256_file(provenance_path)
+                    summary = json.dumps({
+                        "status": status,
+                        "recovered_after_process_restart": True,
+                        "step_count": len(completed_provenance.get("steps", [])),
+                    }, sort_keys=True)
+                    db.execute(
+                        """UPDATE workflow_runs SET status=?,completed_at=?,summary_json=?,provenance_sha256=?
+                        WHERE run_id=?""",
+                        (status, completed_provenance.get("completed_at", recovered_at), summary, digest, run_id),
+                    )
+                    event_type = "workflow.recovered_completed" if status == "succeeded" else "workflow.recovered_failed"
+                    details = json.dumps({"provenance_sha256": digest, "summary": json.loads(summary)}, sort_keys=True)
+                else:
+                    status = "interrupted"
+                    summary = json.dumps({
+                        "status": status,
+                        "failure_type": "ProcessInterrupted",
+                        "message": "The process ended before a complete provenance record was committed.",
+                        "run_start_manifest": str(run_dir / "run-start.json"),
+                    }, sort_keys=True)
+                    db.execute(
+                        """UPDATE workflow_runs SET status=?,completed_at=?,summary_json=?
+                        WHERE run_id=?""",
+                        (status, recovered_at, summary, run_id),
+                    )
+                    event_type = "workflow.interrupted"
+                    details = summary
+                _record_event(db, recovered_at, event_type, run_id, details)
+                recovered.append({"run_id": run_id, "status": status})
+    finally:
+        db.close()
+    return recovered
+
+
 def list_runs(workspace: Path) -> list[dict[str, Any]]:
     db = connect_registry(workspace)
     try:
-        rows = db.execute("SELECT run_id,workflow_id,workflow_version,status,started_at,completed_at,workflow_sha256,provenance_path,summary_json,provenance_sha256 FROM workflow_runs ORDER BY started_at DESC,run_id").fetchall()
+        rows = db.execute("SELECT run_id,workflow_id,workflow_version,status,started_at,completed_at,workflow_sha256,provenance_path,summary_json,provenance_sha256,server_instance_id FROM workflow_runs ORDER BY started_at DESC,run_id").fetchall()
         return [dict(row) for row in rows]
     finally:
         db.close()

@@ -21,8 +21,44 @@ def _load_run(workspace: Path, run_id: str) -> tuple[dict[str, Any], dict[str, A
         raise ValueError("Run artifact directory is missing or outside the Axiom artifact store.")
     provenance_path = Path(record["provenance_path"]).expanduser().resolve()
     expected = (run_dir / f"{run_id}-provenance.json").resolve()
-    if provenance_path != expected or provenance_path.parent != run_dir or not provenance_path.is_file():
-        raise ValueError("Registered provenance path is missing or fails the run-directory safety check.")
+    if provenance_path != expected or provenance_path.parent != run_dir:
+        raise ValueError("Registered provenance path fails the run-directory safety check.")
+    if record["status"] == "interrupted":
+        start_manifest: dict[str, Any] = {}
+        start_path = run_dir / "run-start.json"
+        if start_path.is_file():
+            try:
+                candidate = json.loads(start_path.read_text(encoding="utf-8"))
+                if isinstance(candidate, dict) and candidate.get("run_id") == run_id:
+                    start_manifest = candidate
+            except (OSError, UnicodeError, json.JSONDecodeError):
+                start_manifest = {}
+        try:
+            failure = json.loads(record.get("summary_json") or "{}")
+        except (TypeError, json.JSONDecodeError):
+            failure = {"message": "Interrupted-run summary is unreadable."}
+        provenance = {
+            "run_id": run_id,
+            "workflow_id": record["workflow_id"],
+            "workflow_version": record["workflow_version"],
+            "workflow_sha256": record["workflow_sha256"],
+            "started_at": record["started_at"],
+            "completed_at": record["completed_at"],
+            "status": "interrupted",
+            "workflow_snapshot": start_manifest.get("workflow_snapshot", {}),
+            "inputs": start_manifest.get("inputs", []),
+            "runtime": start_manifest.get("runtime", {}),
+            "steps": [],
+            "outputs": [],
+            "failure": failure,
+            "limitations": [
+                "The process stopped before a complete provenance record was committed.",
+                "No output from this interrupted run is considered complete or scientifically usable.",
+            ],
+        }
+        return record, provenance, run_dir
+    if not provenance_path.is_file():
+        raise ValueError("Registered provenance file is missing.")
     try:
         provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -46,6 +82,19 @@ def get_run_detail(workspace: Path, run_id: str) -> dict[str, Any]:
 
 def verify_run_integrity(workspace: Path, run_id: str) -> dict[str, Any]:
     record, provenance, run_dir = _load_run(workspace, run_id)
+    if record["status"] == "interrupted":
+        return {
+            "run_id": run_id,
+            "run_status": "interrupted",
+            "output_count": 0,
+            "outputs": [],
+            "all_outputs_match": False,
+            "provenance_file_sha256": None,
+            "provenance_registry_anchor": "not_available_interrupted",
+            "provenance_chain_anchor": "not_applicable",
+            "audit_chain": verify_audit_chain(workspace),
+            "provenance_integrity_note": "The process ended before final provenance was committed. The run-start manifest is retained for inspection and a guarded rerun.",
+        }
     results: list[dict[str, Any]] = []
     for index, output in enumerate(provenance.get("outputs", [])):
         if not isinstance(output, dict):
@@ -104,8 +153,10 @@ def verify_run_integrity(workspace: Path, run_id: str) -> dict[str, Any]:
 
 
 def compare_runs(workspace: Path, left_id: str, right_id: str) -> dict[str, Any]:
-    _, left, _ = _load_run(workspace, left_id)
-    _, right, _ = _load_run(workspace, right_id)
+    left_record, left, _ = _load_run(workspace, left_id)
+    right_record, right, _ = _load_run(workspace, right_id)
+    if left_record["status"] == "interrupted" or right_record["status"] == "interrupted":
+        raise ValueError("Interrupted runs cannot be compared as completed executions.")
 
     def output_map(provenance: dict[str, Any]) -> dict[str, str]:
         mapped: dict[str, str] = {}
