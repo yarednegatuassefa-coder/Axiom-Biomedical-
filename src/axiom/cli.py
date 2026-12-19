@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from axiom.demo_pipeline import run_synthetic_demo
+
 REQUIRED_FIELDS = {
     "manifest_version", "dataset_id", "title", "description",
     "data_classification", "data_origin", "access_basis",
@@ -71,9 +73,47 @@ def validate_manifest(payload: Any) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="axiom", description="Axiom research-workbench utilities")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
     validate = subparsers.add_parser("validate-manifest", help="Check a dataset manifest")
     validate.add_argument("path", type=Path)
+
+    demo = subparsers.add_parser(
+        "run-synthetic-demo",
+        help="Run the deterministic, fabricated demonstration pipeline",
+    )
+    demo.add_argument("--manifest", type=Path, required=True)
+    demo.add_argument("--output-dir", type=Path, required=True)
+    demo.add_argument("--seed", type=int, default=20261219)
+
     args = parser.parse_args()
+    if args.command == "run-synthetic-demo":
+        try:
+            manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+        except OSError as exc:
+            print(f"ERROR: cannot read manifest: {exc}", file=sys.stderr)
+            return 2
+        except json.JSONDecodeError as exc:
+            print(f"ERROR: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}", file=sys.stderr)
+            return 2
+
+        errors = validate_manifest(manifest)
+        if errors:
+            print("Manifest rejected:")
+            for error in errors:
+                print(f"- {error}")
+            return 1
+        if manifest.get("data_classification") != "synthetic":
+            print("ERROR: the demonstration pipeline accepts synthetic manifests only.", file=sys.stderr)
+            return 1
+        try:
+            result = run_synthetic_demo(manifest, args.output_dir, args.seed)
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: demo pipeline failed: {exc}", file=sys.stderr)
+            return 2
+        print(f"Synthetic demonstration completed: {result['run_id']}")
+        print(f"Artifacts: {args.output_dir.resolve()}")
+        print("Reminder: fabricated outputs are not biomedical evidence.")
+        return 0
 
     try:
         payload = json.loads(args.path.read_text(encoding="utf-8"))
