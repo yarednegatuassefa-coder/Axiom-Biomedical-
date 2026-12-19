@@ -23,7 +23,22 @@
 - [ ] Workflow failure records, structured logs and robust recovery semantics.
 - [ ] Cross-platform integration tests and reproducible build verification.
 
-## Stage 2 — Axiom AMR Atlas: evidence-mapping pilot
+## Stage 2 — Axiom genomics computing foundation
+- [x] Streaming multiline FASTA parser.
+- [x] Streaming wrapped FASTQ parser with Phred+33 validation.
+- [x] DNA/RNA IUPAC alphabet validation.
+- [x] Per-record and collection-level sequence QC.
+- [x] GC, ambiguity, gap, N and base-quality summaries.
+- [x] Duplicate sequence identifier detection.
+- [x] Synthetic FASTA/FASTQ fixtures and regression tests.
+- [ ] Gzip/BGZF streaming and paired-end read integrity checks.
+- [ ] Sequence alignment algorithms with independent golden fixtures and external benchmark comparison.
+- [ ] Reference genome and annotation resource management.
+- [ ] VCF parsing, validation and variant data models.
+- [ ] Reproducible benchmark harness and tool-version provenance.
+- [ ] Independent scientific review of algorithm definitions and outputs.
+
+## Stage 3 — Axiom AMR Atlas: evidence-mapping pilot
 - [x] Select provisional programme: human-health AMR evidence mapping in Ethiopia.
 - [x] Define a cautious research question and initial protocol draft.
 - [x] Align programme context with Ethiopia's Fourth National Action Plan (2026–2030).
@@ -41,16 +56,16 @@
 - [ ] Assess study quality and reporting limitations using suitable tools.
 - [ ] Publish an evidence map and reproducibility package; meta-analysis only if comparability supports it.
 
-## Stage 3 — governed institutional collaboration
+## Stage 4 — governed institutional collaboration
 - [ ] Identify institutions and research groups for consultation; no partnership is implied.
 - [ ] Data-use agreements, ethics review and institutional approvals where required.
 - [ ] Role-based access, audit logs, controlled storage and backups before any non-public dataset.
 - [ ] Authorship, IP, publication and commercialisation agreements.
 
-## Stage 4 — advanced computational research
+## Stage 5 — advanced computational research
 Only after validated scientific requirements and qualified collaborators: curated isolate datasets, genomic analyses, resistance-genotype/phenotype comparisons and prospective surveillance support. Clinical use remains out of scope absent separate clinical and regulatory authorization.
 
-## Stage 5 — productisation
+## Stage 6 — productisation
 Only after repeatable research demand is demonstrated: multi-project collaboration, APIs, user interface, model registry, managed compute and commercial service packaging.
 
 Do not advance a stage because the software exists. Advance only when scientific, legal, security, staffing and funding prerequisites are satisfied.
