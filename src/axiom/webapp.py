@@ -18,8 +18,8 @@ from axiom.genomics.reference import load_reference, validate_vcf_reference
 from axiom.genomics.reference import register_reference as register_reference_engine
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
-from axiom.genomics.vcf import inspect_vcf
 from axiom.genomics.variant_features import map_vcf_variants_to_features
+from axiom.genomics.vcf import inspect_vcf
 from axiom.literature import (
     export_evidence_csv,
     import_ris,
