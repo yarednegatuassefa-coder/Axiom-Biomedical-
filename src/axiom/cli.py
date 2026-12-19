@@ -7,7 +7,12 @@ from pathlib import Path
 from typing import Any
 
 from axiom.demo_pipeline import run_synthetic_demo
-from axiom.genomics.alignment import global_align, local_align
+from axiom.genomics.alignment import (
+    global_align,
+    global_align_affine,
+    local_align,
+    local_align_affine,
+)
 from axiom.genomics.annotation_parser import inspect_annotation
 from axiom.genomics.annotation_resources import (
     load_annotation_resources,
@@ -161,7 +166,10 @@ def main() -> int:
     align.add_argument("--mode", choices=("global", "local"), default="local")
     align.add_argument("--match-score", type=int, default=2)
     align.add_argument("--mismatch-score", type=int, default=-1)
+    align.add_argument("--gap-model", choices=("linear", "affine"), default="linear")
     align.add_argument("--gap-penalty", type=int, default=-2)
+    align.add_argument("--gap-open-penalty", type=int, default=-5)
+    align.add_argument("--gap-extend-penalty", type=int, default=-1)
     align.add_argument("--max-cells", type=int, default=1_000_000)
 
     args = parser.parse_args()
@@ -225,15 +233,41 @@ def main() -> int:
             target_path = args.target.expanduser().resolve(strict=True)
             query_record = next(iter_sequences(query_path, "fasta"))
             target_record = next(iter_sequences(target_path, "fasta"))
-            aligner = global_align if args.mode == "global" else local_align
-            alignment = aligner(
-                query_record.sequence,
-                target_record.sequence,
-                match_score=args.match_score,
-                mismatch_score=args.mismatch_score,
-                gap_penalty=args.gap_penalty,
-                max_cells=args.max_cells,
-            )
+            if args.gap_model == "affine":
+                aligner = global_align_affine if args.mode == "global" else local_align_affine
+                alignment = aligner(
+                    query_record.sequence,
+                    target_record.sequence,
+                    match_score=args.match_score,
+                    mismatch_score=args.mismatch_score,
+                    gap_open_penalty=args.gap_open_penalty,
+                    gap_extend_penalty=args.gap_extend_penalty,
+                    max_cells=args.max_cells,
+                )
+                scoring = {
+                    "model": "affine",
+                    "match": args.match_score,
+                    "mismatch": args.mismatch_score,
+                    "gap_open": args.gap_open_penalty,
+                    "gap_extend": args.gap_extend_penalty,
+                    "gap_cost_convention": "open + (length - 1) * extend",
+                }
+            else:
+                aligner = global_align if args.mode == "global" else local_align
+                alignment = aligner(
+                    query_record.sequence,
+                    target_record.sequence,
+                    match_score=args.match_score,
+                    mismatch_score=args.mismatch_score,
+                    gap_penalty=args.gap_penalty,
+                    max_cells=args.max_cells,
+                )
+                scoring = {
+                    "model": "linear",
+                    "match": args.match_score,
+                    "mismatch": args.mismatch_score,
+                    "gap": args.gap_penalty,
+                }
             result = {
                 "query_file": query_path.name,
                 "query_sha256": sha256_file(query_path),
@@ -241,13 +275,13 @@ def main() -> int:
                 "target_file": target_path.name,
                 "target_sha256": sha256_file(target_path),
                 "target_record": target_record.identifier,
-                "scoring": {"match": args.match_score, "mismatch": args.mismatch_score, "linear_gap": args.gap_penalty},
+                "scoring": scoring,
                 "alignment": alignment.to_dict(),
                 "limitations": [
                     "Pairwise alignment is not proof of organism identity or clinical significance.",
-                    "The reference implementation uses linear gap costs and exact IUPAC symbol matching.",
-                    "Only the first FASTA record in each input is aligned."
-                ]
+                    "Exact IUPAC symbol equality is used; ambiguity-set compatibility is not inferred.",
+                    "Only the first FASTA record in each input is aligned.",
+                ],
             }
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
