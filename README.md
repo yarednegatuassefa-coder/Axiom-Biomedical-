@@ -91,3 +91,13 @@ then reports sample library sizes, detected-feature counts, zero fractions, all-
 and top variable features. It does not normalize, batch-correct, run differential-expression
 statistics, infer biological mechanisms, or establish sample quality. See
 [docs/omics-matrix-qc.md](docs/omics-matrix-qc.md).
+
+
+## Optional local scientific AI assistant
+
+Axiom can use an Ollama instance running on the same computer to draft evidence-grounded
+literature syntheses. It retrieves imported abstracts and reviewer-marked verified extractions,
+then checks whether model-provided quotations occur in the cited local source record. It does
+not call a hosted model API. Ollama and model weights must be installed separately. The output
+is a human-review draft, not scientific validation or clinical advice. See
+[docs/local-scientific-ai.md](docs/local-scientific-ai.md).
