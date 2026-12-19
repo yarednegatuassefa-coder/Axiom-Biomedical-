@@ -39,7 +39,7 @@ axiom register-reference --fasta examples/synthetic_reference.fasta --metadata e
 axiom validate-vcf-reference --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
 axiom normalize-vcf --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
 axiom register-annotation-resource --file examples/synthetic_annotation.gff3 --metadata examples/synthetic_annotation.metadata.json --registry build/annotations.json --reference-registry build/references.json
-axiom list-annotation-resources --registry build/annotations.json
+axiom list-annotation-resources --registry build/annotations.json --reference-registry build/references.json
 ```
 
 Reference indexing currently requires uncompressed FASTA with regular sequence line widths. It supports LF and CRLF and emits an FAI-compatible index. Registered assemblies are bound to FASTA SHA-256 checksums. VCF REF validation checks each record against the selected assembly; the v0.8 normalizer produces per-allele JSON reports but does not rewrite VCF genotype or INFO/FORMAT fields, annotate or interpret variants. The synthetic assembly is fabricated and must never be treated as a biological reference.
