@@ -18,7 +18,7 @@ from axiom.genomics.reference import register_reference as register_reference_en
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
-from axiom.registry import list_datasets, list_runs, register_dataset, sha256_file
+from axiom.registry import list_datasets, list_runs, register_dataset, sha256_file, verify_audit_chain
 from axiom.workflow import run_workflow, validate_workflow
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -275,6 +275,12 @@ class Handler(BaseHTTPRequestHandler):
         if len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "verify":
             try:
                 self._json(200, {"verification": verify_run_integrity(WORKSPACE_ROOT, parts[2])})
+            except (ValueError, OSError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/audit/verify":
+            try:
+                self._json(200, {"audit_chain": verify_audit_chain(WORKSPACE_ROOT)})
             except (ValueError, OSError, RuntimeError) as exc:
                 self._json(400, {"error": str(exc)})
             return
