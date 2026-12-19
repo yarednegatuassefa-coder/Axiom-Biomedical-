@@ -335,8 +335,12 @@ def recover_interrupted_runs(workspace: Path, current_instance_id: str) -> list[
                                     if not isinstance(output, dict):
                                         outputs_valid = False
                                         break
-                                    output_path = Path(output.get("path", "")).expanduser().resolve()
+                                    raw_output_path = output.get("path")
                                     expected_output = output.get("sha256")
+                                    if not isinstance(raw_output_path, str):
+                                        outputs_valid = False
+                                        break
+                                    output_path = Path(raw_output_path).expanduser().resolve()
                                     if (
                                         output_path.parent != run_dir
                                         or not output_path.is_file()
