@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axiom-biomedical.example/schemas/annotation-resource-metadata.schema.json",
+  "title": "Axiom Annotation Resource Metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "resource_id",
+    "resource_name",
+    "resource_version",
+    "assembly_accession",
+    "resource_format",
+    "source_name",
+    "source_url",
+    "retrieved_at",
+    "license_or_terms"
+  ],
+  "properties": {
+    "resource_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resource_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resource_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assembly_accession": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resource_format": {
+      "enum": [
+        "gff3",
+        "gtf",
+        "bed",
+        "tsv",
+        "vcf",
+        "other"
+      ]
+    },
+    "source_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "retrieved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "license_or_terms": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
