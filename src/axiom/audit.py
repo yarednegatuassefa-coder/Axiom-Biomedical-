@@ -134,21 +134,57 @@ def compare_runs(workspace: Path, left_id: str, right_id: str) -> dict[str, Any]
         (step.get("dataset_id"), step.get("dataset_sha256"))
         for step in right.get("steps", []) if isinstance(step, dict) and step.get("dataset_id")
     })
+    left_runtime, right_runtime = left.get("runtime", {}), right.get("runtime", {})
+    left_environment = {
+        "python": left_runtime.get("python"),
+        "implementation": left_runtime.get("implementation"),
+        "platform_system": left_runtime.get("platform_system"),
+        "platform_release": left_runtime.get("platform_release"),
+        "machine": left_runtime.get("machine"),
+        "dependency_fingerprint": left_runtime.get("dependency_fingerprint", {}).get("sha256"),
+    }
+    right_environment = {
+        "python": right_runtime.get("python"),
+        "implementation": right_runtime.get("implementation"),
+        "platform_system": right_runtime.get("platform_system"),
+        "platform_release": right_runtime.get("platform_release"),
+        "machine": right_runtime.get("machine"),
+        "dependency_fingerprint": right_runtime.get("dependency_fingerprint", {}).get("sha256"),
+    }
+    same_outputs = bool(outputs) and all(item["status"] == "same" for item in outputs)
     fields = {
         "workflow_id": (left.get("workflow_id"), right.get("workflow_id")),
         "workflow_version": (left.get("workflow_version"), right.get("workflow_version")),
         "workflow_sha256": (left.get("workflow_sha256"), right.get("workflow_sha256")),
         "status": (left.get("status"), right.get("status")),
         "inputs": (left_inputs, right_inputs),
+        "environment": (left_environment, right_environment),
+    }
+    comparisons = {
+        key: {"left": a, "right": b, "same": a == b}
+        for key, (a, b) in fields.items()
+    }
+    reproducibility = {
+        "workflow_identical": comparisons["workflow_sha256"]["same"],
+        "inputs_identical": comparisons["inputs"]["same"],
+        "environment_identical": comparisons["environment"]["same"],
+        "output_bytes_identical": same_outputs,
+        "exact_execution_reproduction": (
+            comparisons["workflow_sha256"]["same"]
+            and comparisons["inputs"]["same"]
+            and comparisons["environment"]["same"]
+            and same_outputs
+            and left.get("status") == "succeeded"
+            and right.get("status") == "succeeded"
+        ),
+        "scope": "Exact byte-level execution comparison only; it is not scientific validation.",
     }
     return {
         "left_run_id": left_id, "right_run_id": right_id,
-        "fields": {
-            key: {"left": a, "right": b, "same": a == b}
-            for key, (a, b) in fields.items()
-        },
+        "fields": comparisons,
         "outputs": outputs,
-        "same_output_checksums": bool(outputs) and all(item["status"] == "same" for item in outputs),
+        "same_output_checksums": same_outputs,
+        "reproducibility_assessment": reproducibility,
         "interpretation": (
             "This is a deterministic metadata and checksum comparison. Matching inputs, "
             "workflow hashes and output checksums do not establish scientific validity, "
