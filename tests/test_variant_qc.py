@@ -9,6 +9,7 @@ def _vcf(path):
     path.write_text(
         "##fileformat=VCFv4.3\n"
         "##contig=<ID=chr1,length=100>\n"
+        "##FILTER=<ID=q10,Description=\"Low quality\">\n"
         "##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Genotype\">\n"
         "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\tS2\tS3\n"
         "chr1\t10\trs1\tA\tG\t60\tPASS\t.\tGT\t0/0\t0/1\t1/1\n"
