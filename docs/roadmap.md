@@ -30,9 +30,14 @@
 - [x] Per-record and collection-level sequence QC.
 - [x] GC, ambiguity, gap, N and base-quality summaries.
 - [x] Duplicate sequence identifier detection.
+- [x] Needleman–Wunsch global alignment and Smith–Waterman local alignment reference implementations.
+- [x] Deterministic traceback, alignment coordinates, identity/gap summaries and DP cell budget.
+- [ ] Add affine-gap scoring and independently validated ambiguity compatibility models.
 - [x] Synthetic FASTA/FASTQ fixtures and regression tests.
 - [ ] Gzip/BGZF streaming and paired-end read integrity checks.
-- [ ] Sequence alignment algorithms with independent golden fixtures and external benchmark comparison.
+- [x] Short-sequence global/local alignment reference algorithms with synthetic regression fixtures.
+- [ ] Benchmark and validate alignment against established tools and independently reviewed biological fixtures.
+
 - [ ] Reference genome and annotation resource management.
 - [ ] VCF parsing, validation and variant data models.
 - [ ] Reproducible benchmark harness and tool-version provenance.
