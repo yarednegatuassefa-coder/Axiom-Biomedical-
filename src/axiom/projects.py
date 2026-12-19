@@ -281,6 +281,8 @@ def link_project_resource(
         raise ValueError("Resource type must be dataset, workflow_run or literature_reference.")
     if not isinstance(resource_id, str) or not resource_id.strip():
         raise ValueError("Resource ID is required.")
+    if not isinstance(note, str):
+        raise TypeError("Resource note must be text.")
     _resource_exists(workspace, resource_type, resource_id)
     linked_at = _now()
     db = _connect(workspace)
@@ -309,6 +311,8 @@ def add_milestone(
     for field, value in (("title", title), ("description", description), ("owner", owner)):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Milestone {field} is required.")
+    if not isinstance(due_date, str):
+        raise TypeError("Milestone due_date must be text.")
     if due_date:
         try:
             datetime.strptime(due_date, "%Y-%m-%d")
@@ -453,7 +457,14 @@ def get_project(workspace: Path, project_id: str) -> dict[str, Any]:
         return {
             "project": dict(project),
             "protocol_versions": [
-                {**dict(row), "protocol": json.loads(row["protocol_json"])}
+                {
+                    **dict(row),
+                    "protocol": json.loads(row["protocol_json"]),
+                    "integrity_status": (
+                        "match" if hashlib.sha256(row["protocol_json"].encode("utf-8")).hexdigest()
+                        == row["protocol_sha256"] else "mismatch"
+                    ),
+                }
                 for row in protocols
             ],
             "resources": [dict(row) for row in resources],
