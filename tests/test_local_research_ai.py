@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-from axiom.ai import local_research
+import axiom.ai.local_research
 from axiom.literature import import_ris, list_references, record_evidence_extraction
 
 
@@ -49,7 +49,7 @@ def test_local_model_discovery_reads_only_local_ollama(monkeypatch) -> None:
         return FakeResponse({"models": [{"name": "qwen3:4b"}, {"model": "llama3.2:3b"}]})
 
     monkeypatch.setattr(local_research, "urlopen", fake_urlopen)
-    assert local_research.get_local_models() == ["llama3.2:3b", "qwen3:4b"]
+    assert axiom.ai.local_research.get_local_models() == ["llama3.2:3b", "qwen3:4b"]
     assert seen == ["http://127.0.0.1:11434/api/tags"]
 
 
@@ -65,7 +65,7 @@ def test_retrieval_uses_imported_references_and_only_verified_extractions(tmp_pa
         {"key_findings": "Unverified draft claim."},
         "Draft notes", "Unverified draft excerpt.", "Extractor", "draft",
     )
-    evidence = local_research.retrieve_literature_evidence(workspace, "Ethiopia antimicrobial resistance")
+    evidence = axiom.ai.local_research.retrieve_literature_evidence(workspace, "Ethiopia antimicrobial resistance")
     assert len(evidence) == 1
     assert len(evidence[0]["verified_extractions"]) == 1
     assert evidence[0]["verified_extractions"][0]["evidence_location"] == "Results, page 4"
@@ -96,7 +96,7 @@ def test_local_research_answer_validates_quote_against_retrieved_source(tmp_path
         return FakeResponse({"message": {"content": json.dumps(generated)}})
 
     monkeypatch.setattr(local_research, "urlopen", fake_urlopen)
-    result = local_research.ask_local_research_model(
+    result = axiom.ai.local_research.ask_local_research_model(
         workspace, "qwen3:4b", "Summarize the Ethiopia antimicrobial resistance evidence."
     )
     assert result["citation_validation"] == "passed"
@@ -129,7 +129,7 @@ def test_local_research_flags_fabricated_or_unmatched_quotes(tmp_path, monkeypat
         "urlopen",
         lambda request, timeout: FakeResponse({"message": {"content": json.dumps(generated)}}),
     )
-    result = local_research.ask_local_research_model(
+    result = axiom.ai.local_research.ask_local_research_model(
         workspace, "qwen3:4b", "What does the Ethiopia paper report about resistance?"
     )
     assert result["citation_validation"] == "failed"
@@ -141,9 +141,9 @@ def test_local_research_refuses_uninstalled_models_and_empty_retrieval(tmp_path,
     workspace, _ = _workspace(tmp_path)
     monkeypatch.setattr(local_research, "get_local_models", lambda: ["qwen3:4b"])
     with pytest.raises(ValueError, match="not installed"):
-        local_research.ask_local_research_model(workspace, "missing:model", "A sufficiently long research question.")
+        axiom.ai.local_research.ask_local_research_model(workspace, "missing:model", "A sufficiently long research question.")
     with pytest.raises(ValueError, match="No imported literature matched"):
-        local_research.ask_local_research_model(
+        axiom.ai.local_research.ask_local_research_model(
             workspace, "qwen3:4b", "What do galaxies reveal about dark matter?"
         )
 
@@ -157,7 +157,7 @@ def test_ai_audit_log_stores_hashes_not_full_prompt_or_answer(tmp_path, monkeypa
         "urlopen",
         lambda request, timeout: FakeResponse({"message": {"content": json.dumps(generated)}}),
     )
-    local_research.ask_local_research_model(
+    axiom.ai.local_research.ask_local_research_model(
         workspace, "qwen3:4b", "Summarize the imported antimicrobial resistance paper."
     )
     with sqlite3.connect(workspace / "ai-assistance.sqlite3") as db:
