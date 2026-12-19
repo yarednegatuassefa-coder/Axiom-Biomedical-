@@ -209,7 +209,7 @@ def test_multi_reviewer_conflict_requires_consensus_and_updates_effective_decisi
     conflicts = screening_conflicts(tmp_path)
     assert len(conflicts) == 1
     assert conflicts[0]["resolved"] is False
-    with pytest.raises(ValueError, match="conflict"):
+    with pytest.raises(ValueError, match="rationale"):
         record_screening_consensus(
             tmp_path, reference_id, "title_abstract", "include", "", "Adjudicator"
         )
