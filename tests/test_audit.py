@@ -338,8 +338,6 @@ def test_recovery_does_not_mark_runs_from_current_process_as_interrupted(tmp_pat
 
 
 def test_missing_dataset_is_recorded_as_a_failed_workflow_run(tmp_path: Path) -> None:
-    import json
-
     from axiom.registry import list_runs
 
     workspace = tmp_path / "workbench"
