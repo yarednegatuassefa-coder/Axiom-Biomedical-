@@ -205,3 +205,25 @@ certified PRISMA 2020 diagram. Researchers must reconcile search-specific totals
 studies, multiple publications per study, and exclusions against the review protocol before
 publication. The current data model does not yet track full-text retrieval failures separately
 or distinguish multiple reports from the same underlying study.
+
+
+## Interrupted workflow recovery
+
+Registry schema v3 records a workflow as `running` before its first analysis step and stores a
+local `run-start.json` manifest containing the workflow snapshot hash, expected registered input
+hashes, and runtime fingerprint. A completed provenance file and its output hashes are committed
+after execution.
+
+When the local workbench starts, it checks for runs left in `running` by a different process
+instance. If a complete provenance file exists and its run identity, workflow snapshot and
+output checksums validate, Axiom finalizes the registry record as succeeded/failed and records a
+recovery event. If not, it marks the run `interrupted`, retains the start manifest, and exposes
+the original workflow/input snapshot for inspection and a guarded rerun. Reruns still refuse
+changed inputs or modified workflow snapshots. Interrupted runs cannot be exported as completed
+experiment packages or compared as completed executions.
+
+This recovery model assumes one active local workbench process per workspace. It does not
+terminate or retry interrupted computations automatically, and it cannot recover a run whose
+start record was never committed. An interrupted run's partial outputs are not treated as
+completed results. The local audit chain records start, completion, recovery and interruption
+events but is not an external trust anchor.
