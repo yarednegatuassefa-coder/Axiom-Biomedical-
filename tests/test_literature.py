@@ -320,6 +320,7 @@ def test_reviewer_identity_is_case_insensitive_for_consensus(tmp_path) -> None:
         tmp_path, reference_id, "title_abstract", "exclude", "Alias of first reviewer", "reviewer a"
     )
     assert screening_conflicts(tmp_path) == []
+    assert list_references(tmp_path)[0]["title_abstract_decision"] == "exclude"
     with pytest.raises(ValueError, match="two distinct reviewers"):
         record_screening_consensus(
             tmp_path, reference_id, "title_abstract", "include",
