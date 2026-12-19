@@ -365,10 +365,19 @@ def record_protocol_deviation(
     ):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Deviation {field} is required.")
+    if not isinstance(approved_by, str):
+        raise TypeError("approved_by must be text.")
     created_at = _now()
     db = _connect(workspace)
     try:
         with db:
+            if not db.execute("SELECT 1 FROM projects WHERE project_id=?", (project_id,)).fetchone():
+                raise ValueError("Project not found.")
+            if not db.execute(
+                "SELECT 1 FROM protocol_versions WHERE project_id=? AND version_no=?",
+                (project_id, protocol_version),
+            ).fetchone():
+                raise ValueError("Referenced protocol version does not exist.")
             cursor = db.execute(
                 """INSERT INTO project_deviations
                 (project_id,protocol_version,description,rationale,impact_assessment,recorded_by,approved_by,created_at)
