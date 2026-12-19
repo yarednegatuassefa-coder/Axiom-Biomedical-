@@ -18,7 +18,13 @@ from axiom.genomics.reference import register_reference as register_reference_en
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
-from axiom.registry import list_datasets, list_runs, register_dataset, sha256_file, verify_audit_chain
+from axiom.registry import (
+    list_datasets,
+    list_runs,
+    register_dataset,
+    sha256_file,
+    verify_audit_chain,
+)
 from axiom.workflow import run_workflow, validate_workflow
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
