@@ -7,15 +7,17 @@ import json
 import platform
 import re
 import sys
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from axiom.registry import get_dataset, record_workflow_run, sha256_file
+from axiom.registry import get_dataset, record_workflow_run, record_workflow_run_start, sha256_file
 
 WORKFLOW_KEYS = {"workflow_version","workflow_id","title","steps"}
 STEP_KEYS = {"step_id","operation","dataset_id","output"}
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
+PROCESS_INSTANCE_ID = uuid.uuid4().hex
 
 
 def _axiom_version() -> str:
@@ -131,6 +133,44 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
         raise ValueError("Workflow file content does not match the validated workflow object.")
     workflow_snapshot.write_bytes(workflow_bytes)
     workflow_snapshot_sha256 = sha256_file(workflow_snapshot)
+    expected_inputs: dict[str, dict[str, str]] = {}
+    for step in workflow["steps"]:
+        dataset = get_dataset(workspace, step["dataset_id"])
+        expected_inputs[dataset["dataset_id"]] = {
+            "dataset_id": dataset["dataset_id"],
+            "sha256": dataset["sha256"],
+            "classification": dataset["classification"],
+        }
+    runtime_snapshot = {
+        "python": sys.version.split()[0],
+        "implementation": platform.python_implementation(),
+        "platform_system": platform.system(),
+        "platform_release": platform.release(),
+        "machine": platform.machine(),
+        "axiom_package_version": _axiom_version(),
+        "dependency_fingerprint": _dependency_fingerprint(),
+    }
+    start_manifest = {
+        "run_id": run_id,
+        "workflow_snapshot": {
+            "path": workflow_snapshot.name,
+            "sha256": workflow_snapshot_sha256,
+        },
+        "inputs": [expected_inputs[key] for key in sorted(expected_inputs)],
+        "runtime": runtime_snapshot,
+        "server_instance_id": PROCESS_INSTANCE_ID,
+    }
+    _write_json_atomic(run_dir / "run-start.json", start_manifest)
+    provenance_path = run_dir / f"{run_id}-provenance.json"
+    record_workflow_run_start(workspace, {
+        "run_id": run_id,
+        "workflow_id": workflow["workflow_id"],
+        "workflow_version": workflow["workflow_version"],
+        "started_at": started,
+        "workflow_sha256": workflow_hash,
+        "provenance_path": str(provenance_path),
+        "server_instance_id": PROCESS_INSTANCE_ID,
+    })
     step_results: list[dict[str, Any]] = []
     outputs: list[dict[str, str]] = []
     input_snapshots: dict[str, dict[str, str]] = {}
@@ -190,15 +230,7 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
             "sha256": workflow_snapshot_sha256,
         },
         "inputs": [input_snapshots[key] for key in sorted(input_snapshots)],
-        "runtime": {
-            "python": sys.version.split()[0],
-            "implementation": platform.python_implementation(),
-            "platform_system": platform.system(),
-            "platform_release": platform.release(),
-            "machine": platform.machine(),
-            "axiom_package_version": _axiom_version(),
-            "dependency_fingerprint": _dependency_fingerprint(),
-        },
+        "runtime": runtime_snapshot,
         "limitations": [
             "CSV profiling is descriptive software functionality, not scientific validation.",
             "Dataset registration does not independently establish lawful access or reuse rights.",
@@ -207,7 +239,6 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
     }
     if failure:
         provenance["failure"] = failure
-    provenance_path = run_dir / f"{run_id}-provenance.json"
     _write_json_atomic(provenance_path, provenance)
     record_workflow_run(workspace, {
         "run_id": run_id,
@@ -219,6 +250,7 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
         "workflow_sha256": workflow_hash,
         "provenance_path": str(provenance_path),
         "provenance_sha256": sha256_file(provenance_path),
+        "server_instance_id": PROCESS_INSTANCE_ID,
         "summary_json": json.dumps({
             "step_count": len(step_results),
             "succeeded_steps": sum(step["status"] == "succeeded" for step in step_results),
