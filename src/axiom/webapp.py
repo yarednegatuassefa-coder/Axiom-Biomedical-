@@ -28,6 +28,18 @@ from axiom.literature import (
     record_screening_decision,
 )
 from axiom.omics.matrix_qc import inspect_count_matrix
+from axiom.projects import (
+    add_milestone,
+    create_project,
+    get_project,
+    link_project_resource,
+    list_projects,
+    record_protocol_deviation,
+    save_protocol_version,
+    update_milestone_status,
+    update_project_status,
+    verify_project_event_chain,
+)
 from axiom.registry import (
     list_datasets,
     list_runs,
@@ -341,6 +353,24 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError, RuntimeError) as exc:
                 self._json(400, {"error": str(exc)})
             return
+        if route == "/api/projects":
+            try:
+                self._json(200, {"projects": list_projects(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/projects/audit/verify":
+            try:
+                self._json(200, {"audit_chain": verify_project_event_chain(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if len(parts) == 3 and parts[:2] == ["api", "projects"]:
+            try:
+                self._json(200, {"project": get_project(WORKSPACE_ROOT, parts[2])})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if route == "/api/literature/references":
             try:
                 self._json(200, {
@@ -419,7 +449,8 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "benchmarks", "name": "Benchmark Centre", "status": "CLI/CI reports", "scope": "Synthetic differential benchmarks; not biological validation"},
                     {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"},
                     {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, DOI/title-year-author deduplication, screening history, source-anchored extraction and CSV export"},
-                    {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"}
+                    {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"},
+                    {"id": "project_governance", "name": "Project & Protocol Governance", "status": "Operational", "scope": "Project registry, immutable protocol versions, resource links, milestones, deviations and hash-linked local event history"}
                 ],
                 "safety": "Local-only interface. Analysis uploads are processed in temporary directories and deleted after each run. Explicitly registered reference FASTA and synthetic/public CSV dataset files are retained locally with checksums. Do not upload identifiable, restricted, confidential or unauthorized data."
             })
@@ -442,7 +473,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract"}:
+        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status"}:
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
@@ -456,7 +487,42 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(int(length)))
             if not isinstance(payload, dict):
                 raise TypeError("Request body must be a JSON object.")
-            if route == "/api/literature/import-ris":
+            if route == "/api/projects/create":
+                result = create_project(
+                    WORKSPACE_ROOT, payload.get("project_id"), payload.get("title"),
+                    payload.get("research_question"), payload.get("description"), payload.get("owner"),
+                )
+            elif route == "/api/projects/protocol":
+                result = save_protocol_version(
+                    WORKSPACE_ROOT, payload.get("project_id"), payload.get("protocol"),
+                    payload.get("created_by"), payload.get("change_reason"),
+                )
+            elif route == "/api/projects/link":
+                result = link_project_resource(
+                    WORKSPACE_ROOT, payload.get("project_id"), payload.get("resource_type"),
+                    payload.get("resource_id"), payload.get("note", ""),
+                )
+            elif route == "/api/projects/milestone":
+                result = add_milestone(
+                    WORKSPACE_ROOT, payload.get("project_id"), payload.get("title"),
+                    payload.get("description"), payload.get("due_date", ""), payload.get("owner"),
+                )
+            elif route == "/api/projects/milestone/status":
+                result = update_milestone_status(
+                    WORKSPACE_ROOT, payload.get("milestone_id"), payload.get("status"),
+                )
+            elif route == "/api/projects/deviation":
+                result = record_protocol_deviation(
+                    WORKSPACE_ROOT, payload.get("project_id"), payload.get("protocol_version"),
+                    payload.get("description"), payload.get("rationale"),
+                    payload.get("impact_assessment"), payload.get("recorded_by"),
+                    payload.get("approved_by", ""),
+                )
+            elif route == "/api/projects/status":
+                result = update_project_status(
+                    WORKSPACE_ROOT, payload.get("project_id"), payload.get("status"),
+                )
+            elif route == "/api/literature/import-ris":
                 ris_text = payload.get("ris_text")
                 if not isinstance(ris_text, str):
                     raise TypeError("RIS content must be text.")
