@@ -174,7 +174,7 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
         }, sort_keys=True),
     })
     if failure:
-        raise RuntimeError(
+        raise ValueError(
             f"Workflow {run_id} failed: {failure['message']} "
             f"Provenance recorded at {provenance_path}"
         )
