@@ -13,7 +13,7 @@ axiom register-annotation-resource \
   --registry build/annotations.json \
   --reference-registry build/references.json
 
-axiom list-annotation-resources --registry build/annotations.json
+axiom list-annotation-resources --registry build/annotations.json --reference-registry build/references.json
 ```
 
 Registration requires the declared assembly accession to exist in the reference registry. A resource ID is immutable: it cannot be reused for different content, assembly or metadata. Listing verifies that the local resource file still matches its recorded checksum.
