@@ -56,3 +56,21 @@ def test_detects_dataset_tampering(tmp_path):
     workflow_file.write_text(json.dumps(workflow),encoding="utf-8")
     with pytest.raises(ValueError,match="integrity check failed"):
         run_workflow(workspace,workflow,workflow_file)
+
+def test_repeated_workflow_runs_get_distinct_ids_and_preserve_artifacts(tmp_path):
+    from axiom.registry import list_runs
+    workspace=tmp_path/"workspace"
+    source=tmp_path/"data.csv"
+    source.write_text("sample,value\nA,1\n",encoding="utf-8")
+    register_dataset(workspace,manifest(),source)
+    workflow_file=tmp_path/"workflow.json"
+    workflow={"workflow_version":"1.0","workflow_id":"test.repeat","title":"Repeat",
+      "steps":[{"step_id":"profile","operation":"csv_profile","dataset_id":"SYNTH-TEST","output":"profile.json"}]}
+    workflow_file.write_text(json.dumps(workflow),encoding="utf-8")
+    first=run_workflow(workspace,workflow,workflow_file)
+    second=run_workflow(workspace,workflow,workflow_file)
+    assert first["run_id"] != second["run_id"]
+    assert len(list_runs(workspace)) == 2
+    assert (workspace/"artifacts"/first["run_id"][:0]).exists() is False
+    assert __import__("pathlib").Path(first["outputs"][0]["path"]).is_file()
+    assert __import__("pathlib").Path(second["outputs"][0]["path"]).is_file()
