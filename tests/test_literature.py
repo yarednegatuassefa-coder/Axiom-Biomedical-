@@ -13,7 +13,9 @@ from axiom.literature import (
     literature_summary,
     parse_ris,
     record_evidence_extraction,
+    record_screening_consensus,
     record_screening_decision,
+    screening_work_queue,
 )
 
 RIS = """TY  - JOUR
@@ -326,3 +328,65 @@ def test_reviewer_identity_is_case_insensitive_for_consensus(tmp_path) -> None:
             tmp_path, reference_id, "title_abstract", "include",
             "No independent second reviewer.", "Senior adjudicator"
         )
+
+
+def test_screening_queue_tracks_pending_second_review_consensus_and_conflict(tmp_path) -> None:
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    queue = screening_work_queue(tmp_path)
+    assert len(queue) == 2
+    title_abstract = next(item for item in queue if item["stage"] == "title_abstract")
+    assert title_abstract["status"] == "pending"
+
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "", "Reviewer A"
+    )
+    title_abstract = next(
+        item for item in screening_work_queue(tmp_path)
+        if item["stage"] == "title_abstract"
+    )
+    assert title_abstract["status"] == "awaiting_second_review"
+
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "", "Reviewer B"
+    )
+    title_abstract = next(
+        item for item in screening_work_queue(tmp_path)
+        if item["stage"] == "title_abstract"
+    )
+    assert title_abstract["status"] == "consensus_include"
+
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "New concern", "Reviewer B"
+    )
+    title_abstract = next(
+        item for item in screening_work_queue(tmp_path)
+        if item["stage"] == "title_abstract"
+    )
+    assert title_abstract["status"] == "conflict"
+
+
+def test_screening_queue_marks_third_party_adjudication(tmp_path) -> None:
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "full_text", "include", "", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "full_text", "exclude", "Wrong population", "Reviewer B"
+    )
+    record_screening_consensus(
+        tmp_path, reference_id, "full_text", "include",
+        "Population meets the protocol criteria", "Senior adjudicator"
+    )
+    item = next(
+        item for item in screening_work_queue(tmp_path)
+        if item["stage"] == "full_text"
+    )
+    assert item["status"] == "adjudicated"
+    assert item["consensus"]["adjudicator"] == "Senior adjudicator"
+
+
+def test_screening_queue_validates_limit(tmp_path) -> None:
+    with pytest.raises(ValueError, match="limit"):
+        screening_work_queue(tmp_path, limit=0)

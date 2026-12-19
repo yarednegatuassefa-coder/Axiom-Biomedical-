@@ -32,6 +32,7 @@ from axiom.literature import (
     record_screening_consensus,
     record_screening_decision,
     screening_conflicts,
+    screening_work_queue,
 )
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.projects import (
@@ -399,6 +400,19 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/api/literature/prisma":
             try:
                 self._json(200, {"flow": prisma_flow_counts(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/literature/screening-queue":
+            try:
+                queue = screening_work_queue(WORKSPACE_ROOT)
+                self._json(200, {
+                    "queue": queue,
+                    "counts": {
+                        status: sum(1 for item in queue if item["status"] == status)
+                        for status in sorted({item["status"] for item in queue})
+                    },
+                })
             except (OSError, ValueError, RuntimeError) as exc:
                 self._json(400, {"error": str(exc)})
             return

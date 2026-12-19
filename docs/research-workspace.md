@@ -245,3 +245,22 @@ terminate or retry interrupted computations automatically, and it cannot recover
 start record was never committed. An interrupted run's partial outputs are not treated as
 completed results. The local audit chain records start, completion, recovery and interruption
 events but is not an external trust anchor.
+
+
+## Dual-review screening queue
+
+The literature workspace exposes a local queue for both title/abstract and full-text screening.
+Each row derives its state from the latest decision by each distinct reviewer:
+
+- `pending`: no screening decision.
+- `awaiting_second_review`: one distinct reviewer has submitted a decision.
+- `consensus_include`, `consensus_exclude`, or `consensus_maybe`: at least two distinct reviewers agree.
+- `conflict`: current reviewer decisions disagree.
+- `adjudicated`: an independent third party has recorded a resolution for the conflict.
+
+The queue is derived from the existing append-only reviewer decision and consensus records; it does
+not create a second adjudication ledger. A later reviewer decision makes an older adjudication stale
+and returns the record to its current consensus or conflict state. Reviewer names remain
+self-entered metadata and do not establish identity or independent access. The queue is an
+operational aid, not an automated eligibility decision, scientific quality assessment, or PRISMA
+certification.
