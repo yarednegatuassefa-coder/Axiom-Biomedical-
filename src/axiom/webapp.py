@@ -72,7 +72,7 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
             metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
             try:
                 record = register_reference_engine(persistent, metadata_path, REFERENCE_REGISTRY)
-            except Exception:
+            except Exception:  # noqa: BLE001 - remove orphaned upload if registration fails
                 if created:
                     persistent.unlink(missing_ok=True)
                 raise
@@ -248,7 +248,7 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "benchmarks", "name": "Benchmark Centre", "status": "CLI/CI reports", "scope": "Synthetic differential benchmarks; not biological validation"},
                     {"id": "research_workspace", "name": "Research Workspace", "status": "CLI only", "scope": "SQLite registry and allowlisted workflow runner"}
                 ],
-                "safety": "Local-only interface. Uploaded files are processed in temporary directories and deleted after each run. Do not upload identifiable, restricted, confidential or unauthorized data."
+                "safety": "Local-only interface. Analysis uploads are processed in temporary directories and deleted after each run. Explicitly registered reference FASTA files are retained locally with checksums. Do not upload identifiable, restricted, confidential or unauthorized data."
             })
             return
         if route == "/" or route == "/index.html":
