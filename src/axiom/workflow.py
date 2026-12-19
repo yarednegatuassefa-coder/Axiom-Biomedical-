@@ -12,8 +12,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from axiom.schema_validation import validate_json_schema
 from axiom.registry import get_dataset, record_workflow_run, record_workflow_run_start, sha256_file
+from axiom.schema_validation import validate_json_schema
 
 WORKFLOW_KEYS = {"workflow_version","workflow_id","title","steps"}
 STEP_KEYS = {"step_id","operation","dataset_id","output"}
