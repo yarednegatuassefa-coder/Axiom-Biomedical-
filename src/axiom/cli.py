@@ -142,6 +142,7 @@ def main() -> int:
 
     list_annotation = sub.add_parser("list-annotation-resources", help="Verify and list registered annotation resources")
     list_annotation.add_argument("--registry", type=Path, required=True)
+    list_annotation.add_argument("--reference-registry", type=Path, required=True)
 
     paired = sub.add_parser("inspect-paired-fastq", help="Check paired FASTQ synchronization, identifiers and mate annotations")
     paired.add_argument("--read1", type=Path, required=True)
@@ -282,7 +283,7 @@ def main() -> int:
             return 0
 
         if args.command == "list-annotation-resources":
-            print(json.dumps(load_annotation_resources(args.registry), indent=2, sort_keys=True))
+            print(json.dumps(load_annotation_resources(args.registry, args.reference_registry), indent=2, sort_keys=True))
             return 0
 
         if args.command == "inspect-vcf":
