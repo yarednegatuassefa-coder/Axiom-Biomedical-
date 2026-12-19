@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import tempfile
@@ -79,7 +78,6 @@ def register_annotation_resource(
     metadata = _load_metadata(metadata_path)
     reference = load_reference(reference_registry_path, metadata["assembly_accession"])
     digest = sha256_file(resource)
-    resource_key = hashlib.sha256(metadata["resource_id"].encode("utf-8")).hexdigest()[:12]
     registry = registry_path.expanduser().resolve()
     record = {
         "schema_version": "1.0",
