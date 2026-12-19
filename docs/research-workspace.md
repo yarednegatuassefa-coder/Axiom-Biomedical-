@@ -205,3 +205,22 @@ certified PRISMA 2020 diagram. Researchers must reconcile search-specific totals
 studies, multiple publications per study, and exclusions against the review protocol before
 publication. The current data model does not yet track full-text retrieval failures separately
 or distinguish multiple reports from the same underlying study.
+
+
+## Systematic-review screening and adjudication
+
+The literature workspace records title/abstract and full-text screening decisions from named
+reviewers. The latest decision per reviewer determines the current state. Reviewer identities
+are compared case-insensitively so capitalization variants do not count as separate people.
+Conflicting decisions remain unresolved until a consensus/adjudication record is created.
+
+Consensus requires at least two distinct reviewers with conflicting current decisions. The
+adjudicator identity must be different from every screening reviewer on that record. A new
+screening decision invalidates an older consensus until the conflict is resolved again. The
+system retains the original reviewer decisions and the adjudication history.
+
+Reviewer names are self-entered metadata. This local single-user workbench does not authenticate
+reviewers, enforce blinded or independent access, or prevent one person from entering another
+person's name. The third-party check is a workflow guard, not proof of identity. Formal review
+governance still requires independently controlled reviewer accounts and institutional
+oversight. PRISMA counts are derived workflow accounting, not external certification.
