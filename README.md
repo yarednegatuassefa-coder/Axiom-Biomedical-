@@ -69,3 +69,5 @@ Open **http://127.0.0.1:8765** in your browser. The service binds only to loopba
 The first browser release exposes three real engine workflows: FASTA/FASTQ sequence QC, structural VCF inspection, and first-record pairwise FASTA alignment. Reference registration, reference-aware VCF normalization, GFF3/GTF inspection, dataset registry and allowlisted workflow execution remain available through the CLI and are not falsely presented as browser-enabled.
 
 Uploads are limited to 25 MiB per file, processed in temporary directories and removed after each run. The server accepts only fixed analysis operations and does not execute user-supplied shell commands. Do not upload identifiable, restricted, confidential or unauthorized data. The local interface is an early research tool, not a hardened multi-user service.
+
+On Windows, you can also run `run-workbench.ps1` from PowerShell in the repository folder. It installs the local package and starts the loopback-only server. If PowerShell blocks the script under your local execution policy, run the documented commands manually in the same folder rather than weakening the machine-wide policy.
