@@ -10,11 +10,12 @@ from typing import Any
 from urllib.parse import urlparse
 
 from axiom.genomics.alignment import global_align, local_align
+from axiom.genomics.annotation_parser import inspect_annotation
+from axiom.genomics.reference import load_reference, validate_vcf_reference
+from axiom.genomics.reference import register_reference as register_reference_engine
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
-from axiom.genomics.reference import load_reference, register_reference as register_reference_engine, validate_vcf_reference
-from axiom.genomics.annotation_parser import inspect_annotation
 from axiom.registry import sha256_file
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -72,7 +73,7 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
             metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
             try:
                 record = register_reference_engine(persistent, metadata_path, REFERENCE_REGISTRY)
-            except Exception:  # noqa: BLE001 - remove orphaned upload if registration fails
+            except Exception:
                 if created:
                     persistent.unlink(missing_ok=True)
                 raise
