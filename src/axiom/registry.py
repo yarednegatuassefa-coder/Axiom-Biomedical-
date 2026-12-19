@@ -321,9 +321,37 @@ def recover_interrupted_runs(workspace: Path, current_instance_id: str) -> list[
                         if (
                             isinstance(candidate, dict)
                             and candidate.get("run_id") == run_id
+                            and candidate.get("workflow_id") == row["workflow_id"]
+                            and candidate.get("workflow_version") == row["workflow_version"]
+                            and candidate.get("workflow_sha256") == row["workflow_sha256"]
                             and candidate.get("status") in {"succeeded", "failed"}
                         ):
-                            completed_provenance = candidate
+                            outputs_valid = True
+                            if candidate["status"] == "succeeded":
+                                for output in candidate.get("outputs", []):
+                                    if not isinstance(output, dict):
+                                        outputs_valid = False
+                                        break
+                                    output_path = Path(output.get("path", "")).expanduser().resolve()
+                                    expected_output = output.get("sha256")
+                                    if (
+                                        output_path.parent != run_dir
+                                        or not output_path.is_file()
+                                        or not isinstance(expected_output, str)
+                                        or sha256_file(output_path) != expected_output
+                                    ):
+                                        outputs_valid = False
+                                        break
+                                snapshot = candidate.get("workflow_snapshot", {})
+                                snapshot_path = (run_dir / str(snapshot.get("path", ""))).resolve()
+                                if (
+                                    snapshot_path.parent != run_dir
+                                    or not snapshot_path.is_file()
+                                    or sha256_file(snapshot_path) != snapshot.get("sha256")
+                                ):
+                                    outputs_valid = False
+                            if outputs_valid:
+                                completed_provenance = candidate
                     except (OSError, UnicodeError, json.JSONDecodeError):
                         completed_provenance = None
                 recovered_at = datetime.now(UTC).isoformat()
