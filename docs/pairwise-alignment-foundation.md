@@ -25,3 +25,19 @@ Tests use fabricated synthetic sequences and fixed expected outputs. Before rese
 `axiom align-sequences --query query.fasta --target reference.fasta --mode local`
 
 The command uses the first FASTA record in each input file and emits JSON with the alignment, scoring and source-file hashes.
+
+
+## Affine-gap alignment increment
+
+The engine now also exposes deterministic Gotoh-style affine-gap global and local alignment:
+
+- `global_align_affine` — global alignment with affine gap costs.
+- `local_align_affine` — local alignment with affine gap costs.
+- Gap length `L` costs `gap_open_penalty + (L - 1) * gap_extend_penalty`.
+- Gap-open and gap-extension penalties must be non-positive, with the open penalty no greater than the extension penalty.
+- Score rows are rolled to bound score-matrix memory; compact traceback matrices are retained for reconstruction.
+- The same coordinate-cell budget applies to affine and linear modes.
+
+The CLI exposes `--gap-model affine`, `--gap-open-penalty` and `--gap-extend-penalty`. The local workbench exposes the same model choice and parameters. Linear remains the default for backwards compatibility.
+
+This is a deterministic reference implementation with synthetic regression tests. It has not yet been independently benchmarked against established affine-gap aligners on reviewed biological datasets. Exact IUPAC symbol equality is still used; ambiguity-set compatibility is not inferred. Alignment output does not establish biological identity, pathogenicity or clinical significance.
