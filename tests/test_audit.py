@@ -98,7 +98,7 @@ def test_provenance_digest_is_anchored_and_detects_tampering(tmp_path: Path) -> 
     detail = get_run_detail(workspace, run_id)
     assert detail["record"]["provenance_sha256"]
     provenance_path = Path(detail["provenance"]["outputs"][0]["path"]).parent / f"{run_id}-provenance.json"
-    provenance_path.write_text('{"status":"altered"}', encoding="utf-8")
+    provenance_path.write_text(json.dumps({"run_id": run_id, "status": "altered"}), encoding="utf-8")
     result = verify_run_integrity(workspace, run_id)
     assert result["provenance_registry_anchor"] == "mismatch"
 
