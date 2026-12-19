@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import asdict, dataclass
 from statistics import mean, median
 from typing import Iterable
@@ -34,7 +35,7 @@ class SequenceQC:
 
 def profile_sequence(record: SequenceRecord) -> SequenceQC:
     sequence = record.sequence.upper()
-    counts = {base: sequence.count(base) for base in "ACGT"}
+    counts = Counter(sequence)
     gc_count = counts["G"] + counts["C"]
     unambiguous_count = sum(counts.values())
     qualities = record.qualities
@@ -52,9 +53,9 @@ def profile_sequence(record: SequenceRecord) -> SequenceQC:
         length=len(sequence),
         gc_count=gc_count,
         gc_percent=(100.0 * gc_count / unambiguous_count) if unambiguous_count else None,
-        ambiguous_count=sum(sequence.count(base) for base in AMBIGUOUS_DNA),
-        n_count=sequence.count("N"),
-        gap_count=sequence.count("-"),
+        ambiguous_count=sum(counts[base] for base in AMBIGUOUS_DNA),
+        n_count=counts["N"],
+        gap_count=counts["-"],
         a_count=counts["A"],
         c_count=counts["C"],
         g_count=counts["G"],
@@ -74,7 +75,8 @@ def profile_sequences(records: Iterable[SequenceRecord]) -> dict[str, object]:
     total_unambiguous = 0
     total_ambiguous = 0
     total_gaps = 0
-    lengths: list[int] = []
+    minimum_length: int | None = None
+    maximum_length = 0
     ids: set[str] = set()
     duplicate_ids: set[str] = set()
     for record in records:
@@ -88,15 +90,16 @@ def profile_sequences(records: Iterable[SequenceRecord]) -> dict[str, object]:
         total_unambiguous += qc.a_count + qc.c_count + qc.g_count + qc.t_count
         total_ambiguous += qc.ambiguous_count
         total_gaps += qc.gap_count
-        lengths.append(qc.length)
+        minimum_length = qc.length if minimum_length is None else min(minimum_length, qc.length)
+        maximum_length = max(maximum_length, qc.length)
     if not count:
         raise ValueError("Cannot profile an empty sequence collection.")
     return {
         "record_count": count,
         "total_bases": total_bases,
         "mean_length": total_bases / count,
-        "minimum_length": min(lengths),
-        "maximum_length": max(lengths),
+        "minimum_length": minimum_length,
+        "maximum_length": maximum_length,
         "gc_percent": (100.0 * total_gc / total_unambiguous) if total_unambiguous else None,
         "ambiguous_bases": total_ambiguous,
         "gap_bases": total_gaps,
