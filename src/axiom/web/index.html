@@ -107,6 +107,20 @@
 </div>
 </section>
 <section class="section">
+<div class="section-head"><h2>Omics Study Design Validation</h2><p>Check count-matrix and sample-metadata alignment, categorical contrasts and design-matrix rank before statistical modelling.</p></div>
+<div class="grid">
+<article class="work"><div class="eyebrow">19 · Design readiness</div><h3>Validate count matrix and metadata</h3>
+<label for="designMatrixFile">Raw count matrix CSV</label><input id="designMatrixFile" type="file" accept=".csv">
+<label for="designMetadataFile">Sample metadata CSV (must contain sample_id)</label><input id="designMetadataFile" type="file" accept=".csv">
+<label for="designConditionColumn">Condition column name</label><input id="designConditionColumn" type="text" placeholder="condition">
+<label for="designCovariates">Categorical covariate columns (comma-separated, optional)</label><input id="designCovariates" type="text" placeholder="batch,sex">
+<label for="designReference">Reference level (optional)</label><input id="designReference" type="text" placeholder="control">
+<label for="designTarget">Target level (optional)</label><input id="designTarget" type="text" placeholder="treated">
+<button onclick="runCountDesignValidation()">Validate study design</button>
+<p class="hint">Structural validation only. Full rank does not prove adequate power, valid assumptions or absence of hidden confounding. No statistical model or p-values are calculated.</p></article>
+</div>
+</section>
+<section class="section">
 <div class="section-head"><h2>Literature Intelligence & Evidence Workspace</h2><p>Import bibliographic records, deduplicate, screen, and extract source-anchored evidence. Local-only; no automatic literature search or scientific conclusions.</p></div>
 <div class="grid">
 <article class="work"><div class="eyebrow">10 · Reference ingestion</div><h3>Import RIS bibliography</h3><p>Import RIS exports from bibliographic databases. DOI matching is preferred; records without DOI use a title/year/first-author heuristic.</p>
@@ -279,6 +293,7 @@ async function inspectRun(runId){try{const data=await auditRequest("/api/runs/"+
 async function verifyRun(runId){try{const data=await auditRequest("/api/runs/"+encodeURIComponent(runId)+"/verify");workspaceOutput("Artifact integrity verification · "+runId,data.verification)}catch(e){workspaceOutput("Integrity verification failed",e.message,true)}}
 async function verifyAuditChain(){try{const data=await auditRequest("/api/audit/verify");$("auditResult").textContent=JSON.stringify(data.audit_chain,null,2)}catch(e){$("auditResult").textContent=e.message}}
 async function compareRuns(){try{const left=$("leftRun").value,right=$("rightRun").value;if(!left||!right)throw new Error("Select two recorded runs.");const data=await auditRequest("/api/runs/compare",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({left_run_id:left,right_run_id:right})});$("auditResult").textContent=JSON.stringify(data.result,null,2)}catch(e){$("auditResult").textContent=e.message}}
+function runCountDesignValidation(){const matrix=$("designMatrixFile").files[0],metadata=$("designMetadataFile").files[0],condition=$("designConditionColumn").value.trim();if(!matrix||!metadata||!condition){workspaceOutput("Study design validation not started","Choose both CSV files and enter the condition column.",true);return}const covariates=$("designCovariates").value.split(",").map(x=>x.trim()).filter(Boolean);submit("validate_count_matrix_design",[matrix,metadata],{condition_column:condition,covariate_columns:covariates,reference_level:$("designReference").value.trim()||null,target_level:$("designTarget").value.trim()||null})}
 function runVariantCohortQc(){const file=$("variantQcFile").files[0];if(!file){workspaceOutput("Cohort QC not started","Choose a VCF file with sample genotype columns.",true);return}submit("inspect_variant_qc",[file])}
 function runVariantFeatureMap(){const assembly=$("variantAssembly").value,vcf=$("variantVcfFile").files[0],annotation=$("variantAnnotationFile").files[0];if(!assembly||!vcf||!annotation){workspaceOutput("Variant-feature mapping not started","Choose a registered assembly, a VCF file and a GFF3/GTF annotation file.",true);return}submit("map_variants_to_features",[vcf,annotation],{assembly_accession:assembly,annotation_format:$("variantAnnotationFormat").value})}
 function runCountMatrix(){submit("inspect_count_matrix",[$("countMatrixFile").files[0]])}
