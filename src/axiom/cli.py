@@ -7,9 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from axiom.demo_pipeline import run_synthetic_demo
+from axiom.genomics.alignment import global_align, local_align
 from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
-from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset
+from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
 from axiom.workflow import run_workflow
 
 REQUIRED_FIELDS = {
@@ -108,6 +109,15 @@ def main() -> int:
     sequence_qc.add_argument("--format", choices=("fasta", "fastq"), required=True)
     sequence_qc.add_argument("--alphabet", choices=("dna", "rna"), default="dna")
 
+    align = sub.add_parser("align-sequences", help="Align the first FASTA records from two sequence files")
+    align.add_argument("--query", type=Path, required=True)
+    align.add_argument("--target", type=Path, required=True)
+    align.add_argument("--mode", choices=("global", "local"), default="local")
+    align.add_argument("--match-score", type=int, default=2)
+    align.add_argument("--mismatch-score", type=int, default=-1)
+    align.add_argument("--gap-penalty", type=int, default=-2)
+    align.add_argument("--max-cells", type=int, default=1_000_000)
+
     args = parser.parse_args()
     try:
         if args.command == "validate-manifest":
@@ -162,6 +172,42 @@ def main() -> int:
 
         if args.command == "list-runs":
             print(json.dumps(list_runs(args.workspace), indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "align-sequences":
+            query_path = args.query.expanduser().resolve(strict=True)
+            target_path = args.target.expanduser().resolve(strict=True)
+            query_record = next(iter_sequences(query_path, "fasta"))
+            target_record = next(iter_sequences(target_path, "fasta"))
+            aligner = global_align if args.mode == "global" else local_align
+            alignment = aligner(
+                query_record.sequence,
+                target_record.sequence,
+                match_score=args.match_score,
+                mismatch_score=args.mismatch_score,
+                gap_penalty=args.gap_penalty,
+                max_cells=args.max_cells,
+            )
+            result = {
+                "query_file": query_path.name,
+                "query_sha256": sha256_file(query_path),
+                "query_record": query_record.identifier,
+                "target_file": target_path.name,
+                "target_sha256": sha256_file(target_path),
+                "target_record": target_record.identifier,
+                "scoring": {
+                    "match": args.match_score,
+                    "mismatch": args.mismatch_score,
+                    "linear_gap": args.gap_penalty,
+                },
+                "alignment": alignment.to_dict(),
+                "limitations": [
+                    "Pairwise alignment is not proof of organism identity or clinical significance.",
+                    "The reference implementation uses linear gap costs and exact IUPAC symbol matching.",
+                    "Only the first FASTA record in each input is aligned."
+                ]
+            }
+            print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
         if args.command == "inspect-sequences":
