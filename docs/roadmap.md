@@ -44,7 +44,9 @@
 - [x] Per-assembly FAI-compatible index with integrity checksum and indexed sequence fetch.
 - [x] VCF REF-allele validation against registered assemblies.
 - [x] Assembly-bound annotation resource registry with source/license metadata, immutable IDs and checksum verification.
-- [ ] Compressed/remote reference indexing, alternate contig mapping and annotation content parsing.
+- [ ] Compressed/remote reference indexing and alternate contig mapping.
+- [x] Conservative GFF3/GTF structural and coordinate inspection bound to a registered reference assembly.
+- [ ] Broader GFF3/GTF conformance, ontology validation, transcript integrity and production-scale memory benchmarking.
 - [x] Bounded VCF 4.x parsing and structural validation for headers, INFO/FORMAT, FILTER, sample fields and genotype allele indexes.
 - [x] Synthetic VCF fixtures, regression tests and inspect-vcf CLI.
 - [x] Reference-aware VCF REF-allele validation against registered FASTA assemblies.
