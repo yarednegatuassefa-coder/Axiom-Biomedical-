@@ -295,8 +295,15 @@ def test_recovery_finalizes_provenance_written_before_process_termination(tmp_pa
         "started_at": "2026-12-19T10:00:00+00:00", "workflow_sha256": "1" * 64,
         "provenance_path": str(provenance_path), "server_instance_id": "old-instance",
     })
+    snapshot_path = run_dir / "workflow-definition.json"
+    snapshot_path.write_text('{"workflow_id":"RECOVERY-TEST"}', encoding="utf-8")
     provenance = {
         "run_id": run_id, "workflow_id": "RECOVERY-TEST", "workflow_version": "1.0",
+        "workflow_sha256": "1" * 64,
+        "workflow_snapshot": {
+            "path": snapshot_path.name,
+            "sha256": sha256_file(snapshot_path),
+        },
         "status": "succeeded", "completed_at": "2026-12-19T10:00:05+00:00",
         "outputs": [], "steps": [],
     }
