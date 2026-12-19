@@ -166,13 +166,14 @@ def main() -> int:
 
         if args.command == "inspect-sequences":
             alphabet = DNA_IUPAC if args.alphabet == "dna" else RNA_IUPAC
-            records = list(iter_sequences(args.file, args.format, alphabet=alphabet))
+            summary = profile_sequences(
+                iter_sequences(args.file, args.format, alphabet=alphabet)
+            )
             result = {
                 "source_file": args.file.name,
                 "format": args.format,
                 "alphabet": args.alphabet,
-                "summary": profile_sequences(records),
-                "records": [profile_sequence(record).to_dict() for record in records],
+                "summary": summary,
                 "limitations": [
                     "Descriptive sequence QC is not biological validation.",
                     "FASTQ quality scores are interpreted as Phred+33.",
