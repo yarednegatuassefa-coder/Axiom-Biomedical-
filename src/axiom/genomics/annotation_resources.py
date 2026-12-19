@@ -113,7 +113,9 @@ def register_annotation_resource(
     return record
 
 
-def load_annotation_resources(\n    registry_path: Path, reference_registry_path: Path\n) -> list[dict[str, Any]]:
+def load_annotation_resources(
+    registry_path: Path, reference_registry_path: Path
+) -> list[dict[str, Any]]:
     try:
         payload = json.loads(registry_path.expanduser().resolve(strict=True).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
