@@ -53,7 +53,7 @@
 - [x] Add pinned bcftools 1.21 / vt 0.57721 differential benchmark harness and synthetic CI fixture (tuple-level comparison only).
 - [ ] Validate against independently reviewed biological fixtures and compare GT/INFO/FORMAT semantics.
 - [ ] Variant annotation resource registry and consequence interpretation.
-- [ ] Reproducible benchmark harness against pinned bcftools/vt versions and tool-version provenance.
+- [x] Reproducible differential benchmark harness against pinned bcftools/vt versions with tool-version and input/reference checksum provenance.
 - [ ] Independent scientific review of algorithm definitions and outputs.
 
 ## Stage 3 — Axiom AMR Atlas: evidence-mapping pilot
