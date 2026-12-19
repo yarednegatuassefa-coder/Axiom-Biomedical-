@@ -34,7 +34,7 @@
 - [x] Deterministic traceback, alignment coordinates, identity/gap summaries and DP cell budget.
 - [ ] Add affine-gap scoring and independently validated ambiguity compatibility models.
 - [x] Synthetic FASTA/FASTQ fixtures and regression tests.
-- [ ] Gzip/BGZF streaming and paired-end read integrity checks.
+- [x] Gzip-aware sequential FASTA/FASTQ streaming (including concatenated BGZF blocks; no virtual-offset random access).\n- [x] Paired-end FASTQ synchronization and mate-header integrity validation.
 - [x] Short-sequence global/local alignment reference algorithms with synthetic regression fixtures.
 - [ ] Benchmark and validate alignment against established tools and independently reviewed biological fixtures.
 
