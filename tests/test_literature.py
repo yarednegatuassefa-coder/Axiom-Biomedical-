@@ -288,3 +288,41 @@ def test_new_reviewer_decision_invalidates_older_consensus(tmp_path) -> None:
     )
     assert list_references(tmp_path)[0]["title_abstract_decision"] == "conflict"
     assert screening_conflicts(tmp_path)[0]["resolved"] is False
+
+
+def test_consensus_requires_independent_third_person(tmp_path) -> None:
+    from axiom.literature import record_screening_consensus
+
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "Eligible", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "Outside scope", "Reviewer B"
+    )
+    with pytest.raises(ValueError, match="independent"):
+        record_screening_consensus(
+            tmp_path, reference_id, "title_abstract", "include",
+            "I disagree with reviewer B.", " reviewer a "
+        )
+
+
+def test_reviewer_identity_is_case_insensitive_for_consensus(tmp_path) -> None:
+    from axiom.literature import record_screening_consensus, screening_conflicts
+
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "First", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "Alias of first reviewer", "reviewer a"
+    )
+    assert screening_conflicts(tmp_path) == []
+    assert list_references(tmp_path)[0]["title_abstract_decision"] == "exclude"
+    with pytest.raises(ValueError, match="two distinct reviewers"):
+        record_screening_consensus(
+            tmp_path, reference_id, "title_abstract", "include",
+            "No independent second reviewer.", "Senior adjudicator"
+        )
