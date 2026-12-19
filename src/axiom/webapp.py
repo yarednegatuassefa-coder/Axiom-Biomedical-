@@ -20,11 +20,11 @@ WEB_ROOT = Path(__file__).resolve().parent / "web"
 
 def _decode_upload(item: Any, allowed_suffixes: set[str], target: Path) -> Path:
     if not isinstance(item, dict):
-        raise ValueError("Each upload must be an object with name and content_base64.")
+        raise TypeError("Each upload must be an object with name and content_base64.")
     name = item.get("name")
     encoded = item.get("content_base64")
     if not isinstance(name, str) or not isinstance(encoded, str):
-        raise ValueError("Upload name and base64 content are required.")
+        raise TypeError("Upload name and base64 content are required.")
     suffix = Path(name).suffix.lower()
     if suffix not in allowed_suffixes:
         raise ValueError(f"Unsupported file extension {suffix!r}.")
@@ -181,11 +181,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             payload = json.loads(self.rfile.read(int(length)))
             if not isinstance(payload, dict):
-                raise ValueError("Request body must be a JSON object.")
+                raise TypeError("Request body must be a JSON object.")
             self._json(200, {"ok": True, "result": run_operation(payload)})
         except (ValueError, TypeError, KeyError, OSError) as exc:
             self._json(400, {"ok": False, "error": str(exc)})
-        except Exception:
+        except Exception:  # noqa: BLE001 - prevent internal exception details leaking to the browser
             self._json(500, {"ok": False, "error": "The analysis failed unexpectedly. Check the local terminal for diagnostic details."})
 
     def log_message(self, format: str, *args: Any) -> None:
