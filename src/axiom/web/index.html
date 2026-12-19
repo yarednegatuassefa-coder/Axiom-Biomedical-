@@ -131,6 +131,33 @@
 </div>
 </section>
 <section class="section">
+<div class="section-head"><h2>Risk-of-Bias Assessment</h2><p>Record independent domain-level judgements using built-in RoB 2 and ROBINS-I frameworks, then adjudicate disagreements.</p></div>
+<div class="grid">
+<article class="work"><div class="eyebrow">21 · Reviewer assessment</div><h3>Record domain judgement</h3>
+<label for="robReference">Literature reference ID</label><input id="robReference" type="text">
+<label for="robInstrument">Assessment instrument</label><select id="robInstrument"></select>
+<label for="robDomain">Risk-of-bias domain</label><select id="robDomain"></select>
+<label for="robJudgement">Judgement</label><select id="robJudgement"></select>
+<label for="robReviewer">Reviewer identity</label><input id="robReviewer" type="text">
+<label for="robRationale">Rationale</label><textarea id="robRationale" rows="3"></textarea>
+<label for="robSupportText">Supporting source text / location</label><textarea id="robSupportText" rows="2"></textarea>
+<button onclick="recordRiskOfBiasJudgement()">Save reviewer judgement</button>
+</article>
+<article class="work"><div class="eyebrow">22 · Adjudication</div><h3>Resolve domain disagreement</h3>
+<label for="robConsensusJudgement">Consensus judgement</label><select id="robConsensusJudgement"></select>
+<label for="robConsensusRationale">Adjudication rationale</label><textarea id="robConsensusRationale" rows="3"></textarea>
+<label for="robAdjudicator">Adjudicator identity</label><input id="robAdjudicator" type="text">
+<button onclick="recordRiskOfBiasConsensus()">Record adjudicated consensus</button>
+</article>
+<article class="work"><div class="eyebrow">23 · Assessment register</div><h3>Domain judgements and conflicts</h3>
+<button class="secondary" onclick="refreshRiskOfBias()">Refresh assessments</button>
+<div id="riskOfBiasAssessments" class="registry-list">No assessments loaded.</div>
+<div id="riskOfBiasConflicts" class="registry-list">No conflicts loaded.</div>
+<p class="hint">Axiom does not calculate an overall RoB 2 or ROBINS-I judgement. Follow the instrument's signalling questions and decision rules, and have reviewers justify each domain judgement.</p>
+</article>
+</div>
+</section>
+<section class="section">
 <div class="section-head"><h2>Literature Intelligence & Evidence Workspace</h2><p>Import bibliographic records, deduplicate, screen, and extract source-anchored evidence. Local-only; no automatic literature search or scientific conclusions.</p></div>
 <div class="grid">
 <article class="work"><div class="eyebrow">10 · Reference ingestion</div><h3>Import RIS bibliography</h3><p>Import RIS exports from bibliographic databases. DOI matching is preferred; records without DOI use a title/year/first-author heuristic.</p>
@@ -303,6 +330,12 @@ async function inspectRun(runId){try{const data=await auditRequest("/api/runs/"+
 async function verifyRun(runId){try{const data=await auditRequest("/api/runs/"+encodeURIComponent(runId)+"/verify");workspaceOutput("Artifact integrity verification · "+runId,data.verification)}catch(e){workspaceOutput("Integrity verification failed",e.message,true)}}
 async function verifyAuditChain(){try{const data=await auditRequest("/api/audit/verify");$("auditResult").textContent=JSON.stringify(data.audit_chain,null,2)}catch(e){$("auditResult").textContent=e.message}}
 async function compareRuns(){try{const left=$("leftRun").value,right=$("rightRun").value;if(!left||!right)throw new Error("Select two recorded runs.");const data=await auditRequest("/api/runs/compare",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({left_run_id:left,right_run_id:right})});$("auditResult").textContent=JSON.stringify(data.result,null,2)}catch(e){$("auditResult").textContent=e.message}}
+
+let riskOfBiasInstruments=[];
+function updateRiskOfBiasOptions(){const instrument=riskOfBiasInstruments.find(item=>item.instrument_id===$("robInstrument").value);const domain=$("robDomain"),judgement=$("robJudgement"),consensus=$("robConsensusJudgement");for(const select of [domain,judgement,consensus])select.replaceChildren();if(!instrument)return;for(const item of instrument.domains){const option=document.createElement("option");option.value=item.domain_id;option.textContent=item.domain_id+" · "+item.label;domain.appendChild(option)}for(const value of instrument.judgement_scale){for(const select of [judgement,consensus]){const option=document.createElement("option");option.value=value;option.textContent=value.replaceAll("_"," ");select.appendChild(option)}}}
+async function refreshRiskOfBias(){try{const [instrumentResponse,dataResponse]=await Promise.all([fetch("/api/literature/assessment-instruments"),fetch("/api/literature/risk-of-bias")]);const instrumentData=await instrumentResponse.json(),data=await dataResponse.json();if(!instrumentResponse.ok||!dataResponse.ok)throw new Error("Could not load risk-of-bias data.");riskOfBiasInstruments=instrumentData.instruments||[];const instrumentSelect=$("robInstrument"),current=instrumentSelect.value;instrumentSelect.replaceChildren();for(const item of riskOfBiasInstruments){const option=document.createElement("option");option.value=item.instrument_id;option.textContent=item.name+" · "+item.version;instrumentSelect.appendChild(option)}if(riskOfBiasInstruments.some(item=>item.instrument_id===current))instrumentSelect.value=current;updateRiskOfBiasOptions();const assessments=$("riskOfBiasAssessments");assessments.replaceChildren();if(!data.assessments.length)assessments.textContent="No risk-of-bias judgements recorded.";for(const item of data.assessments){const row=document.createElement("div");row.className="registry-item";row.textContent=item.title+" · "+item.instrument_name+" · "+item.domain_id+" "+item.domain_label+" · "+(item.effective_judgement||"not assessed")+" · "+item.reviewer_judgements.map(x=>x.reviewer+": "+x.judgement).join(" / ");assessments.appendChild(row)}const conflicts=$("riskOfBiasConflicts");conflicts.replaceChildren();if(!data.conflicts.length)conflicts.textContent="No reviewer disagreements.";for(const item of data.conflicts){const row=document.createElement("div");row.className="registry-item";row.textContent=item.title+" · "+item.instrument_name+" · "+item.domain_id+" · "+item.reviewer_judgements.map(x=>x.reviewer+": "+x.judgement).join(" / ")+" · "+(item.resolved?"consensus: "+item.consensus.judgement:"UNRESOLVED");conflicts.appendChild(row)}}catch(e){$("riskOfBiasAssessments").textContent=e.message;$("riskOfBiasConflicts").textContent=e.message}}
+async function recordRiskOfBiasJudgement(){try{const result=await workspacePost("/api/literature/risk-of-bias",{reference_id:$("robReference").value.trim(),instrument_id:$("robInstrument").value,domain_id:$("robDomain").value,reviewer:$("robReviewer").value,judgement:$("robJudgement").value,rationale:$("robRationale").value,support_text:$("robSupportText").value});workspaceOutput("Risk-of-bias judgement saved",result);await refreshRiskOfBias()}catch(e){workspaceOutput("Risk-of-bias judgement rejected",e.message,true)}}
+async function recordRiskOfBiasConsensus(){try{const result=await workspacePost("/api/literature/risk-of-bias/consensus",{reference_id:$("robReference").value.trim(),instrument_id:$("robInstrument").value,domain_id:$("robDomain").value,judgement:$("robConsensusJudgement").value,rationale:$("robConsensusRationale").value,adjudicator:$("robAdjudicator").value});workspaceOutput("Risk-of-bias consensus recorded",result);await refreshRiskOfBias()}catch(e){workspaceOutput("Consensus not recorded",e.message,true)}}
 function runEffectMetaAnalysis(){const file=$("metaAnalysisFile").files[0];if(!file){workspaceOutput("Meta-analysis not started","Choose a study-level effect CSV.",true);return}submit("meta_analyze_effects",[file])}
 function runCountDesignValidation(){const matrix=$("designMatrixFile").files[0],metadata=$("designMetadataFile").files[0],condition=$("designConditionColumn").value.trim();if(!matrix||!metadata||!condition){workspaceOutput("Study design validation not started","Choose both CSV files and enter the condition column.",true);return}const covariates=$("designCovariates").value.split(",").map(x=>x.trim()).filter(Boolean);submit("validate_count_matrix_design",[matrix,metadata],{condition_column:condition,covariate_columns:covariates,reference_level:$("designReference").value.trim()||null,target_level:$("designTarget").value.trim()||null})}
 function runVariantCohortQc(){const file=$("variantQcFile").files[0];if(!file){workspaceOutput("Cohort QC not started","Choose a VCF file with sample genotype columns.",true);return}submit("inspect_variant_qc",[file])}
@@ -320,6 +353,7 @@ fetch("/api/status").then(r=>r.json()).then(data=>{$("modules").innerHTML=data.m
 refreshReferences();
 refreshLiterature();
 refreshReviewGovernance();
+refreshRiskOfBias();
 refreshProjects();
 refreshAiModels();
 $("projectProtocol").value=JSON.stringify(defaultProjectProtocol(),null,2);
