@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from axiom.cli import validate_manifest
 from axiom.genomics.alignment import global_align, local_align
 from axiom.genomics.annotation_parser import inspect_annotation
 from axiom.genomics.reference import load_reference, validate_vcf_reference
@@ -16,7 +17,6 @@ from axiom.genomics.reference import register_reference as register_reference_en
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
-from axiom.cli import validate_manifest
 from axiom.registry import list_datasets, list_runs, register_dataset, sha256_file
 from axiom.workflow import run_workflow, validate_workflow
 
