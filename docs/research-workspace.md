@@ -108,3 +108,21 @@ checksum-manifested ZIP experiment package containing the workflow definition, p
 and verified outputs. Packages are unsigned. Importing or executing third-party experiment
 packages is not supported. Matching checksums establish byte identity only; they do not
 establish scientific validity or independent reproduction.
+
+
+## Snapshot-based reruns and execution comparison
+
+The browser run history now offers an explicit **Rerun** action. A rerun loads the preserved
+workflow JSON from the original run directory; it does not use the editor's current contents or
+a mutable latest workflow definition. Before execution, Axiom verifies the workflow snapshot,
+checks each registered input dataset against the original run's recorded SHA-256, and checks
+the current dataset registry digest. Missing or changed inputs cause a fail-closed refusal.
+
+Run comparison now includes Python version and implementation, platform metadata, and the
+installed-distribution fingerprint. It reports whether workflow bytes, input identities and
+checksums, recorded environment metadata, and output bytes match. The field
+`exact_execution_reproduction` is true only when both runs succeeded and all those recorded
+dimensions match. This remains a byte-level software execution assessment, not independent
+scientific replication or validation. It cannot account for unrecorded hardware behavior,
+native libraries, OS services, external executables, nondeterministic hardware, or other
+unobserved environmental state.

@@ -5,8 +5,13 @@ import json
 import zipfile
 from pathlib import Path
 
-from axiom.registry import register_dataset
-from axiom.reproducibility import export_experiment_package, verify_workflow_snapshot
+from axiom.audit import compare_runs
+from axiom.registry import get_dataset, register_dataset
+from axiom.reproducibility import (
+    export_experiment_package,
+    rerun_workflow_from_snapshot,
+    verify_workflow_snapshot,
+)
 from axiom.workflow import _dependency_fingerprint, run_workflow
 
 
@@ -110,3 +115,42 @@ def test_export_refuses_modified_output_artifact(tmp_path: Path) -> None:
         assert "output artifacts" in str(exc)
     else:
         raise AssertionError("Modified outputs must block experiment export.")
+
+
+def test_snapshot_rerun_uses_same_workflow_inputs_and_outputs(tmp_path: Path) -> None:
+    workspace, original_run_id = _run(tmp_path)
+    rerun = rerun_workflow_from_snapshot(workspace, original_run_id)
+    assert rerun["run_id"] != original_run_id
+    assert rerun["workflow_sha256"] == json.loads(
+        (workspace / "artifacts" / original_run_id / f"{original_run_id}-provenance.json").read_text()
+    )["workflow_sha256"]
+    original = json.loads(
+        (workspace / "artifacts" / original_run_id / f"{original_run_id}-provenance.json").read_text()
+    )
+    assert rerun["outputs"][0]["sha256"] == original["outputs"][0]["sha256"]
+    comparison = compare_runs(workspace, original_run_id, rerun["run_id"])
+    assert comparison["reproducibility_assessment"]["exact_execution_reproduction"] is True
+
+
+def test_snapshot_rerun_refuses_changed_registered_input(tmp_path: Path) -> None:
+    workspace, run_id = _run(tmp_path)
+    dataset = get_dataset(workspace, "SYNTH-REPRO")
+    Path(dataset["source_path"]).write_text("sample,value\nS1,999\n", encoding="utf-8")
+    try:
+        rerun_workflow_from_snapshot(workspace, run_id)
+    except ValueError as exc:
+        assert "missing or has changed" in str(exc)
+    else:
+        raise AssertionError("Changed registered input must block snapshot rerun.")
+
+
+def test_snapshot_rerun_refuses_modified_workflow_definition(tmp_path: Path) -> None:
+    workspace, run_id = _run(tmp_path)
+    snapshot = workspace / "artifacts" / run_id / "workflow-definition.json"
+    snapshot.write_text('{"workflow_id":"tampered"}', encoding="utf-8")
+    try:
+        rerun_workflow_from_snapshot(workspace, run_id)
+    except ValueError as exc:
+        assert "snapshot" in str(exc)
+    else:
+        raise AssertionError("Modified workflow snapshot must block rerun.")
