@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from axiom.audit import compare_runs, get_run_detail, verify_run_integrity
 from axiom.cli import validate_manifest
 from axiom.genomics.alignment import global_align, local_align
 from axiom.genomics.annotation_parser import inspect_annotation
@@ -264,6 +265,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         route = urlparse(self.path).path
+        parts = route.strip("/").split("/")
+        if len(parts) == 3 and parts[:2] == ["api", "runs"]:
+            try:
+                self._json(200, {"run": get_run_detail(WORKSPACE_ROOT, parts[2])})
+            except (ValueError, OSError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "verify":
+            try:
+                self._json(200, {"verification": verify_run_integrity(WORKSPACE_ROOT, parts[2])})
+            except (ValueError, OSError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if route == "/api/datasets":
             try:
                 self._json(200, {"datasets": list_datasets(WORKSPACE_ROOT)})
@@ -334,7 +348,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run"}:
+        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare"}:
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
@@ -348,7 +362,9 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(int(length)))
             if not isinstance(payload, dict):
                 raise TypeError("Request body must be a JSON object.")
-            if route == "/api/datasets":
+            if route == "/api/runs/compare":
+                result = compare_runs(WORKSPACE_ROOT, payload.get("left_run_id"), payload.get("right_run_id"))
+            elif route == "/api/datasets":
                 result = register_workspace_dataset(payload)
             elif route == "/api/workflows/validate":
                 errors = validate_workflow(payload.get("workflow"))
