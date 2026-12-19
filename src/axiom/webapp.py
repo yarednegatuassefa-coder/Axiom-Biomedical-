@@ -7,7 +7,7 @@ import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from axiom.ai.local_research import ask_local_research_model, get_local_models
 from axiom.audit import compare_runs, get_run_detail, verify_run_integrity
@@ -534,6 +534,16 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError, RuntimeError) as exc:
                 self._json(400, {"error": str(exc)})
             return
+        if route == "/api/datasets/card":
+            try:
+                dataset_id = parse_qs(urlparse(self.path).query).get("dataset_id", [""])[0]
+                self._json(200, {
+                    "dataset_id": dataset_id,
+                    "card_markdown": build_dataset_card(WORKSPACE_ROOT, dataset_id),
+                })
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if route == "/api/datasets":
             try:
                 self._json(200, {"datasets": list_datasets(WORKSPACE_ROOT)})
@@ -611,7 +621,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/literature/search-log", "/api/literature/consensus", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
+        if route not in {"/api/run", "/api/datasets", "/api/datasets/review", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/literature/search-log", "/api/literature/consensus", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
@@ -697,6 +707,18 @@ class Handler(BaseHTTPRequestHandler):
                 result = compare_runs(WORKSPACE_ROOT, payload.get("left_run_id"), payload.get("right_run_id"))
             elif route == "/api/runs/rerun":
                 result = rerun_workflow_from_snapshot(WORKSPACE_ROOT, payload.get("run_id"))
+            elif route == "/api/datasets/review":
+                result = record_dataset_review(
+                    WORKSPACE_ROOT,
+                    payload.get("dataset_id"),
+                    source_verified=payload.get("source_verified"),
+                    license_verified=payload.get("license_verified"),
+                    use_scope_verified=payload.get("use_scope_verified"),
+                    source_evidence_reference=payload.get("source_evidence_reference"),
+                    license_evidence_reference=payload.get("license_evidence_reference"),
+                    reviewer=payload.get("reviewer"),
+                    rationale=payload.get("rationale"),
+                )
             elif route == "/api/datasets":
                 result = register_workspace_dataset(payload)
             elif route == "/api/workflows/validate":
