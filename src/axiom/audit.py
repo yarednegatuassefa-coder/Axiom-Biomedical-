@@ -23,7 +23,7 @@ def _load_run(workspace: Path, run_id: str) -> tuple[dict[str, Any], dict[str, A
     expected = (run_dir / f"{run_id}-provenance.json").resolve()
     if provenance_path != expected or provenance_path.parent != run_dir:
         raise ValueError("Registered provenance path fails the run-directory safety check.")
-    if record["status"] == "interrupted" and not provenance_path.is_file():
+    if record["status"] == "interrupted":
         start_manifest: dict[str, Any] = {}
         start_path = run_dir / "run-start.json"
         if start_path.is_file():
