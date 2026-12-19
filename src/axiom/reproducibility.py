@@ -64,6 +64,8 @@ def rerun_workflow_from_snapshot(workspace: Path, run_id: str) -> dict[str, Any]
 
 def export_experiment_package(workspace: Path, run_id: str, destination: Path) -> dict[str, Any]:
     detail = get_run_detail(workspace, run_id)
+    if detail["record"]["status"] != "succeeded":
+        raise ValueError("Only successfully completed workflow runs can be exported.")
     run_dir = (workspace.expanduser().resolve() / "artifacts" / run_id).resolve()
     if run_dir.parent != (workspace.expanduser().resolve() / "artifacts").resolve():
         raise ValueError("Run artifact path failed its safety check.")
