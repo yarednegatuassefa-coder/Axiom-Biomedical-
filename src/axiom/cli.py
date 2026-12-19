@@ -10,6 +10,7 @@ from axiom.demo_pipeline import run_synthetic_demo
 from axiom.genomics.alignment import global_align, local_align
 from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences, validate_paired_fastq
 from axiom.genomics.sequence_qc import profile_sequences
+from axiom.genomics.vcf import inspect_vcf
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
 from axiom.workflow import run_workflow
 
@@ -109,6 +110,9 @@ def main() -> int:
     sequence_qc.add_argument("--format", choices=("fasta", "fastq"), required=True)
     sequence_qc.add_argument("--alphabet", choices=("dna", "rna"), default="dna")
 
+    vcf = sub.add_parser("inspect-vcf", help="Validate a VCF file and summarize variant records")
+    vcf.add_argument("--file", type=Path, required=True)
+
     paired = sub.add_parser("inspect-paired-fastq", help="Check paired FASTQ synchronization, identifiers and mate annotations")
     paired.add_argument("--read1", type=Path, required=True)
     paired.add_argument("--read2", type=Path, required=True)
@@ -206,6 +210,33 @@ def main() -> int:
                     "The reference implementation uses linear gap costs and exact IUPAC symbol matching.",
                     "Only the first FASTA record in each input is aligned."
                 ]
+            }
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "inspect-vcf":
+            vcf_path = args.file.expanduser().resolve(strict=True)
+            header, summary = inspect_vcf(vcf_path)
+            result = {
+                "summary": {
+                    **summary.to_dict(),
+                    "sha256": sha256_file(vcf_path),
+                },
+                "header": {
+                    "metadata_lines": header.metadata_lines,
+                    "contigs": sorted(header.contigs),
+                    "samples": list(header.samples),
+                    "info_definitions": len(header.info),
+                    "format_definitions": len(header.formats),
+                    "filter_definitions": sorted(header.filters),
+                },
+                "limitations": [
+                    "This is structural VCF validation, not variant calling or biological interpretation.",
+                    "Breakend ALT alleles and BGZF virtual-offset random access are not supported.",
+                    "Symbolic alleles are counted but not resolved against a reference genome.",
+                    "Reference genome identity, normalization, left-alignment and annotation are not checked.",
+                    "VCF validity does not establish lawful access, specimen provenance or scientific validity.",
+                ],
             }
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
