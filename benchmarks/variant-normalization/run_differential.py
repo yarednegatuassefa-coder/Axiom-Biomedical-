@@ -33,9 +33,9 @@ def variant_keys(path: Path) -> Counter[tuple[str, int, str, str]]:
         for line in handle:
             if not line or line.startswith("#"):
                 continue
-            fields = line.rstrip("\r\n").split("\t")
-            for alt in fields[4].split(","):
-                keys[(fields[0], int(fields[1]), fields[3], alt)] += 1
+            fields = line.rstrip("\\r\\n").split("\\t")
+            for alternate in fields[4].split(","):
+                keys[(fields[0], int(fields[1]), fields[3], alternate)] += 1
     return keys
 
 
@@ -71,8 +71,8 @@ def main() -> int:
         if shutil.which(executable) is None:
             raise RuntimeError(f"Required benchmark executable not found: {executable}")
 
-    bcftools_version = version(["bcftools", "--version"], r"bcftools (\S+)")
-    vt_version = version(["vt", "--version"], r"vt v?(\d+\.\d+(?:\.\d+)?)")
+    bcftools_version = version(["bcftools", "--version"], r"bcftools (\\S+)")
+    vt_version = version(["vt", "--version"], r"vt v?(\\d+\\.\\d+(?:\\.\\d+)?)")
     if bcftools_version != args.expected_bcftools:
         raise RuntimeError(
             f"bcftools version mismatch: expected {args.expected_bcftools}, got {bcftools_version}"
@@ -101,7 +101,10 @@ def main() -> int:
         vt_decomposed = work / "vt.decomposed.vcf"
         vt_vcf = work / "vt.normalized.vcf"
         run(["vt", "decompose", "-s", str(args.input), "-o", str(vt_decomposed)])
-        run([\n            "vt", "normalize", str(vt_decomposed),\n            "-r", str(args.reference), "-o", str(vt_vcf),\n        ])
+        run([
+            "vt", "normalize", str(vt_decomposed),
+            "-r", str(args.reference), "-o", str(vt_vcf),
+        ])
 
         axiom_keys = variant_keys(axiom_vcf)
         bcftools_keys = variant_keys(bcftools_vcf)
@@ -117,11 +120,11 @@ def main() -> int:
             },
             "reference": {
                 "file": args.reference.name,
-                "sha256": __import__("hashlib").sha256(args.reference.read_bytes()).hexdigest(),
+                "sha256": hashlib.sha256(args.reference.read_bytes()).hexdigest(),
             },
             "input": {
                 "file": args.input.name,
-                "sha256": __import__("hashlib").sha256(args.input.read_bytes()).hexdigest(),
+                "sha256": hashlib.sha256(args.input.read_bytes()).hexdigest(),
             },
             "normalized_variant_sets": {
                 "axiom": printable(axiom_keys),
@@ -140,7 +143,9 @@ def main() -> int:
                 "Agreement on fabricated fixtures is not biological validation.",
             ],
         }
-        args.output.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        args.output.write_text(
+            json.dumps(results, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+        )
         print(json.dumps(results, indent=2, sort_keys=True))
         return 0 if all(item["match"] for item in results["comparisons"]) else 2
 
