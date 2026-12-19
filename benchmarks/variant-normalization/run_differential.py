@@ -72,7 +72,7 @@ def main() -> int:
             raise RuntimeError(f"Required benchmark executable not found: {executable}")
 
     bcftools_version = version(["bcftools", "--version"], r"bcftools (\S+)")
-    vt_version = version(["vt", "--version"], r"vt v?(\S+)")
+    vt_version = version(["vt", "--version"], r"vt v?(\d+\.\d+(?:\.\d+)?)")
     if bcftools_version != args.expected_bcftools:
         raise RuntimeError(
             f"bcftools version mismatch: expected {args.expected_bcftools}, got {bcftools_version}"
