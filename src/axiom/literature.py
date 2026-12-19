@@ -388,7 +388,7 @@ def record_literature_search(
         raise TypeError("Search notes must be text.")
     created_at = _now()
     search_id = hashlib.sha256(
-        f"{database_name}|{query_text}|{search_date}|{created_at}".encode("utf-8")
+        f"{database_name}|{query_text}|{search_date}|{created_at}".encode()
     ).hexdigest()[:24]
     db = _connect(workspace)
     try:
