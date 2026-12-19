@@ -113,7 +113,7 @@ def register_annotation_resource(
     return record
 
 
-def load_annotation_resources(registry_path: Path) -> list[dict[str, Any]]:
+def load_annotation_resources(\n    registry_path: Path, reference_registry_path: Path\n) -> list[dict[str, Any]]:
     try:
         payload = json.loads(registry_path.expanduser().resolve(strict=True).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -127,5 +127,10 @@ def load_annotation_resources(registry_path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"Annotation resource {resource_id!r} is missing from disk.")
         if sha256_file(path) != record["resource_sha256"]:
             raise ValueError(f"Annotation resource {resource_id!r} checksum changed.")
+        reference = load_reference(reference_registry_path, record["assembly_accession"])
+        if reference["fasta_sha256"] != record["reference_fasta_sha256"]:
+            raise ValueError(
+                f"Annotation resource {resource_id!r} is bound to a different reference FASTA checksum."
+            )
         records.append(record)
     return records
