@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 from axiom.genomics.reference import sha256_file
 from axiom.omics.matrix_qc import inspect_count_matrix
