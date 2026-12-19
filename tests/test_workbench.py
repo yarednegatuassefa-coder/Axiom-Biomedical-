@@ -4,7 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from axiom.registry import list_datasets, list_runs, register_dataset
+from axiom.registry import (
+    build_dataset_card,
+    get_dataset,
+    list_datasets,
+    list_runs,
+    record_dataset_review,
+    register_dataset,
+)
 from axiom.workflow import run_workflow, validate_workflow
 
 
@@ -164,3 +171,95 @@ def test_workflow_schema_rejects_invalid_output_filename() -> None:
         }],
     }
     assert any("does not match" in error for error in validate_workflow(payload))
+
+
+def test_dataset_card_exposes_provenance_and_review_state(tmp_path):
+    workspace = tmp_path / "workspace"
+    source = tmp_path / "data.csv"
+    source.write_text("sample,value\nA,1\n", encoding="utf-8")
+    payload = manifest()
+    payload["source_reference"] = "Axiom-generated fixture"
+    payload["license_identifier"] = "Internal synthetic"
+    register_dataset(workspace, payload, source)
+
+    card = build_dataset_card(workspace, "SYNTH-TEST")
+    assert "Axiom-generated fixture" in card
+    assert "Internal synthetic" in card
+    assert "SHA-256:" in card
+    assert "Source/license review: not_required" in card
+
+
+def test_public_dataset_requires_approved_source_license_review(tmp_path):
+    workspace = tmp_path / "workspace"
+    source = tmp_path / "public.csv"
+    source.write_text("sample,value\nA,1\n", encoding="utf-8")
+    payload = manifest("PUBLIC-001")
+    payload["data_classification"] = "public"
+    payload["source_reference"] = "https://example.org/dataset"
+    payload["license_identifier"] = "CC-BY-4.0"
+    register_dataset(workspace, payload, source)
+
+    workflow = {
+        "workflow_version": "1.0",
+        "workflow_id": "public-review-gate",
+        "title": "Public dataset review gate",
+        "steps": [{
+            "step_id": "profile",
+            "operation": "csv_profile",
+            "dataset_id": "PUBLIC-001",
+            "output": "profile.json",
+        }],
+    }
+    workflow_file = tmp_path / "workflow.json"
+    workflow_file.write_text(json.dumps(workflow), encoding="utf-8")
+    with pytest.raises(ValueError, match="blocked until"):
+        run_workflow(workspace, workflow, workflow_file)
+    assert not (workspace / "artifacts").exists()
+
+    review = record_dataset_review(
+        workspace,
+        "PUBLIC-001",
+        source_verified=True,
+        license_verified=True,
+        use_scope_verified=True,
+        source_evidence_reference="https://example.org/dataset",
+        license_evidence_reference="https://creativecommons.org/licenses/by/4.0/",
+        reviewer="Independent reviewer",
+        rationale="Source record and reuse terms checked against the supplied references.",
+    )
+    assert review["status"] == "approved"
+    assert get_dataset(workspace, "PUBLIC-001")["source_review_status"] == "approved"
+    assert list_datasets(workspace)[0]["source_review_status"] == "approved"
+    result = run_workflow(workspace, workflow, workflow_file)
+    assert result["status"] == "succeeded"
+
+
+def test_incomplete_dataset_review_is_blocked_and_append_only(tmp_path):
+    workspace = tmp_path / "workspace"
+    source = tmp_path / "public.csv"
+    source.write_text("sample\nA\n", encoding="utf-8")
+    payload = manifest("PUBLIC-002")
+    payload["data_classification"] = "public"
+    register_dataset(workspace, payload, source)
+
+    review = record_dataset_review(
+        workspace,
+        "PUBLIC-002",
+        source_verified=True,
+        license_verified=False,
+        use_scope_verified=True,
+        source_evidence_reference="DOI:10.0000/example",
+        license_evidence_reference="License not verified",
+        reviewer="Reviewer",
+        rationale="The license could not be confirmed.",
+    )
+    assert review["status"] == "blocked"
+    assert get_dataset(workspace, "PUBLIC-002")["source_review_status"] == "blocked"
+    db = sqlite3.connect(workspace / "axiom-registry.sqlite3")
+    try:
+        count = db.execute(
+            "SELECT COUNT(*) FROM dataset_reviews WHERE dataset_id='PUBLIC-002'"
+        ).fetchone()[0]
+        assert count == 1
+    finally:
+        db.close()

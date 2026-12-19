@@ -78,6 +78,21 @@ def connect_registry(workspace: Path) -> sqlite3.Connection:
       source_path TEXT NOT NULL, sha256 TEXT NOT NULL, byte_size INTEGER NOT NULL CHECK(byte_size >= 0),
       license_or_terms TEXT NOT NULL, registered_at TEXT NOT NULL, manifest_json TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS dataset_reviews (
+      review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+      dataset_id TEXT NOT NULL REFERENCES datasets(dataset_id),
+      source_verified INTEGER NOT NULL CHECK(source_verified IN (0,1)),
+      license_verified INTEGER NOT NULL CHECK(license_verified IN (0,1)),
+      use_scope_verified INTEGER NOT NULL CHECK(use_scope_verified IN (0,1)),
+      source_evidence_reference TEXT NOT NULL,
+      license_evidence_reference TEXT NOT NULL,
+      reviewer TEXT NOT NULL,
+      rationale TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('approved','blocked')),
+      reviewed_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_dataset_reviews_latest
+      ON dataset_reviews(dataset_id, review_id);
     CREATE TABLE IF NOT EXISTS workflow_runs (
       run_id TEXT PRIMARY KEY, workflow_id TEXT NOT NULL, workflow_version TEXT NOT NULL,
       status TEXT NOT NULL CHECK(status IN ('running','interrupted','succeeded','failed')), started_at TEXT NOT NULL,
@@ -229,7 +244,16 @@ def register_dataset(workspace: Path, manifest: dict[str, Any], source_file: Pat
 def list_datasets(workspace: Path) -> list[dict[str, Any]]:
     db = connect_registry(workspace)
     try:
-        rows = db.execute("SELECT dataset_id,title,classification,source_path,sha256,byte_size,license_or_terms,registered_at FROM datasets ORDER BY registered_at,dataset_id").fetchall()
+        rows = db.execute(
+            """SELECT d.dataset_id,d.title,d.classification,d.source_path,d.sha256,
+            d.byte_size,d.license_or_terms,d.registered_at,
+            COALESCE(
+                (SELECT status FROM dataset_reviews r WHERE r.dataset_id=d.dataset_id
+                 ORDER BY review_id DESC LIMIT 1),
+                CASE WHEN d.classification='synthetic' THEN 'not_required' ELSE 'pending' END
+            ) AS source_review_status
+            FROM datasets d ORDER BY d.registered_at,d.dataset_id"""
+        ).fetchall()
         return [dict(row) for row in rows]
     finally:
         db.close()
@@ -241,9 +265,135 @@ def get_dataset(workspace: Path, dataset_id: str) -> dict[str, Any]:
         row = db.execute("SELECT * FROM datasets WHERE dataset_id=?", (dataset_id,)).fetchone()
         if row is None:
             raise ValueError(f"Dataset not found: {dataset_id}")
-        return dict(row)
+        dataset = dict(row)
+        review = db.execute(
+            """SELECT review_id,source_verified,license_verified,use_scope_verified,
+            source_evidence_reference,license_evidence_reference,reviewer,rationale,status,reviewed_at
+            FROM dataset_reviews WHERE dataset_id=? ORDER BY review_id DESC LIMIT 1""",
+            (dataset_id,),
+        ).fetchone()
+        dataset["source_review"] = dict(review) if review else None
+        dataset["source_review_status"] = (
+            review["status"] if review
+            else ("not_required" if dataset["classification"] == "synthetic" else "pending")
+        )
+        return dataset
     finally:
         db.close()
+
+
+def record_dataset_review(
+    workspace: Path,
+    dataset_id: str,
+    *,
+    source_verified: bool,
+    license_verified: bool,
+    use_scope_verified: bool,
+    source_evidence_reference: str,
+    license_evidence_reference: str,
+    reviewer: str,
+    rationale: str,
+) -> dict[str, Any]:
+    flags = (source_verified, license_verified, use_scope_verified)
+    if any(type(flag) is not bool for flag in flags):
+        raise TypeError("Review verification fields must be booleans.")
+    for label, value in (
+        ("source evidence reference", source_evidence_reference),
+        ("license evidence reference", license_evidence_reference),
+        ("reviewer", reviewer),
+        ("rationale", rationale),
+    ):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"A non-empty {label} is required.")
+    status = (
+        "approved"
+        if all(flags) and source_evidence_reference.strip() and license_evidence_reference.strip()
+        else "blocked"
+    )
+    reviewed_at = datetime.now(UTC).isoformat()
+    db = connect_registry(workspace)
+    try:
+        with db:
+            if not db.execute(
+                "SELECT 1 FROM datasets WHERE dataset_id=?", (dataset_id,)
+            ).fetchone():
+                raise ValueError(f"Dataset not found: {dataset_id}")
+            cursor = db.execute(
+                """INSERT INTO dataset_reviews
+                (dataset_id,source_verified,license_verified,use_scope_verified,
+                 source_evidence_reference,license_evidence_reference,reviewer,rationale,status,reviewed_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    dataset_id, int(source_verified), int(license_verified), int(use_scope_verified),
+                    source_evidence_reference.strip(), license_evidence_reference.strip(),
+                    reviewer.strip(), rationale.strip(), status, reviewed_at,
+                ),
+            )
+            review_id = cursor.lastrowid
+            _record_event(
+                db, reviewed_at, "dataset.source_license_reviewed", dataset_id,
+                json.dumps({
+                    "review_id": review_id,
+                    "status": status,
+                    "source_verified": source_verified,
+                    "license_verified": license_verified,
+                    "use_scope_verified": use_scope_verified,
+                    "reviewer": reviewer.strip(),
+                }, sort_keys=True),
+            )
+    finally:
+        db.close()
+    return {
+        "review_id": review_id,
+        "dataset_id": dataset_id,
+        "status": status,
+        "reviewer": reviewer.strip(),
+        "rationale": rationale.strip(),
+        "reviewed_at": reviewed_at,
+    }
+
+
+def build_dataset_card(workspace: Path, dataset_id: str) -> str:
+    dataset = get_dataset(workspace, dataset_id)
+    manifest = json.loads(dataset["manifest_json"])
+
+    def clean(value: Any) -> str:
+        if value is None or value == "":
+            return "Not supplied"
+        if isinstance(value, list):
+            return "; ".join(clean(item) for item in value)
+        return str(value).replace("\r", " ").replace("\n", " ").strip()
+
+    review = dataset.get("source_review") or {}
+    return "\n".join([
+        f"# Dataset card: {clean(dataset['title'])}",
+        "",
+        f"- Dataset ID: {clean(dataset['dataset_id'])}",
+        f"- Classification: {clean(dataset['classification'])}",
+        f"- Description: {clean(manifest.get('description'))}",
+        f"- Data origin: {clean(manifest.get('data_origin'))}",
+        f"- Source reference: {clean(manifest.get('source_reference'))}",
+        f"- License identifier: {clean(manifest.get('license_identifier'))}",
+        f"- License / reuse terms: {clean(dataset['license_or_terms'])}",
+        f"- Access basis: {clean(manifest.get('access_basis'))}",
+        f"- Authority reference: {clean(manifest.get('consent_or_authority_reference'))}",
+        f"- Permitted uses: {clean(manifest.get('permitted_uses'))}",
+        f"- Prohibited uses: {clean(manifest.get('prohibited_uses'))}",
+        f"- Contains direct identifiers: {clean(manifest.get('contains_direct_identifiers'))}",
+        f"- Contains indirect identifiers: {clean(manifest.get('contains_indirect_identifiers'))}",
+        f"- SHA-256: {clean(dataset['sha256'])}",
+        f"- Size (bytes): {clean(dataset['byte_size'])}",
+        f"- Registered: {clean(dataset['registered_at'])}",
+        f"- Source/license review: {clean(dataset['source_review_status'])}",
+        f"- Latest reviewer: {clean(review.get('reviewer'))}",
+        f"- Review rationale: {clean(review.get('rationale'))}",
+        "",
+        "## Governance note",
+        ("This card is a structured record of supplied metadata and human review assertions. "
+         "It does not independently establish source authenticity, license interpretation, "
+         "consent validity, legal authority, or scientific quality."),
+        "",
+    ])
 
 
 def record_workflow_run_start(workspace: Path, record: dict[str, Any]) -> None:

@@ -264,3 +264,25 @@ and returns the record to its current consensus or conflict state. Reviewer name
 self-entered metadata and do not establish identity or independent access. The queue is an
 operational aid, not an automated eligibility decision, scientific quality assessment, or PRISMA
 certification.
+
+
+## Dataset cards and source/license review
+
+Each registered dataset can be rendered as a local Markdown dataset card containing the manifest's
+description, classification, data origin, source reference, license identifier and reuse terms,
+access basis, permitted/prohibited uses, SHA-256, byte size and latest review status.
+
+Public datasets begin in `pending` review state. A reviewer must record three explicit checks:
+source/provenance verified, license/reuse terms verified, and proposed use within the permitted
+scope. Source and license evidence references, reviewer identity and rationale are required.
+Every review is append-only and emits an audit-chain event. A failed or incomplete review is
+recorded as `blocked`; a later complete review can supersede it.
+
+The workflow runner refuses to execute public datasets unless the latest source/license review is
+`approved`. Synthetic datasets generated locally are marked `not_required` by default. This
+distinction does not certify that a dataset labelled synthetic is actually synthetic.
+
+Reviewer names and evidence references are self-entered metadata. Axiom does not authenticate the
+reviewer, independently fetch or validate evidence, interpret license law, verify consent, or
+determine whether a proposed use is lawful. Approval is an internal governance record, not legal
+advice or external authorization.

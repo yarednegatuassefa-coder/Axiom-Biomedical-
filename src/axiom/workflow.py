@@ -98,6 +98,31 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
     if errors:
         raise ValueError("Workflow rejected: " + "; ".join(errors))
     workspace = workspace.expanduser().resolve()
+    expected_inputs: dict[str, dict[str, str]] = {}
+    for step in workflow["steps"]:
+        try:
+            dataset = get_dataset(workspace, step["dataset_id"])
+        except ValueError:
+            expected_inputs[step["dataset_id"]] = {
+                "dataset_id": step["dataset_id"],
+                "sha256": "",
+                "classification": "unregistered",
+            }
+        else:
+            if (
+                dataset["classification"] == "public"
+                and dataset["source_review_status"] != "approved"
+            ):
+                raise ValueError(
+                    f"Public dataset {dataset['dataset_id']} is blocked until its "
+                    "source, license and permitted-use review is approved."
+                )
+            expected_inputs[dataset["dataset_id"]] = {
+                "dataset_id": dataset["dataset_id"],
+                "sha256": dataset["sha256"],
+                "classification": dataset["classification"],
+                "source_review_status": dataset["source_review_status"],
+            }
     artifacts = workspace / "artifacts"
     artifacts.mkdir(parents=True, exist_ok=True)
     workflow_file = workflow_file.expanduser().resolve(strict=True)
@@ -120,22 +145,6 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
         raise ValueError("Workflow file content does not match the validated workflow object.")
     workflow_snapshot.write_bytes(workflow_bytes)
     workflow_snapshot_sha256 = sha256_file(workflow_snapshot)
-    expected_inputs: dict[str, dict[str, str]] = {}
-    for step in workflow["steps"]:
-        try:
-            dataset = get_dataset(workspace, step["dataset_id"])
-        except ValueError:
-            expected_inputs[step["dataset_id"]] = {
-                "dataset_id": step["dataset_id"],
-                "sha256": "",
-                "classification": "unregistered",
-            }
-        else:
-            expected_inputs[dataset["dataset_id"]] = {
-                "dataset_id": dataset["dataset_id"],
-                "sha256": dataset["sha256"],
-                "classification": dataset["classification"],
-            }
     runtime_snapshot = {
         "python": sys.version.split()[0],
         "implementation": platform.python_implementation(),

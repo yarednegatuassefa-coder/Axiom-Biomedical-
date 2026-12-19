@@ -19,7 +19,7 @@
 - [x] JSON output artifacts, provenance records and audit events.
 - [x] Browser API exposes local dataset registration, registry listing, allowlisted workflow validation/execution and completed-run history.\n- [x] Draft 2020-12 JSON Schema validation wired into manifest and allowlisted workflow runtime checks.
 - [ ] Dependency lock and software bill of materials.
-- [ ] Dataset-card and source/license review workflow.
+- [x] Dataset cards with provenance, license and use-scope metadata; append-only source/license review and public-data workflow gate.
 - [ ] Workflow failure records, structured logs and robust recovery semantics.
 - [ ] Cross-platform integration tests and reproducible build verification.
 
