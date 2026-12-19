@@ -173,7 +173,7 @@ def test_workspace_rejects_restricted_dataset_before_persistence(tmp_path, monke
         "created_at": "2026-12-19T00:00:00Z",
         "created_by": "Test",
     }
-    with pytest.raises(ValueError, match="Manifest rejected"):
+    with pytest.raises(ValueError, match="Dataset manifest rejected"):
         webapp.register_workspace_dataset({
             "manifest": manifest,
             "file": upload("restricted.csv", b"value\n1\n"),
