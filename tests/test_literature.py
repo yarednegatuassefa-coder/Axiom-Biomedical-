@@ -266,3 +266,25 @@ def test_prisma_flow_counts_distinguish_duplicates_conflicts_and_included_studie
     assert counts["reports_sought_for_retrieval"] == 1
     assert counts["full_text_reports_assessed"] == 1
     assert counts["studies_included"] == 1
+
+
+def test_new_reviewer_decision_invalidates_older_consensus(tmp_path) -> None:
+    from axiom.literature import record_screening_consensus, screening_conflicts
+
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "Eligible", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "Outside scope", "Reviewer B"
+    )
+    record_screening_consensus(
+        tmp_path, reference_id, "title_abstract", "include", "Adjudicated", "Adjudicator"
+    )
+    assert list_references(tmp_path)[0]["title_abstract_decision"] == "include"
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "New evidence reviewed", "Reviewer B"
+    )
+    assert list_references(tmp_path)[0]["title_abstract_decision"] == "conflict"
+    assert screening_conflicts(tmp_path)[0]["resolved"] is False
