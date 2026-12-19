@@ -56,9 +56,11 @@ from axiom.projects import (
     verify_project_event_chain,
 )
 from axiom.registry import (
+    build_dataset_card,
     list_datasets,
     list_runs,
     recover_interrupted_runs,
+    record_dataset_review,
     register_dataset,
     sha256_file,
     verify_audit_chain,
