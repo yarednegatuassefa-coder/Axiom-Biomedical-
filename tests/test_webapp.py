@@ -56,7 +56,7 @@ def test_gzip_sequence_qc_uses_streaming_engine() -> None:
 
 
 def test_reference_registration_persists_and_validates_vcf(tmp_path, monkeypatch) -> None:
-    import axiom.webapp as webapp
+    from axiom import webapp
 
     workspace = tmp_path / "workbench"
     monkeypatch.setattr(webapp, "WORKSPACE_ROOT", workspace)
