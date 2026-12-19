@@ -4,17 +4,24 @@
 - [x] Establish working venture identity and boundaries.
 - [x] Define research-infrastructure architecture.
 - [x] Define scientific governance and data lifecycle.
-- [x] Create a minimal manifest validator and synthetic fixture.
+- [x] Create a manifest validator and synthetic fixture.
 - [ ] Establish repository access controls and owner-approved legal/IP terms.
 
-## Stage 1 — reproducible research workbench
-- [x] Dataset manifest schema and starter structural validation.
+## Stage 1 — local research workbench
+- [x] Dataset manifest schema and structural validation.
 - [x] Deterministic synthetic end-to-end pipeline.
 - [x] Output checksums and run provenance record.
-- [x] CI lint, tests and synthetic pipeline execution (successful on runs #16–#21; subsequent changes require fresh checks).
-- [ ] Pinned dependency lock and software bill of materials.
-- [ ] Schema validation wired to the JSON Schema contract.
-- [ ] Run registry and immutable input references.
+- [x] Local SQLite metadata registry for datasets and workflow runs.
+- [x] Dataset registration with source hashing and duplicate-ID protection.
+- [x] Allowlisted workflow definition validation; arbitrary code execution is not supported.
+- [x] CSV structural profiling operation with missing-value summaries.
+- [x] Input integrity verification before workflow execution.
+- [x] JSON output artifacts, provenance records and audit events.
+- [ ] Formal JSON Schema validation wired into runtime.
+- [ ] Dependency lock and software bill of materials.
+- [ ] Dataset-card and source/license review workflow.
+- [ ] Workflow failure records, structured logs and robust recovery semantics.
+- [ ] Cross-platform integration tests and reproducible build verification.
 
 ## Stage 2 — Axiom AMR Atlas: evidence-mapping pilot
 - [x] Select provisional programme: human-health AMR evidence mapping in Ethiopia.
@@ -35,13 +42,13 @@
 - [ ] Publish an evidence map and reproducibility package; meta-analysis only if comparability supports it.
 
 ## Stage 3 — governed institutional collaboration
-- [ ] Identify institutions and research groups for consultation; no partnership is implied by this roadmap.
+- [ ] Identify institutions and research groups for consultation; no partnership is implied.
 - [ ] Data-use agreements, ethics review and institutional approvals where required.
 - [ ] Role-based access, audit logs, controlled storage and backups before any non-public dataset.
 - [ ] Authorship, IP, publication and commercialisation agreements.
 
 ## Stage 4 — advanced computational research
-Only after a validated evidence base and qualified collaborators: curated isolate datasets, genomic analyses, resistance-genotype/phenotype comparisons and prospective surveillance support. Clinical use remains out of scope absent separate clinical and regulatory authorization.
+Only after validated scientific requirements and qualified collaborators: curated isolate datasets, genomic analyses, resistance-genotype/phenotype comparisons and prospective surveillance support. Clinical use remains out of scope absent separate clinical and regulatory authorization.
 
 ## Stage 5 — productisation
 Only after repeatable research demand is demonstrated: multi-project collaboration, APIs, user interface, model registry, managed compute and commercial service packaging.
