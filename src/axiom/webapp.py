@@ -27,6 +27,7 @@ from axiom.literature import (
     record_evidence_extraction,
     record_screening_decision,
 )
+from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.registry import (
     list_datasets,
     list_runs,
@@ -215,6 +216,19 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 "summary": summary,
                 "interpretation": "Descriptive sequence QC only. This does not establish organism identity, sample quality, biological validity or clinical significance.",
             }
+        if operation == "inspect_count_matrix":
+            if len(uploads) != 1:
+                raise ValueError("Count-matrix QC accepts exactly one CSV file.")
+            item = uploads[0]
+            name = item.get("name", "") if isinstance(item, dict) else ""
+            source = _decode_upload(item, {".csv"}, root / "count-matrix.csv")
+            result = inspect_count_matrix(source)
+            result["input"] = {
+                "name": Path(name).name,
+                "sha256": result["matrix"]["sha256"],
+                "bytes": result["matrix"]["byte_size"],
+            }
+            return {"operation": operation, **result}
         if operation == "inspect_vcf":
             if len(uploads) != 1:
                 raise ValueError("VCF inspection accepts exactly one VCF file.")
@@ -404,7 +418,8 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "annotation", "name": "Annotation Inspector", "status": "Operational", "scope": "GFF3/GTF structural and coordinate inspection against registered assemblies"},
                     {"id": "benchmarks", "name": "Benchmark Centre", "status": "CLI/CI reports", "scope": "Synthetic differential benchmarks; not biological validation"},
                     {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"},
-                    {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, DOI/title-year-author deduplication, screening history, source-anchored extraction and CSV export"}
+                    {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, DOI/title-year-author deduplication, screening history, source-anchored extraction and CSV export"},
+                    {"id": "omics_matrix_qc", "name": "Omics Count Matrix QC", "status": "Operational", "scope": "Validate non-negative integer gene-by-sample count matrices and calculate descriptive library-size, detection and variability metrics"}
                 ],
                 "safety": "Local-only interface. Analysis uploads are processed in temporary directories and deleted after each run. Explicitly registered reference FASTA and synthetic/public CSV dataset files are retained locally with checksums. Do not upload identifiable, restricted, confidential or unauthorized data."
             })

@@ -19,6 +19,7 @@ from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.variant_normalization import normalize_vcf_alleles
 from axiom.genomics.vcf import inspect_vcf
 from axiom.genomics.vcf_emission import emit_normalized_vcf
+from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
 from axiom.workflow import run_workflow
 
@@ -117,6 +118,9 @@ def main() -> int:
     sequence_qc.add_argument("--file", type=Path, required=True)
     sequence_qc.add_argument("--format", choices=("fasta", "fastq"), required=True)
     sequence_qc.add_argument("--alphabet", choices=("dna", "rna"), default="dna")
+
+    count_matrix = sub.add_parser("inspect-count-matrix", help="Validate a non-negative integer gene-by-sample count matrix and calculate descriptive QC")
+    count_matrix.add_argument("--file", type=Path, required=True)
 
     vcf = sub.add_parser("inspect-vcf", help="Validate a VCF file and summarize variant records")
     vcf.add_argument("--file", type=Path, required=True)
@@ -315,6 +319,10 @@ def main() -> int:
                 args.file, args.format, args.reference_registry, args.assembly
             )
             print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "inspect-count-matrix":
+            print(json.dumps(inspect_count_matrix(args.file), indent=2, sort_keys=True))
             return 0
 
         if args.command == "inspect-vcf":

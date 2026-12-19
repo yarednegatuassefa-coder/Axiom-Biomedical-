@@ -77,3 +77,17 @@ On Windows, you can also run `run-workbench.ps1` from PowerShell in the reposito
 The local workbench can register an uncompressed FASTA reference up to the browser upload limit (25 MiB), record its assembly metadata and checksum, and retain a persistent local copy under `~/.axiom/workbench/reference-files` (Windows: the equivalent folder under your user profile). The registry is stored in `~/.axiom/workbench/references.json`.
 
 Once registered, the browser can validate VCF REF alleles against the selected assembly and inspect GFF3/GTF structure and coordinates. Reference registration is an explicit persistent-storage action; ordinary analysis uploads remain temporary. For large assemblies, use the CLI registration command rather than the browser upload.
+
+
+## Omics count-matrix QC
+
+Axiom includes a first-pass RNA-seq-style count-matrix inspector for CSV matrices with unique
+feature IDs and non-negative integer sample counts:
+
+    axiom inspect-count-matrix --file counts.csv
+
+The browser workbench exposes the same engine. It validates matrix shape and count semantics,
+then reports sample library sizes, detected-feature counts, zero fractions, all-zero samples,
+and top variable features. It does not normalize, batch-correct, run differential-expression
+statistics, infer biological mechanisms, or establish sample quality. See
+[docs/omics-matrix-qc.md](docs/omics-matrix-qc.md).
