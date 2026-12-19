@@ -49,8 +49,8 @@ from axiom.projects import (
 from axiom.registry import (
     list_datasets,
     list_runs,
-    register_dataset,
     recover_interrupted_runs,
+    register_dataset,
     sha256_file,
     verify_audit_chain,
 )
