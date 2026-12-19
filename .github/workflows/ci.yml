@@ -25,9 +25,9 @@ jobs:
       - name: Validate synthetic manifest
         run: axiom validate-manifest examples/synthetic_dataset.manifest.json
       - name: Inspect synthetic FASTA
-        run: axiom inspect-sequences --file examples/synthetic_sequences.fasta --format fasta > build/sequence-fasta-qc.json
+        run: mkdir -p build && axiom inspect-sequences --file examples/synthetic_sequences.fasta --format fasta > build/sequence-fasta-qc.json
       - name: Inspect synthetic FASTQ
-        run: axiom inspect-sequences --file examples/synthetic_reads.fastq --format fastq > build/sequence-fastq-qc.json
+        run: mkdir -p build && axiom inspect-sequences --file examples/synthetic_reads.fastq --format fastq > build/sequence-fastq-qc.json
       - name: Execute synthetic pipeline
         run: |
           axiom run-synthetic-demo --manifest examples/synthetic_dataset.manifest.json --output-dir build/ci-demo
