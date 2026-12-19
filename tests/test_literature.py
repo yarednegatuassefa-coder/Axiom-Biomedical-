@@ -13,7 +13,9 @@ from axiom.literature import (
     literature_summary,
     parse_ris,
     record_evidence_extraction,
+    record_screening_adjudication,
     record_screening_decision,
+    screening_work_queue,
 )
 
 RIS = """TY  - JOUR
@@ -167,3 +169,71 @@ def test_empty_and_oversized_ris_imports_are_rejected(tmp_path) -> None:
         import_ris(tmp_path, " ")
     with pytest.raises(ValueError, match="25 MiB"):
         import_ris(tmp_path, "x" * (25 * 1024 * 1024 + 1))
+
+
+def test_dual_reviewer_queue_requires_two_distinct_reviewers(tmp_path) -> None:
+    result = import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    queue = screening_work_queue(tmp_path)
+    assert queue[0]["status"] == "pending"
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "", "Reviewer A"
+    )
+    assert screening_work_queue(tmp_path)[0]["status"] == "awaiting_second_review"
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "", "Reviewer A"
+    )
+    assert screening_work_queue(tmp_path)[0]["status"] == "awaiting_second_review"
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "", "Reviewer B"
+    )
+    assert screening_work_queue(tmp_path)[0]["status"] == "consensus_include"
+    assert result["inserted"] == 1
+
+
+def test_conflicting_screening_requires_independent_adjudicator(tmp_path) -> None:
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "Wrong population", "Reviewer B"
+    )
+    assert screening_work_queue(tmp_path)[0]["status"] == "conflict"
+    with pytest.raises(ValueError, match="independent"):
+        record_screening_adjudication(
+            tmp_path, reference_id, "title_abstract", "include",
+            "Eligible setting", "Reviewer A"
+        )
+    adjudication = record_screening_adjudication(
+        tmp_path, reference_id, "title_abstract", "include",
+        "Eligible setting and population", "Senior adjudicator"
+    )
+    assert adjudication["resolution"] == "include"
+    queue = screening_work_queue(tmp_path)
+    assert queue[0]["status"] == "adjudicated"
+    assert queue[0]["adjudication"]["adjudicator"] == "Senior adjudicator"
+
+
+def test_adjudication_requires_actual_disagreement(tmp_path) -> None:
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "full_text", "include", "", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "full_text", "include", "", "Reviewer B"
+    )
+    with pytest.raises(ValueError, match="only available"):
+        record_screening_adjudication(
+            tmp_path, reference_id, "full_text", "exclude",
+            "Reconsidered", "Senior adjudicator"
+        )
+
+
+def test_screening_queue_validates_stage_and_limit(tmp_path) -> None:
+    with pytest.raises(ValueError, match="stage"):
+        screening_work_queue(tmp_path, stage="abstract")
+    with pytest.raises(ValueError, match="limit"):
+        screening_work_queue(tmp_path, limit=0)
