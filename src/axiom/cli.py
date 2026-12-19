@@ -50,9 +50,14 @@ def validate_manifest(payload: Any) -> list[str]:
         ):
             errors.append(f"{field} must be an array of non-empty strings.")
 
-    if payload.get("data_classification") == "synthetic":
-        if payload.get("contains_direct_identifiers") is True or payload.get("contains_indirect_identifiers") is True:
-            errors.append("Synthetic data manifest must not declare identifiers.")
+    if (
+        payload.get("data_classification") == "synthetic"
+        and (
+            payload.get("contains_direct_identifiers") is True
+            or payload.get("contains_indirect_identifiers") is True
+        )
+    ):
+        errors.append("Synthetic data manifest must not declare identifiers.")
 
     if payload.get("data_classification") in {"restricted", "identifiable"}:
         errors.append("Restricted or identifiable data are blocked by this starter validator; a separately approved secure data environment and governance review are required.")
