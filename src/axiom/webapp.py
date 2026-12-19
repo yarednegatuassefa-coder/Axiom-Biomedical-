@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import shutil
 import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,10 +13,14 @@ from axiom.genomics.alignment import global_align, local_align
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
+from axiom.genomics.reference import load_reference, register_reference as register_reference_engine, validate_vcf_reference
+from axiom.genomics.annotation_parser import inspect_annotation
 from axiom.registry import sha256_file
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 WEB_ROOT = Path(__file__).resolve().parent / "web"
+WORKSPACE_ROOT = Path.home() / ".axiom" / "workbench"
+REFERENCE_REGISTRY = WORKSPACE_ROOT / "references.json"
 
 
 def _decode_upload(item: Any, allowed_suffixes: set[str], target: Path) -> Path:
@@ -45,6 +50,74 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Provide one or two input files.")
     with tempfile.TemporaryDirectory(prefix="axiom-run-") as temporary:
         root = Path(temporary)
+        if operation == "register_reference":
+            if len(uploads) != 1:
+                raise ValueError("Reference registration accepts exactly one uncompressed FASTA file.")
+            metadata = payload.get("metadata")
+            if not isinstance(metadata, dict):
+                raise TypeError("Reference metadata must be a JSON object.")
+            item = uploads[0]
+            name = item.get("name", "") if isinstance(item, dict) else ""
+            suffix = Path(name).suffix.lower()
+            source = _decode_upload(item, {".fasta", ".fa", ".fna"}, root / ("reference" + suffix))
+            WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
+            reference_dir = WORKSPACE_ROOT / "reference-files"
+            reference_dir.mkdir(parents=True, exist_ok=True)
+            digest = sha256_file(source)
+            persistent = reference_dir / f"{digest}{suffix}"
+            created = not persistent.exists()
+            if created:
+                shutil.copyfile(source, persistent)
+            metadata_path = root / "reference-metadata.json"
+            metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+            try:
+                record = register_reference_engine(persistent, metadata_path, REFERENCE_REGISTRY)
+            except Exception:
+                if created:
+                    persistent.unlink(missing_ok=True)
+                raise
+            return {
+                "operation": operation,
+                "status": "registered",
+                "assembly_accession": record["assembly_accession"],
+                "assembly_name": record["assembly_name"],
+                "fasta_sha256": record["fasta_sha256"],
+                "contig_count": record["contig_count"],
+                "total_bases": record["total_bases"],
+                "license_or_terms": record["license_or_terms"],
+                "storage": "A persistent local copy was saved under the Axiom workbench workspace.",
+                "registry_path": str(REFERENCE_REGISTRY),
+                "limitations": [
+                    "Reference indexing accepts uncompressed FASTA with regular sequence line widths.",
+                    "This browser workflow is limited to 25 MiB uploads; use the CLI for larger reference assemblies.",
+                    "Registration records provenance metadata; it does not certify assembly authenticity or license compliance."
+                ],
+            }
+        if operation == "validate_vcf_reference":
+            if len(uploads) != 1:
+                raise ValueError("Reference validation accepts exactly one VCF file.")
+            assembly = payload.get("assembly_accession")
+            if not isinstance(assembly, str) or not assembly.strip():
+                raise ValueError("Choose a registered reference assembly.")
+            item = uploads[0]
+            name = item.get("name", "") if isinstance(item, dict) else ""
+            source = _decode_upload(item, {".vcf", ".gz"}, root / Path(name).name)
+            result = validate_vcf_reference(source, REFERENCE_REGISTRY, assembly)
+            return {"operation": operation, **result, "input_sha256": sha256_file(source)}
+        if operation == "inspect_annotation":
+            if len(uploads) != 1:
+                raise ValueError("Annotation inspection accepts exactly one GFF3 or GTF file.")
+            assembly = payload.get("assembly_accession")
+            annotation_format = payload.get("format")
+            if not isinstance(assembly, str) or not assembly.strip():
+                raise ValueError("Choose a registered reference assembly.")
+            if annotation_format not in {"gff3", "gtf"}:
+                raise ValueError("Annotation format must be gff3 or gtf.")
+            item = uploads[0]
+            name = item.get("name", "") if isinstance(item, dict) else ""
+            source = _decode_upload(item, {".gff3", ".gff", ".gtf"}, root / Path(name).name)
+            result = inspect_annotation(source, annotation_format, REFERENCE_REGISTRY, assembly)
+            return {"operation": operation, **result, "input_sha256": sha256_file(source)}
         if operation == "sequence_qc":
             if len(uploads) != 1:
                 raise ValueError("Sequence QC accepts exactly one FASTA or FASTQ file.")
@@ -138,6 +211,28 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         route = urlparse(self.path).path
+        if route == "/api/references":
+            if not REFERENCE_REGISTRY.is_file():
+                self._json(200, {"references": []})
+                return
+            try:
+                payload = json.loads(REFERENCE_REGISTRY.read_text(encoding="utf-8"))
+                references = []
+                for accession in sorted(payload.get("references", {})):
+                    verified = load_reference(REFERENCE_REGISTRY, accession)
+                    references.append({
+                        "assembly_accession": accession,
+                        "assembly_name": verified["assembly_name"],
+                        "organism": verified["organism"],
+                        "taxon_id": verified["taxon_id"],
+                        "contig_count": verified["contig_count"],
+                        "total_bases": verified["total_bases"],
+                        "fasta_sha256": verified["fasta_sha256"],
+                    })
+                self._json(200, {"references": references})
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if route == "/api/status":
             self._json(200, {
                 "name": "Axiom Research Workbench",
@@ -148,8 +243,8 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "sequence_qc", "name": "Sequence QC", "status": "Operational", "scope": "FASTA/FASTQ structural validation and descriptive metrics"},
                     {"id": "inspect_vcf", "name": "Variant File Inspector", "status": "Operational", "scope": "VCF structural validation and header summary"},
                     {"id": "align", "name": "Pairwise Alignment", "status": "Operational", "scope": "First-record global/local reference alignment"},
-                    {"id": "reference", "name": "Reference Registry", "status": "CLI only", "scope": "Assembly registration and reference-bound validation"},
-                    {"id": "annotation", "name": "Annotation Inspector", "status": "CLI only", "scope": "GFF3/GTF inspection against registered assemblies"},
+                    {"id": "reference", "name": "Reference Registry", "status": "Operational", "scope": "Register small FASTA assemblies, verify checksums and validate VCF REF alleles"},
+                    {"id": "annotation", "name": "Annotation Inspector", "status": "Operational", "scope": "GFF3/GTF structural and coordinate inspection against registered assemblies"},
                     {"id": "benchmarks", "name": "Benchmark Centre", "status": "CLI/CI reports", "scope": "Synthetic differential benchmarks; not biological validation"},
                     {"id": "research_workspace", "name": "Research Workspace", "status": "CLI only", "scope": "SQLite registry and allowlisted workflow runner"}
                 ],
