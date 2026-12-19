@@ -43,6 +43,8 @@ jobs:
         run: axiom register-annotation-resource --file examples/synthetic_annotation.gff3 --metadata examples/synthetic_annotation.metadata.json --registry build/annotations.json --reference-registry build/references.json > build/annotation-registration.json
       - name: Verify registered annotation resources
         run: axiom list-annotation-resources --registry build/annotations.json --reference-registry build/references.json > build/annotation-resources.json
+      - name: Inspect synthetic GFF3 annotation
+        run: axiom inspect-annotation --file examples/synthetic_annotation.gff3 --format gff3 --reference-registry build/references.json --assembly SYNTHETIC-AXIOM-001 > build/annotation-inspection.json
       - name: Normalize synthetic VCF alleles
         run: axiom normalize-vcf --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001 > build/variant-normalization.json
       - name: Emit synthetic normalized VCF

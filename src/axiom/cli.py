@@ -8,6 +8,7 @@ from typing import Any
 
 from axiom.demo_pipeline import run_synthetic_demo
 from axiom.genomics.alignment import global_align, local_align
+from axiom.genomics.annotation_parser import inspect_annotation
 from axiom.genomics.annotation_resources import (
     load_annotation_resources,
     register_annotation_resource,
@@ -151,6 +152,14 @@ def main() -> int:
     list_annotation = sub.add_parser("list-annotation-resources", help="Verify and list registered annotation resources")
     list_annotation.add_argument("--registry", type=Path, required=True)
     list_annotation.add_argument("--reference-registry", type=Path, required=True)
+
+    inspect_annotation_parser = sub.add_parser(
+        "inspect-annotation", help="Validate GFF3/GTF structure and coordinates against a registered assembly"
+    )
+    inspect_annotation_parser.add_argument("--file", type=Path, required=True)
+    inspect_annotation_parser.add_argument("--format", choices=("gff3", "gtf"), required=True)
+    inspect_annotation_parser.add_argument("--reference-registry", type=Path, required=True)
+    inspect_annotation_parser.add_argument("--assembly", required=True)
 
     paired = sub.add_parser("inspect-paired-fastq", help="Check paired FASTQ synchronization, identifiers and mate annotations")
     paired.add_argument("--read1", type=Path, required=True)
@@ -299,6 +308,13 @@ def main() -> int:
 
         if args.command == "list-annotation-resources":
             print(json.dumps(load_annotation_resources(args.registry, args.reference_registry), indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "inspect-annotation":
+            result = inspect_annotation(
+                args.file, args.format, args.reference_registry, args.assembly
+            )
+            print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
         if args.command == "inspect-vcf":
