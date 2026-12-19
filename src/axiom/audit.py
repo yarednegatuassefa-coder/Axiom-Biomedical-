@@ -82,8 +82,8 @@ def verify_run_integrity(workspace: Path, run_id: str) -> dict[str, Any]:
 
 
 def compare_runs(workspace: Path, left_id: str, right_id: str) -> dict[str, Any]:
-    left_record, left, _ = _load_run(workspace, left_id)
-    right_record, right, _ = _load_run(workspace, right_id)
+    _, left, _ = _load_run(workspace, left_id)
+    _, right, _ = _load_run(workspace, right_id)
 
     def output_map(provenance: dict[str, Any]) -> dict[str, str]:
         mapped: dict[str, str] = {}
