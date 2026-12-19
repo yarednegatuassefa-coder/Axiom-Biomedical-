@@ -18,6 +18,7 @@ class SequenceQC:
     gc_percent: float | None
     ambiguous_count: int
     n_count: int
+    gap_count: int
     a_count: int
     c_count: int
     g_count: int
@@ -53,6 +54,7 @@ def profile_sequence(record: SequenceRecord) -> SequenceQC:
         gc_percent=(100.0 * gc_count / unambiguous_count) if unambiguous_count else None,
         ambiguous_count=sum(sequence.count(base) for base in AMBIGUOUS_DNA),
         n_count=sequence.count("N"),
+        gap_count=sequence.count("-"),
         a_count=counts["A"],
         c_count=counts["C"],
         g_count=counts["G"],
@@ -95,5 +97,6 @@ def profile_sequences(records: Iterable[SequenceRecord]) -> dict[str, object]:
         "maximum_length": max(lengths),
         "gc_percent": (100.0 * total_gc / total_unambiguous) if total_unambiguous else None,
         "ambiguous_bases": total_ambiguous,
+        "gap_bases": sum(record.sequence.count("-") for record in []),
         "duplicate_identifiers": sorted(duplicate_ids),
     }
