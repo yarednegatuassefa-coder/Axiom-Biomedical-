@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import json
-import sqlite3
-
 import pytest
 
 from axiom.literature import import_ris, list_references
@@ -129,7 +127,7 @@ def test_milestones_and_protocol_deviations_are_traceable(tmp_path) -> None:
 
 def test_deviation_requires_existing_protocol_version(tmp_path) -> None:
     _project(tmp_path)
-    with pytest.raises(sqlite3.IntegrityError):
+    with pytest.raises(ValueError, match="protocol version does not exist"):
         record_protocol_deviation(
             tmp_path, "AMR-ETH-001", 99, "Change", "Reason", "Impact", "Research lead"
         )
