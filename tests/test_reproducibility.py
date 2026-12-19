@@ -96,3 +96,17 @@ def test_provenance_records_inputs_and_runtime_fingerprint(tmp_path: Path) -> No
     assert provenance["inputs"][0]["dataset_id"] == "SYNTH-REPRO"
     assert len(provenance["runtime"]["dependency_fingerprint"]["sha256"]) == 64
     assert provenance["runtime"]["axiom_package_version"]
+
+
+def test_export_refuses_modified_output_artifact(tmp_path: Path) -> None:
+    workspace, run_id = _run(tmp_path)
+    provenance = json.loads(
+        (workspace / "artifacts" / run_id / f"{run_id}-provenance.json").read_text()
+    )
+    Path(provenance["outputs"][0]["path"]).write_text('{"tampered":true}', encoding="utf-8")
+    try:
+        export_experiment_package(workspace, run_id, tmp_path / "tampered.zip")
+    except ValueError as exc:
+        assert "output artifacts" in str(exc)
+    else:
+        raise AssertionError("Modified outputs must block experiment export.")
