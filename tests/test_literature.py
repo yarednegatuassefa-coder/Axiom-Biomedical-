@@ -237,3 +237,24 @@ def test_screening_queue_validates_stage_and_limit(tmp_path) -> None:
         screening_work_queue(tmp_path, stage="abstract")
     with pytest.raises(ValueError, match="limit"):
         screening_work_queue(tmp_path, limit=0)
+
+
+def test_new_review_decision_reopens_adjudicated_record(tmp_path) -> None:
+    import_ris(tmp_path, RIS)
+    reference_id = list_references(tmp_path)[0]["reference_id"]
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "include", "", "Reviewer A"
+    )
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "Wrong region", "Reviewer B"
+    )
+    record_screening_adjudication(
+        tmp_path, reference_id, "title_abstract", "include",
+        "Eligible region confirmed", "Senior adjudicator"
+    )
+    assert screening_work_queue(tmp_path)[0]["status"] == "adjudicated"
+    record_screening_decision(
+        tmp_path, reference_id, "title_abstract", "exclude", "New evidence", "Reviewer B"
+    )
+    assert screening_work_queue(tmp_path)[0]["status"] == "consensus_exclude"
+    assert screening_work_queue(tmp_path)[0]["adjudication"] is None
