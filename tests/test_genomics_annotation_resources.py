@@ -55,7 +55,7 @@ def test_registers_and_lists_annotation_resource_with_reference_binding(tmp_path
     )
     assert record["assembly_accession"] == "SYNTHETIC-ANN-1"
     assert record["reference_fasta_sha256"]
-    assert load_annotation_resources(registry)[0]["resource_id"] == "synthetic-gene-models"
+    assert load_annotation_resources(registry, reference_registry)[0]["resource_id"] == "synthetic-gene-models"
 
 
 def test_resource_id_cannot_be_rebound_to_different_content(tmp_path):
@@ -77,7 +77,7 @@ def test_detects_annotation_resource_mutation(tmp_path):
     register_annotation_resource(resource, _metadata(tmp_path), registry, reference_registry)
     resource.write_text("mutated\n", encoding="utf-8")
     with pytest.raises(ValueError, match="checksum changed"):
-        load_annotation_resources(registry)
+        load_annotation_resources(registry, reference_registry)
 
 
 def test_rejects_annotation_resource_for_unregistered_assembly(tmp_path):
