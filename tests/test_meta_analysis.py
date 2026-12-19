@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from axiom.literature.meta_analysis import run_inverse_variance_meta_analysis
+from axiom.meta_analysis import run_inverse_variance_meta_analysis
 
 
 def _write(path, rows, header="study_id,outcome,effect_measure,effect,standard_error"):
