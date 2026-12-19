@@ -15,7 +15,7 @@ Axiom builds trustworthy biomedical research infrastructure: reproducible data w
 6. AI may assist analysis; it cannot certify scientific validity or replace independent review.
 
 ## Current technical foundation
-Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation includes streaming plain/gzip FASTA, FASTQ and VCF parsing; IUPAC sequence validation; Phred+33 quality decoding; descriptive sequence QC; paired-end FASTQ integrity checks; deterministic Needleman–Wunsch global and Smith–Waterman local alignment; structural VCF validation; reference FASTA indexing; assembly provenance registration; indexed VCF REF-allele checks, and reference-aware per-allele minimal representation/left-alignment reports.
+Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation includes streaming plain/gzip FASTA, FASTQ and VCF parsing; IUPAC sequence validation; Phred+33 quality decoding; descriptive sequence QC; paired-end FASTQ integrity checks; deterministic Needleman–Wunsch global and Smith–Waterman local alignment; structural VCF validation; reference FASTA indexing; assembly provenance registration; indexed VCF REF-allele checks, reference-aware per-allele minimal representation/left-alignment reports, and an assembly-bound annotation resource registry.
 
 ## Quick start
 
@@ -38,6 +38,8 @@ axiom inspect-vcf --file examples/synthetic_variants.vcf
 axiom register-reference --fasta examples/synthetic_reference.fasta --metadata examples/synthetic_reference.metadata.json --registry build/references.json
 axiom validate-vcf-reference --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
 axiom normalize-vcf --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
+axiom register-annotation-resource --file examples/synthetic_annotation.gff3 --metadata examples/synthetic_annotation.metadata.json --registry build/annotations.json --reference-registry build/references.json
+axiom list-annotation-resources --registry build/annotations.json
 ```
 
 Reference indexing currently requires uncompressed FASTA with regular sequence line widths. It supports LF and CRLF and emits an FAI-compatible index. Registered assemblies are bound to FASTA SHA-256 checksums. VCF REF validation checks each record against the selected assembly; the v0.8 normalizer produces per-allele JSON reports but does not rewrite VCF genotype or INFO/FORMAT fields, annotate or interpret variants. The synthetic assembly is fabricated and must never be treated as a biological reference.
@@ -51,4 +53,4 @@ Reference indexing currently requires uncompressed FASTA with regular sequence l
 - .github/workflows/: CI.
 
 ## Limitations
-This is an early local workbench, not a hardened production biomedical platform, secure multi-user service, validated model, clinical system or proof of scientific validity. The included pairwise aligners are reference implementations for short sequences and testing. VCF validation is structural unless explicitly run against a registered reference assembly. No variant normalization, annotation, clinical interpretation or treatment recommendations are provided. Public reuse terms must be independently checked. Never commit patient-level, identifiable, confidential or licensed research data.
+This is an early local workbench, not a hardened production biomedical platform, secure multi-user service, validated model, clinical system or proof of scientific validity. The included pairwise aligners are reference implementations for short sequences and testing. VCF validation is structural unless explicitly run against a registered reference assembly. Normalization is currently a per-allele JSON report, not a rewritten VCF; the annotation registry records provenance and checksums but does not parse or interpret annotation data. No clinical interpretation or treatment recommendations are provided. Public reuse terms must be independently checked. Never commit patient-level, identifiable, confidential or licensed research data.
