@@ -165,6 +165,7 @@ def run_workflow(workspace: Path, workflow: dict[str, Any], workflow_file: Path)
         "completed_at": completed,
         "workflow_sha256": workflow_hash,
         "provenance_path": str(provenance_path),
+        "provenance_sha256": sha256_file(provenance_path),
         "summary_json": json.dumps({
             "step_count": len(step_results),
             "succeeded_steps": sum(step["status"] == "succeeded" for step in step_results),
