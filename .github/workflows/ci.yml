@@ -42,7 +42,7 @@ jobs:
       - name: Register synthetic annotation resource
         run: axiom register-annotation-resource --file examples/synthetic_annotation.gff3 --metadata examples/synthetic_annotation.metadata.json --registry build/annotations.json --reference-registry build/references.json > build/annotation-registration.json
       - name: Verify registered annotation resources
-        run: axiom list-annotation-resources --registry build/annotations.json > build/annotation-resources.json
+        run: axiom list-annotation-resources --registry build/annotations.json --reference-registry build/references.json > build/annotation-resources.json
       - name: Normalize synthetic VCF alleles
         run: axiom normalize-vcf --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001 > build/variant-normalization.json
       - name: Run synthetic local alignment
