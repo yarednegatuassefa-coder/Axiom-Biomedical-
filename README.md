@@ -15,7 +15,7 @@ Axiom builds trustworthy biomedical research infrastructure: reproducible data w
 6. AI may assist analysis; it cannot certify scientific validity or replace independent review.
 
 ## Current technical foundation
-Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation includes streaming plain/gzip FASTA, FASTQ and VCF parsing; IUPAC sequence validation; Phred+33 quality decoding; descriptive sequence QC; paired-end FASTQ integrity checks; deterministic Needleman–Wunsch global and Smith–Waterman local alignment; structural VCF validation; reference FASTA indexing; assembly provenance registration; and indexed VCF REF-allele checks.
+Axiom includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The genomics foundation includes streaming plain/gzip FASTA, FASTQ and VCF parsing; IUPAC sequence validation; Phred+33 quality decoding; descriptive sequence QC; paired-end FASTQ integrity checks; deterministic Needleman–Wunsch global and Smith–Waterman local alignment; structural VCF validation; reference FASTA indexing; assembly provenance registration; indexed VCF REF-allele checks, and reference-aware per-allele minimal representation/left-alignment reports.
 
 ## Quick start
 
@@ -37,9 +37,10 @@ axiom align-sequences --query examples/synthetic_sequences.fasta --target exampl
 axiom inspect-vcf --file examples/synthetic_variants.vcf
 axiom register-reference --fasta examples/synthetic_reference.fasta --metadata examples/synthetic_reference.metadata.json --registry build/references.json
 axiom validate-vcf-reference --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
+axiom normalize-vcf --file examples/synthetic_reference_check.vcf --registry build/references.json --assembly SYNTHETIC-AXIOM-001
 ```
 
-Reference indexing currently requires uncompressed FASTA with regular sequence line widths. It supports LF and CRLF and emits an FAI-compatible index. Registered assemblies are bound to FASTA SHA-256 checksums. VCF REF validation checks each record against the selected assembly; it does not normalize, left-align, annotate or interpret variants. The synthetic assembly is fabricated and must never be treated as a biological reference.
+Reference indexing currently requires uncompressed FASTA with regular sequence line widths. It supports LF and CRLF and emits an FAI-compatible index. Registered assemblies are bound to FASTA SHA-256 checksums. VCF REF validation checks each record against the selected assembly; the v0.8 normalizer produces per-allele JSON reports but does not rewrite VCF genotype or INFO/FORMAT fields, annotate or interpret variants. The synthetic assembly is fabricated and must never be treated as a biological reference.
 
 ## Repository layout
 - docs/: architecture, scientific governance, roadmap and technical guides.
