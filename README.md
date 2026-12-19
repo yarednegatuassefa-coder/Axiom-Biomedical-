@@ -17,15 +17,8 @@ Axiom builds trustworthy biomedical research infrastructure: reproducible data w
 ## Initial technical strategy
 Start with a reproducible, local-first Python research workbench and synthetic data. Add databases, orchestration, cloud compute, multi-omics connectors, and user interfaces only when a validated pilot requires them.
 
-## Repository layout
-- `docs/`: architecture, scientific governance, roadmap, data lifecycle.
-- `schemas/`: versioned research metadata contracts.
-- `src/axiom/`: CLI and manifest validation.
-- `tests/`: deterministic tests using synthetic fixtures only.
-- `examples/`: synthetic dataset manifest.
-- `.github/workflows/`: CI.
-
 ## Quick start
+
 ```bash
 python -m venv .venv
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
@@ -33,7 +26,18 @@ python -m venv .venv
 python -m pip install -e ".[dev]"
 pytest
 axiom validate-manifest examples/synthetic_dataset.manifest.json
+axiom run-synthetic-demo --manifest examples/synthetic_dataset.manifest.json --output-dir build/demo
 ```
+
+See [the synthetic pipeline guide](docs/synthetic-pipeline.md) for outputs and limitations.
+
+## Repository layout
+- `docs/`: architecture, scientific governance, roadmap, data lifecycle and execution guide.
+- `schemas/`: versioned research metadata contracts.
+- `src/axiom/`: CLI, manifest validation and synthetic pipeline.
+- `tests/`: deterministic tests using synthetic fixtures only.
+- `examples/`: synthetic dataset manifest.
+- `.github/workflows/`: CI.
 
 ## Limitations
 This scaffold is not a biomedical analysis platform, clinical system, validated model, secure production data service, or proof of scientific validity. The manifest validator checks structure and basic policy fields only. It does not verify consent, legal authority, de-identification, data quality, or scientific correctness.
