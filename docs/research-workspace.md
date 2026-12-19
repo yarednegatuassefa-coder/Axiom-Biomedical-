@@ -126,3 +126,33 @@ dimensions match. This remains a byte-level software execution assessment, not i
 scientific replication or validation. It cannot account for unrecorded hardware behavior,
 native libraries, OS services, external executables, nondeterministic hardware, or other
 unobserved environmental state.
+
+
+## Literature Intelligence and Evidence Workspace
+
+The browser Literature & Evidence Workspace imports RIS bibliography exports (maximum 25 MiB)
+into a separate local SQLite database, `~/.axiom/workbench/literature.sqlite3`. Each import
+batch records the source filename, SHA-256, timestamp, record counts, and per-record outcome.
+Original RIS record text is retained with imported references.
+
+Deduplication uses normalized DOI when present. Without a DOI, Axiom uses a heuristic based on
+normalized title, publication year, and first author. This heuristic can produce false matches
+or miss duplicates; review ambiguous records before screening. Importing references does not
+perform a live search of PubMed, Crossref, Europe PMC, or other bibliographic services.
+
+The workspace records append-only title/abstract and full-text screening decisions with
+reviewer identity, decision, timestamp, and exclusion rationale. It supports include, exclude,
+and maybe decisions. It also records structured human-entered evidence extractions with a
+source locator, verbatim excerpt, extractor identity, and draft/verified review status.
+Screening and extraction history are retained rather than overwritten.
+
+The CSV evidence matrix exports the current reference metadata, latest screening decisions,
+and latest extraction record for each reference. This is a working evidence-management
+foundation, not a complete systematic-review platform: it does not implement multi-reviewer
+conflict resolution, risk-of-bias instruments, automated full-text retrieval, protocol
+registration, PRISMA flow accounting, meta-analysis, or certainty grading.
+
+A reviewer marking an extraction as **verified** is recording that reviewer's check; Axiom
+does not independently verify the underlying scientific claim. Bibliographic metadata and
+source excerpts should be checked against the original publication. No clinical or treatment
+recommendations are generated.

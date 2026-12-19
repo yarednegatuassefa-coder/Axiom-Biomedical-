@@ -18,6 +18,15 @@ from axiom.genomics.reference import register_reference as register_reference_en
 from axiom.genomics.sequence_io import DNA_IUPAC, iter_sequences
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.vcf import inspect_vcf
+from axiom.literature import (
+    export_evidence_csv,
+    import_ris,
+    list_extractions,
+    list_references,
+    literature_summary,
+    record_evidence_extraction,
+    record_screening_decision,
+)
 from axiom.registry import (
     list_datasets,
     list_runs,
@@ -318,6 +327,35 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError, RuntimeError) as exc:
                 self._json(400, {"error": str(exc)})
             return
+        if route == "/api/literature/references":
+            try:
+                self._json(200, {
+                    "references": list_references(WORKSPACE_ROOT),
+                    "summary": literature_summary(WORKSPACE_ROOT),
+                })
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/literature/extractions":
+            try:
+                self._json(200, {"extractions": list_extractions(WORKSPACE_ROOT)})
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/literature/export.csv":
+            try:
+                body = export_evidence_csv(WORKSPACE_ROOT).encode("utf-8-sig")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Content-Disposition", 'attachment; filename="axiom-evidence-matrix.csv"')
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+            except (OSError, ValueError, RuntimeError) as exc:
+                self._json(400, {"error": str(exc)})
+            return
         if route == "/api/datasets":
             try:
                 self._json(200, {"datasets": list_datasets(WORKSPACE_ROOT)})
@@ -365,7 +403,8 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": "reference", "name": "Reference Registry", "status": "Operational", "scope": "Register small FASTA assemblies, verify checksums and validate VCF REF alleles"},
                     {"id": "annotation", "name": "Annotation Inspector", "status": "Operational", "scope": "GFF3/GTF structural and coordinate inspection against registered assemblies"},
                     {"id": "benchmarks", "name": "Benchmark Centre", "status": "CLI/CI reports", "scope": "Synthetic differential benchmarks; not biological validation"},
-                    {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"}
+                    {"id": "research_workspace", "name": "Research Workspace", "status": "Operational", "scope": "Register synthetic/public CSV datasets, inspect registry and execute allowlisted CSV profiling workflows"},
+                    {"id": "literature", "name": "Literature & Evidence Workspace", "status": "Operational", "scope": "RIS ingestion, DOI/title-year-author deduplication, screening history, source-anchored extraction and CSV export"}
                 ],
                 "safety": "Local-only interface. Analysis uploads are processed in temporary directories and deleted after each run. Explicitly registered reference FASTA and synthetic/public CSV dataset files are retained locally with checksums. Do not upload identifiable, restricted, confidential or unauthorized data."
             })
@@ -388,7 +427,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
-        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun"}:
+        if route not in {"/api/run", "/api/datasets", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract"}:
             self.send_error(404)
             return
         length = self.headers.get("Content-Length")
@@ -402,7 +441,23 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(int(length)))
             if not isinstance(payload, dict):
                 raise TypeError("Request body must be a JSON object.")
-            if route == "/api/runs/compare":
+            if route == "/api/literature/import-ris":
+                ris_text = payload.get("ris_text")
+                if not isinstance(ris_text, str):
+                    raise TypeError("RIS content must be text.")
+                result = import_ris(WORKSPACE_ROOT, ris_text, payload.get("source_name", "literature.ris"))
+            elif route == "/api/literature/screen":
+                result = record_screening_decision(
+                    WORKSPACE_ROOT, payload.get("reference_id"), payload.get("stage"),
+                    payload.get("decision"), payload.get("reason", ""), payload.get("reviewer"),
+                )
+            elif route == "/api/literature/extract":
+                result = record_evidence_extraction(
+                    WORKSPACE_ROOT, payload.get("reference_id"), payload.get("fields"),
+                    payload.get("evidence_location"), payload.get("verbatim_excerpt"),
+                    payload.get("extractor"), payload.get("verification_status", "draft"),
+                )
+            elif route == "/api/runs/compare":
                 result = compare_runs(WORKSPACE_ROOT, payload.get("left_run_id"), payload.get("right_run_id"))
             elif route == "/api/runs/rerun":
                 result = rerun_workflow_from_snapshot(WORKSPACE_ROOT, payload.get("run_id"))
