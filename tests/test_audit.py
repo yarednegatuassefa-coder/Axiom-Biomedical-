@@ -214,7 +214,12 @@ def test_interrupted_run_is_recovered_and_can_be_inspected_and_rerun(tmp_path: P
     import sqlite3
 
     from axiom.audit import get_run_detail, verify_run_integrity
-    from axiom.registry import get_dataset, record_workflow_run_start, recover_interrupted_runs, sha256_file
+    from axiom.registry import (
+        get_dataset,
+        record_workflow_run_start,
+        recover_interrupted_runs,
+        sha256_file,
+    )
     from axiom.reproducibility import rerun_workflow_from_snapshot, verify_workflow_snapshot
 
     workspace = tmp_path / "workbench"
@@ -282,8 +287,8 @@ def test_interrupted_run_is_recovered_and_can_be_inspected_and_rerun(tmp_path: P
 def test_recovery_finalizes_provenance_written_before_process_termination(tmp_path: Path) -> None:
     import sqlite3
 
-    from axiom.registry import record_workflow_run_start, recover_interrupted_runs, sha256_file
     from axiom.audit import verify_run_integrity
+    from axiom.registry import record_workflow_run_start, recover_interrupted_runs, sha256_file
 
     workspace = tmp_path / "workbench"
     run_id = "c" * 24
@@ -321,7 +326,7 @@ def test_recovery_finalizes_provenance_written_before_process_termination(tmp_pa
 
  
 def test_recovery_does_not_mark_runs_from_current_process_as_interrupted(tmp_path: Path) -> None:
-    from axiom.registry import record_workflow_run_start, recover_interrupted_runs, list_runs
+    from axiom.registry import list_runs, record_workflow_run_start, recover_interrupted_runs
 
     workspace = tmp_path / "workbench"
     run_id = "d" * 24
