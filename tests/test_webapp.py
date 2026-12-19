@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+from pathlib import Path
 
 import pytest
 
@@ -120,7 +121,7 @@ def test_workspace_registers_dataset_and_runs_allowlisted_csv_profile(tmp_path, 
         "created_at": "2026-12-19T00:00:00Z",
         "created_by": "Axiom test suite",
     }
-    dataset = register = webapp.register_workspace_dataset({
+    dataset = webapp.register_workspace_dataset({
         "manifest": manifest,
         "file": upload("measurements.csv", b"sample,value\nS1,10\nS2,\nS3,14\n"),
     })
