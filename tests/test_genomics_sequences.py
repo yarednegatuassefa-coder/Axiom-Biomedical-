@@ -24,7 +24,7 @@ def test_fasta_rejects_invalid_symbols():
 
 
 def test_fasta_accepts_alignment_gap_symbols():
-    record = list(iter_fasta(StringIO(">aligned\nACGT.-\n")))[0]
+    record = next(iter_fasta(StringIO(">aligned\nACGT.-\n")))
     assert record.sequence == "ACGT--"
 
 
@@ -56,7 +56,7 @@ def test_fastq_rejects_invalid_quality_characters():
 
 
 def test_sequence_qc_excludes_ambiguous_bases_from_gc_denominator():
-    record = list(iter_fasta(StringIO(">sample\nACGTRYN\n")))[0]
+    record = next(iter_fasta(StringIO(">sample\nACGTRYN\n")))
     qc = profile_sequence(record)
     assert qc.length == 7
     assert qc.gc_count == 2
@@ -67,7 +67,7 @@ def test_sequence_qc_excludes_ambiguous_bases_from_gc_denominator():
 
 
 def test_fastq_quality_statistics():
-    record = list(iter_fastq(StringIO("@read\nACGT\n+\n!5?I\n")))[0]
+    record = next(iter_fastq(StringIO("@read\nACGT\n+\n!5?I\n")))
     qc = profile_sequence(record)
     assert qc.mean_phred == pytest.approx(22.5)
     assert qc.median_phred == pytest.approx(25.0)
@@ -91,7 +91,7 @@ def test_collection_profile_rejects_empty_collection():
 def test_rna_qc_counts_uracil_in_canonical_denominator():
     from axiom.genomics.sequence_io import RNA_IUPAC
 
-    record = list(iter_fasta(StringIO(">rna\nACGU\n"), alphabet=RNA_IUPAC))[0]
+    record = next(iter_fasta(StringIO(">rna\nACGU\n"), alphabet=RNA_IUPAC))
     qc = profile_sequence(record)
     assert qc.gc_percent == pytest.approx(50.0)
     assert qc.u_count == 1
