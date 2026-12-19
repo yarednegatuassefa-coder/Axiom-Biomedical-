@@ -1,13 +1,14 @@
 from __future__ import annotations
 
+import importlib
 import json
 import sqlite3
 
 import pytest
 
-from axiom.ai import local_research
 from axiom.literature import import_ris, list_references, record_evidence_extraction
 
+local_research = importlib.import_module("axiom.ai.local_research")
 
 RIS = """TY  - JOUR
 TI  - Antimicrobial resistance surveillance in Ethiopia
