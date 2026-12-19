@@ -14,8 +14,8 @@ Axiom builds trustworthy biomedical research infrastructure: reproducible data w
 5. No clinical decision-support or medical-device claims without qualified regulatory assessment and authorization.
 6. AI may assist analysis; it cannot certify scientific validity or replace independent review.
 
-## Initial technical strategy
-Start with a reproducible, local-first Python research workbench and synthetic data. Add databases, orchestration, cloud compute, multi-omics connectors, and user interfaces only when a validated pilot requires them.
+## Current technical foundation
+Axiom now includes a local-first research workbench with a SQLite metadata registry, dataset checksums, an allowlisted workflow runner, CSV profiling, JSON artifacts, provenance records and audit events. The workflow runner does not execute arbitrary code.
 
 ## Quick start
 
@@ -27,19 +27,27 @@ python -m pip install -e ".[dev]"
 pytest
 axiom validate-manifest examples/synthetic_dataset.manifest.json
 axiom run-synthetic-demo --manifest examples/synthetic_dataset.manifest.json --output-dir build/demo
+axiom init-workspace ./axiom-workspace
+axiom register-dataset --workspace ./axiom-workspace --manifest examples/synthetic_dataset.manifest.json --file build/demo/synthetic_observations.csv
+axiom list-datasets --workspace ./axiom-workspace
 ```
 
-See [the synthetic pipeline guide](docs/synthetic-pipeline.md) for outputs and limitations.
+The example workflow expects a dataset registered with ID SYNTH-001:
+
+```bash
+axiom run-workflow --workspace ./axiom-workspace --workflow examples/workflows/csv-profile.workflow.json
+axiom list-runs --workspace ./axiom-workspace
+```
+
+See docs/research-workbench.md for implementation boundaries and limitations.
 
 ## Repository layout
-- `docs/`: architecture, scientific governance, roadmap, data lifecycle and execution guide.
-- `schemas/`: versioned research metadata contracts.
-- `src/axiom/`: CLI, manifest validation and synthetic pipeline.
-- `tests/`: deterministic tests using synthetic fixtures only.
-- `examples/`: synthetic dataset manifest.
-- `.github/workflows/`: CI.
+- docs/: architecture, scientific governance, roadmap, data lifecycle and workbench guide.
+- schemas/: versioned research metadata contracts.
+- src/axiom/: CLI, manifest validation, registry, workflow engine and synthetic pipeline.
+- tests/: deterministic tests using synthetic fixtures only.
+- examples/: synthetic manifest and workflow.
+- .github/workflows/: CI.
 
 ## Limitations
-This scaffold is not a biomedical analysis platform, clinical system, validated model, secure production data service, or proof of scientific validity. The manifest validator checks structure and basic policy fields only. It does not verify consent, legal authority, de-identification, data quality, or scientific correctness.
-
-Never commit patient-level, identifiable, confidential, or licensed research data.
+This is an early local workbench, not a hardened production biomedical platform, secure multi-user service, validated model, clinical system or proof of scientific validity. Only synthetic and public dataset classifications are accepted by the registry; public reuse terms must still be independently checked. Never commit patient-level, identifiable, confidential or licensed research data.
