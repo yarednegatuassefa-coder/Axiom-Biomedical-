@@ -17,6 +17,7 @@ from axiom.genomics.sequence_io import DNA_IUPAC, RNA_IUPAC, iter_sequences, val
 from axiom.genomics.sequence_qc import profile_sequences
 from axiom.genomics.variant_normalization import normalize_vcf_alleles
 from axiom.genomics.vcf import inspect_vcf
+from axiom.genomics.vcf_emission import emit_normalized_vcf
 from axiom.registry import connect_registry, list_datasets, list_runs, register_dataset, sha256_file
 from axiom.workflow import run_workflow
 
@@ -133,6 +134,13 @@ def main() -> int:
     normalize.add_argument("--file", type=Path, required=True)
     normalize.add_argument("--registry", type=Path, required=True)
     normalize.add_argument("--assembly", required=True)
+
+    emit_vcf = sub.add_parser("emit-normalized-vcf", help="Split and emit reference-normalized biallelic VCF records")
+    emit_vcf.add_argument("--file", type=Path, required=True)
+    emit_vcf.add_argument("--registry", type=Path, required=True)
+    emit_vcf.add_argument("--assembly", required=True)
+    emit_vcf.add_argument("--output", type=Path, required=True)
+    emit_vcf.add_argument("--provenance", type=Path)
 
     register_annotation = sub.add_parser("register-annotation-resource", help="Register a versioned annotation file and bind it to a reference assembly")
     register_annotation.add_argument("--file", type=Path, required=True)
@@ -272,6 +280,13 @@ def main() -> int:
 
         if args.command == "normalize-vcf":
             result = normalize_vcf_alleles(args.file, args.registry, args.assembly)
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "emit-normalized-vcf":
+            result = emit_normalized_vcf(
+                args.file, args.registry, args.assembly, args.output, args.provenance
+            )
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
