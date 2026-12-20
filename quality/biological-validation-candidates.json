@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "status_policy": "Candidates are research leads only. No candidate is an accepted validation fixture until exact files, release/version, provenance, reuse terms, independent expected-output method and qualified human review are verified and recorded in quality/scientific-validation-register.json.",
+  "candidates": [
+    {
+      "candidate_id": "GIAB-HG002-SMALLVARIANT-V5",
+      "provider": "National Institute of Standards and Technology (NIST), Genome in a Bottle Consortium",
+      "dataset": "HG002 v5.0q small-variant benchmark",
+      "release": "v5.0q; NIST page reports release during Nov 2025–Oct 2026 update window",
+      "source_url": "https://www.nist.gov/programs-projects/genome-bottle",
+      "related_reference": "GRCh38 or the matching T2T-HG002 assembly; select only the exact assembly specified by the dataset README",
+      "proposed_capabilities": [
+        "vcf_reference_validation",
+        "vcf_normalization",
+        "variant_representation_equivalence"
+      ],
+      "proposed_validation": "Use the benchmark VCF and its matching reference/regions as an external biological dataset. Compare Axiom's reference validation and normalized allele representation with independently pinned tools (for example bcftools norm and GA4GH benchmarking tools). Evaluate only the declared regions and variant classes. Do not treat the benchmark VCF as a complete universal truth set.",
+      "provenance_requirements": [
+        "Record exact release directory and file names",
+        "Record retrieval UTC timestamp and original source URLs",
+        "Capture README and citation requirements",
+        "Record reference assembly accession/version and checksum",
+        "Record each downloaded file SHA-256"
+      ],
+      "reuse_assessment": "NIST encourages use of GIAB data in publications without publication embargo and requests citations. Exact file-level redistribution/repository-commit permission has not yet been independently confirmed; do not commit downloaded files until terms and README are reviewed.",
+      "permission_status": "pending_item_level_review",
+      "human_review_status": "not_requested",
+      "priority": "P0",
+      "decision": "candidate_only"
+    },
+    {
+      "candidate_id": "GIAB-HG002-SEQUENCING-DATA",
+      "provider": "National Institute of Standards and Technology (NIST), Genome in a Bottle Consortium",
+      "dataset": "HG002 short-read and other sequencing data linked from GIAB",
+      "release": "Select exact run/accession and technology after checking the GIAB data index",
+      "source_url": "https://www.nist.gov/programs-projects/genome-bottle",
+      "proposed_capabilities": [
+        "sequence_qc",
+        "alignment"
+      ],
+      "proposed_validation": "Potential biological input material for sequence parsing and alignment workflow characterization. It is not, by itself, a gold-standard pairwise alignment answer. Any alignment accuracy claim needs a defined truth target, region scope, independent reference method and qualified reviewer.",
+      "provenance_requirements": [
+        "Record exact BioProject/SRA accession and run accession",
+        "Record library, platform, read layout and reference assembly",
+        "Record data release and consent/use statement",
+        "Record exact file checksums and retrieval date"
+      ],
+      "reuse_assessment": "GIAB states most sequencing data are publicly available without publication embargo. This does not replace item-level review of the selected run's metadata, consent/use scope and redistribution terms.",
+      "permission_status": "pending_item_level_review",
+      "human_review_status": "not_requested",
+      "priority": "P1",
+      "decision": "candidate_only"
+    },
+    {
+      "candidate_id": "NCBI-GENBANK-REFERENCE-SEQUENCE",
+      "provider": "NCBI GenBank / INSDC",
+      "dataset": "Individually selected public nucleotide records",
+      "release": "Accession-specific; must record versioned accession (for example accession.version)",
+      "source_url": "https://www.ncbi.nlm.nih.gov/genbank/about/",
+      "proposed_capabilities": [
+        "sequence_qc",
+        "alignment",
+        "reference_parsing"
+      ],
+      "proposed_validation": "Possible source of biological sequence records for input parsing and alignment case design. Select records only after checking submitter notes, accession version, organism/sequence context and any third-party rights claims.",
+      "provenance_requirements": [
+        "Record accession.version and retrieval date",
+        "Archive GenBank flatfile metadata needed to reproduce selection",
+        "Record submitter/source and feature context",
+        "Record checksum"
+      ],
+      "reuse_assessment": "NCBI states it places no restrictions on molecular data use, but also warns submitters or countries of origin may assert rights and NCBI cannot grant unrestricted permission. Therefore each accession requires a documented rights review; no blanket clearance is asserted.",
+      "permission_status": "pending_accession_level_review",
+      "human_review_status": "not_requested",
+      "priority": "P2",
+      "decision": "candidate_only"
+    }
+  ],
+  "explicit_exclusions": [
+    "Controlled-access human genomic data (including dbGaP-controlled records)",
+    "Private, withdrawn, suppressed or embargoed records",
+    "Patient-level, identifiable, de-identified participant or confidential datasets",
+    "Any file whose redistribution or repository storage rights are unclear",
+    "Any dataset used to claim clinical performance without a separately approved clinical validation protocol"
+  ]
+}
