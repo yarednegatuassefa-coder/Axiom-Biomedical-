@@ -14,7 +14,8 @@ def test_summarize_alignment_report_counts_comparisons_and_mismatches(tmp_path) 
         "status": "passed",
         "comparisons": 15376,
         "mismatch_count": 0,
-        "tool_versions": {"biopython": "1.85"},
+        "biopython_version": "1.85",
+        "sequence_alphabet": "AC",
         "scope": ["short synthetic sequences"],
     }), encoding="utf-8")
 
