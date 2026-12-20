@@ -24,29 +24,35 @@ jobs:
         run: ruff check . --output-format=json > build/ruff-report.json
       - name: Test
         run: pytest --junitxml=build/pytest-report.xml
-      - name: Summarize test results
+      - name: Summarize test results and capability triage
         if: always()
         run: |
+          python scripts/summarize_test_evidence.py \
+            --junit build/pytest-report.xml \
+            --output build/test-triage.json
           python - <<'PY'
+          import json
           import os
-          import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          report = Path("build/pytest-report.xml")
-          if not report.exists():
-              summary = "Pytest did not produce a JUnit report."
-          else:
-              root = ET.parse(report).getroot()
-              suites = [root] if root.tag == "testsuite" else list(root.findall("testsuite"))
-              totals = {key: sum(int(suite.attrib.get(key, 0)) for suite in suites)
-                        for key in ("tests", "failures", "errors", "skipped")}
-              totals["passed"] = totals["tests"] - totals["failures"] - totals["errors"] - totals["skipped"]
-              summary = (
-                  "| Metric | Result |\\n|---|---:|\\n"
-                  + "".join(f"| {key.title()} | {value} |\\n" for key, value in totals.items())
-              )
+          report = json.loads(Path("build/test-triage.json").read_text(encoding="utf-8"))
+          lines = [
+              "## Axiom test evidence",
+              "",
+              f"- Tests: {report['test_count']}",
+              f"- Passed: {report['passed']}",
+              f"- Failures: {report['failures']}",
+              f"- Errors: {report['errors']}",
+              f"- Skipped: {report['skipped']}",
+              f"- Capabilities with failed tests: {len(report['capabilities_with_failures'])}",
+              f"- Unmapped failures: {len(report['unmapped_failures'])}",
+              "",
+              "Failed tests are regression signals requiring triage, not automatically confirmed defects.",
+          ]
+          for item in report["capabilities_with_failures"]:
+              lines.append(f"- {item['id']} ({item['name']}): {item['failed_test_count']} failed test(s)")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
-              stream.write("## Axiom test evidence\\n\\n" + summary + "\\n")
+              stream.write("\n".join(lines) + "\n")
           PY
       - name: Upload test and lint evidence
         if: always()
@@ -56,6 +62,7 @@ jobs:
           path: |
             build/pytest-report.xml
             build/ruff-report.json
+            build/test-triage.json
           if-no-files-found: warn
           retention-days: 30
       - name: Validate synthetic manifest
