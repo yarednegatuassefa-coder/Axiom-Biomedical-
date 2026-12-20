@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -51,8 +52,10 @@ def validate_issue_register(path: Path) -> dict[str, Any]:
                 f"issues[{index}] missing required fields: {sorted(missing)}"
             )
         identifier = issue["id"]
-        if not isinstance(identifier, str) or not identifier.strip():
-            raise ValueError(f"issues[{index}].id must be a non-empty string")
+        if not isinstance(identifier, str) or not re.fullmatch(
+            r"AXM-[0-9]{4}", identifier
+        ):
+            raise ValueError(f"issues[{index}].id must match AXM-0000")
         if identifier in identifiers:
             raise ValueError(f"Duplicate issue id: {identifier}")
         identifiers.add(identifier)
