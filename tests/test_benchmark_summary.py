@@ -52,7 +52,7 @@ def test_summarize_vcf_report_counts_field_differences(tmp_path) -> None:
     assert result["status"] == "failed"
     assert result["comparison_count"] == 2
     assert result["matched_comparisons"] == 1
-    assert result["failed_comparisons"] == 1
+    assert result["failed_acceptance_comparisons"] == 1
     assert result["mismatch_records"] == 3
 
 
@@ -75,6 +75,32 @@ def test_summary_aggregates_reports_without_claiming_scientific_validation(tmp_p
     assert summary["summary"]["failed"] == 1
     assert summary["summary"]["comparisons"] == 2
     assert "not biological or clinical validation" in summary["interpretation"]
+
+
+def test_diagnostic_only_differences_do_not_fail_acceptance(tmp_path) -> None:
+    path = tmp_path / "semantic.json"
+    path.write_text(json.dumps({
+        "benchmark": "semantic",
+        "comparisons": [
+            {"tool": "bcftools", "match": True, "role": "acceptance_oracle_for_this_fixture"},
+            {
+                "tool": "vt",
+                "match": False,
+                "role": "diagnostic_only",
+                "missing_from_tool": [{"position": 20}],
+                "extra_in_tool": [],
+            },
+        ],
+        "acceptance_policy": "Only bcftools comparison is the release gate.",
+    }), encoding="utf-8")
+
+    result = summarize_report(path)
+
+    assert result["status"] == "passed"
+    assert result["passed_acceptance_comparisons"] == 1
+    assert result["failed_acceptance_comparisons"] == 0
+    assert result["diagnostic_mismatches"] == 1
+    assert result["mismatch_records"] == 1
 
 
 def test_summary_requires_reports_and_comparison_list(tmp_path) -> None:
