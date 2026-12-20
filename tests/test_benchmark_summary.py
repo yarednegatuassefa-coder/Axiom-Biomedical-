@@ -109,5 +109,5 @@ def test_summary_requires_reports_and_comparison_list(tmp_path) -> None:
 
     path = tmp_path / "invalid.json"
     path.write_text(json.dumps({"comparisons": {}}), encoding="utf-8")
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         summarize_report(path)
