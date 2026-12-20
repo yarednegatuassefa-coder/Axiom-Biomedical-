@@ -45,6 +45,12 @@ def summarize_report(path: Path) -> dict[str, Any]:
     status = report.get("status")
     if status not in {"passed", "failed"}:
         status = "passed" if acceptance_count and not failed_acceptance else "failed"
+    tool_versions = report.get("tool_versions", {})
+    if not tool_versions and report.get("biopython_version"):
+        tool_versions = {"biopython": report["biopython_version"]}
+    fixture_classification = report.get("fixture_classification")
+    if not fixture_classification and report.get("sequence_alphabet"):
+        fixture_classification = "exhaustive_short_synthetic_sequences"
     return {
         "benchmark": report.get("benchmark", path.stem),
         "report_file": path.name,
@@ -56,10 +62,8 @@ def summarize_report(path: Path) -> dict[str, Any]:
         "diagnostic_comparisons": len(diagnostic),
         "diagnostic_mismatches": len(diagnostic_mismatches),
         "mismatch_records": mismatch_records,
-        "tool_versions": report.get("tool_versions", {}),
-        "fixture_classification": report.get(
-            "fixture_classification", "synthetic_or_not_declared"
-        ),
+        "tool_versions": tool_versions,
+        "fixture_classification": fixture_classification or "synthetic_or_not_declared",
         "scope": report.get("scope", report.get("limitations", [])),
     }
 
