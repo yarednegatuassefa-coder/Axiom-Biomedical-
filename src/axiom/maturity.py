@@ -5,6 +5,7 @@ Test-file mappings mean tests exist; they do not imply that tests passed.
 """
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 from typing import Any
 
@@ -163,10 +164,54 @@ def get_maturity_report() -> dict[str, Any]:
             if not checkout_available
             else "missing" if missing else "mapped"
         )
+        test_evidence = []
+        if checkout_available:
+            for filename in item["test_files"]:
+                path = tests_root / filename
+                if not path.is_file():
+                    continue
+                try:
+                    tree = ast.parse(path.read_text(encoding="utf-8"), filename=filename)
+                except (OSError, UnicodeError, SyntaxError) as exc:
+                    test_evidence.append({
+                        "file": filename,
+                        "functions": [],
+                        "parse_error": type(exc).__name__,
+                    })
+                    continue
+                functions = []
+                for node in ast.walk(tree):
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        if node.name.startswith("test_"):
+                            functions.append({
+                                "name": node.name,
+                                "line": node.lineno,
+                                "class": next(
+                                    (
+                                        parent.name for parent in ast.walk(tree)
+                                        if isinstance(parent, ast.ClassDef)
+                                        and node in parent.body
+                                    ),
+                                    None,
+                                ),
+                            })
+                test_evidence.append({
+                    "file": filename,
+                    "functions": sorted(functions, key=lambda entry: entry["line"]),
+                    "parse_error": None,
+                })
+        function_count = sum(len(entry["functions"]) for entry in test_evidence)
         records.append({
             **item,
             "test_mapping": mapping,
             "missing_test_files": missing,
+            "test_evidence": test_evidence,
+            "test_function_count": function_count,
+            "test_function_mapping": (
+                "mapped" if function_count else
+                "no_test_functions_found" if checkout_available and not missing else
+                "not_available"
+            ),
             "test_result": "not_available_at_runtime",
             "test_pass_claimed": False,
         })
@@ -178,6 +223,8 @@ def get_maturity_report() -> dict[str, Any]:
             "test_checkout_available": checkout_available,
             "with_test_mapping": sum(r["test_mapping"] == "mapped" for r in records),
             "missing_test_mappings": sum(r["test_mapping"] == "missing" for r in records),
+            "mapped_test_functions": sum(r["test_function_count"] for r in records),
+            "capabilities_with_test_functions": sum(r["test_function_count"] > 0 for r in records),
             "independently_validated": sum(
                 r["scientific_validation"] == "independently_validated" for r in records
             ),
