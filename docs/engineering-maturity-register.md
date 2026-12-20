@@ -1,0 +1,56 @@
+# Engineering maturity register
+
+## Purpose
+
+The local workbench exposes `GET /api/maturity` and renders the response in the Engineering Maturity Register. The register is an evidence index, not a percentage-complete score or a certification.
+
+## Evidence dimensions
+
+Each capability record has four independent dimensions:
+
+- **Implementation:** the repository's declared implementation state. This is a maintained engineering assertion, not an automated code-quality judgment.
+- **Test mapping:** whether the named test files exist in the source checkout. A mapped file does not prove that a test ran or passed.
+- **Benchmark evidence:** the class of software evidence currently associated with the capability (for example, synthetic regression or differential comparison).
+- **Scientific validation:** whether independent scientific validation has been recorded. The current register intentionally does not claim independent validation for computational capabilities.
+
+Each record also carries a boundary statement describing what the capability does not establish.
+
+## Runtime behaviour
+
+The API checks the existence of mapped test files relative to the installed source checkout. It deliberately reports runtime test results as `not_available_at_runtime`; CI results remain in GitHub Actions and its retained artifacts. It does not scrape GitHub or infer CI status from the existence of a test file.
+
+The summary counts:
+- registered capabilities;
+- capabilities whose mapped test files are present;
+- missing test mappings;
+- capabilities explicitly marked independently validated.
+
+## Evidence hierarchy
+
+1. Source implementation and documented intended scope.
+2. Focused unit and integration tests.
+3. Reproducible synthetic fixtures and regression tests.
+4. Differential benchmarks against pinned independent software.
+5. Independently reviewed biological/reference fixtures.
+6. Independent scientific review and external replication.
+7. Prospective institutional validation, where relevant and authorized.
+
+Evidence at one level does not automatically establish the next. Passing software tests is not proof of biological validity. Differential agreement on synthetic data is not clinical validation.
+
+## Updating the register
+
+When a capability changes:
+1. Update its record in `src/axiom/maturity.py`.
+2. Add or update focused tests and benchmark evidence.
+3. Keep the boundary statement accurate.
+4. Do not mark scientific validation complete without documented independent review and a traceable evidence record.
+5. Confirm CI results in GitHub Actions before describing the change as passing.
+
+## Current limitations
+
+- Implementation states are maintained declarations, not inferred from static analysis.
+- Test mappings are file-level and do not yet identify individual test functions or measured coverage.
+- Runtime test outcomes are not connected to the local dashboard.
+- Benchmark evidence labels do not contain benchmark result metrics.
+- No capability is currently marked independently scientifically validated.
+- No clinical intended use is claimed or enabled by this register.
