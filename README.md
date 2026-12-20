@@ -135,3 +135,13 @@ Axiom computes inverse-variance fixed-effect and DerSimonian-Laird random-effect
 estimates from comparable study-level effects and standard errors. This is not a substitute
 for protocol-driven evidence appraisal. See
 [docs/effect-size-meta-analysis.md](docs/effect-size-meta-analysis.md).
+
+## Scientific validation evidence
+
+A controlled evidence register tracks candidate reference fixtures, source/version and reuse permissions, SHA-256 checksums, expected outputs, independent reviewer attestations and discrepancy adjudication. It is intentionally empty until genuine evidence is reviewed. Validate it with:
+
+```bash
+python scripts/validate_scientific_validation.py quality/scientific-validation-register.json --repo-root .
+```
+
+The validator verifies declared provenance and file integrity; it does not prove biological correctness, reviewer identity, clinical validity or regulatory suitability. See [docs/scientific-validation-evidence.md](docs/scientific-validation-evidence.md).
