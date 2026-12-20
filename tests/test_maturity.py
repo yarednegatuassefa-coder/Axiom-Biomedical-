@@ -34,3 +34,30 @@ def test_maturity_report_exposes_limits_and_evidence_per_capability() -> None:
         assert record["benchmark_evidence"]
         assert record["scientific_validation"]
         assert record["known_boundary"]
+
+def test_maturity_report_maps_individual_test_functions() -> None:
+    report = get_maturity_report()
+
+    assert report["summary"]["mapped_test_functions"] > 0
+    assert report["summary"]["capabilities_with_test_functions"] == len(report["records"])
+    for record in report["records"]:
+        assert record["test_function_count"] > 0
+        assert record["test_function_mapping"] == "mapped"
+        assert len(record["test_evidence"]) == len(record["test_files"])
+        assert all(item["parse_error"] is None for item in record["test_evidence"])
+        assert all(item["functions"] for item in record["test_evidence"])
+        assert all(
+            function["name"].startswith("test_") and function["line"] > 0
+            for item in record["test_evidence"]
+            for function in item["functions"]
+        )
+
+
+def test_maturity_function_count_matches_exposed_test_names() -> None:
+    report = get_maturity_report()
+
+    for record in report["records"]:
+        exposed_count = sum(
+            len(item["functions"]) for item in record["test_evidence"]
+        )
+        assert record["test_function_count"] == exposed_count
