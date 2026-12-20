@@ -29,6 +29,7 @@
 - [x] CI JUnit failure triage mapped to affected Axiom capabilities, with unmapped failures and explicit human-review classification.
 - [x] CI release-readiness gate aggregates required test, lint, differential benchmark and issue-register evidence; candidate status still requires human release approval.
 - [x] Scientific validation evidence register, source-permission declarations, SHA-256 fixture/expected-output integrity checks, independent reviewer attestations and discrepancy adjudication controls; register intentionally empty pending real evidence.
+- [x] Curated biological-validation candidate-source inventory with source-specific permission caveats, proposed scope, provenance requirements and acceptance workflow; no candidate promoted to evidence.
 
 ## Stage 2 — Axiom genomics computing foundation
 - [x] Streaming multiline FASTA parser.
