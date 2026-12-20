@@ -21,6 +21,8 @@ def test_summarize_alignment_report_counts_comparisons_and_mismatches(tmp_path) 
     result = summarize_report(path)
 
     assert result["benchmark"] == "alignment"
+    assert result["tool_versions"]["biopython"] == "1.85"
+    assert result["fixture_classification"] == "exhaustive_short_synthetic_sequences"
     assert result["status"] == "passed"
     assert result["comparison_count"] == 15376
     assert result["passed_acceptance_comparisons"] == 15376
