@@ -181,20 +181,19 @@ def get_maturity_report() -> dict[str, Any]:
                     continue
                 functions = []
                 for node in ast.walk(tree):
-                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                        if node.name.startswith("test_"):
-                            functions.append({
-                                "name": node.name,
-                                "line": node.lineno,
-                                "class": next(
-                                    (
-                                        parent.name for parent in ast.walk(tree)
-                                        if isinstance(parent, ast.ClassDef)
-                                        and node in parent.body
-                                    ),
-                                    None,
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+                        functions.append({
+                            "name": node.name,
+                            "line": node.lineno,
+                            "class": next(
+                                (
+                                    parent.name for parent in ast.walk(tree)
+                                    if isinstance(parent, ast.ClassDef)
+                                    and node in parent.body
                                 ),
-                            })
+                                None,
+                            ),
+                        })
                 test_evidence.append({
                     "file": filename,
                     "functions": sorted(functions, key=lambda entry: entry["line"]),
