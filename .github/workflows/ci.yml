@@ -69,6 +69,8 @@ jobs:
         run: axiom validate-manifest examples/synthetic_dataset.manifest.json
       - name: Validate engineering issue register
         run: python scripts/validate_issue_register.py quality/engineering-issues.json
+      - name: Validate scientific validation evidence register
+        run: python scripts/validate_scientific_validation.py quality/scientific-validation-register.json --repo-root . --output build/scientific-validation-report.json
       - name: Inspect synthetic FASTA
         run: mkdir -p build && axiom inspect-sequences --file examples/synthetic_sequences.fasta --format fasta > build/sequence-fasta-qc.json
       - name: Inspect synthetic FASTQ
