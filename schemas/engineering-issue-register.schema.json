@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axiom-biomedical.example/schemas/engineering-issue-register.schema.json",
+  "title": "Axiom Engineering Issue Register",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "register_policy", "issues"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "register_policy": {"type": "string", "minLength": 1},
+    "issues": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/issue"}
+    }
+  },
+  "$defs": {
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "title", "kind", "priority", "status", "area",
+        "description", "evidence", "acceptance_criteria"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^AXM-[0-9]{4}$"},
+        "title": {"type": "string", "minLength": 1},
+        "kind": {
+          "enum": [
+            "confirmed_defect", "benchmark_discrepancy",
+            "scientific_validation_gap", "coverage_gap",
+            "format_conformance_gap", "feature_gap",
+            "platform_validation_gap"
+          ]
+        },
+        "priority": {"enum": ["P0", "P1", "P2", "P3"]},
+        "status": {
+          "enum": ["open", "in_progress", "blocked", "resolved", "accepted_risk"]
+        },
+        "area": {"type": "string", "minLength": 1},
+        "description": {"type": "string", "minLength": 1},
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "ref", "note"],
+            "properties": {
+              "type": {"type": "string", "minLength": 1},
+              "ref": {"type": "string", "minLength": 1},
+              "note": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "acceptance_criteria": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}
