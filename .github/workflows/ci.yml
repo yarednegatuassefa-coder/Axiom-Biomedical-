@@ -125,12 +125,21 @@ jobs:
             --metadata benchmarks/variant-normalization/reference.metadata.json \
             --input benchmarks/variant-normalization/semantic-input.vcf \
             --output build/vcf-semantic-differential.json
+      - name: Summarize VCF differential benchmark evidence
+        if: always()
+        run: |
+          python scripts/summarize_benchmarks.py \
+            --output build/vcf-benchmark-summary.json \
+            build/vcf-normalization-differential.json \
+            build/vcf-semantic-differential.json
       - name: Upload differential benchmark reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: axiom-vcf-differential-benchmarks
-          path: build/*differential.json
+          path: |
+            build/*differential.json
+            build/vcf-benchmark-summary.json
 
 
   differential-alignment-benchmark:
@@ -144,4 +153,20 @@ jobs:
       - name: Install Axiom and pinned Biopython
         run: python -m pip install . biopython==1.85
       - name: Compare linear and affine alignment scores
-        run: python scripts/benchmark_alignment.py
+        run: |
+          mkdir -p build
+          python scripts/benchmark_alignment.py > build/alignment-differential.json
+      - name: Summarize alignment benchmark evidence
+        if: always()
+        run: |
+          python scripts/summarize_benchmarks.py \
+            --output build/alignment-benchmark-summary.json \
+            build/alignment-differential.json
+      - name: Upload alignment benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-alignment-differential-benchmark
+          path: |
+            build/alignment-differential.json
+            build/alignment-benchmark-summary.json
