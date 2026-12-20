@@ -96,8 +96,15 @@ def validate_scientific_validation_register(
 
         if fixture["status"] == "accepted":
             reviewer = fixture["reviewer"]
-            if fixture["permission_status"] != "approved":
-                raise ValueError(f"{fixture_id}: accepted fixture requires approved source permission")
+            required_permission = (
+                "not_required"
+                if fixture["data_classification"] == "synthetic"
+                else "approved"
+            )
+            if fixture["permission_status"] != required_permission:
+                raise ValueError(
+                    f"{fixture_id}: accepted fixture requires permission status {required_permission!r}"
+                )
             if fixture["data_classification"] not in {"synthetic", "public"}:
                 raise ValueError(f"{fixture_id}: accepted fixture must be synthetic or public")
             if not reviewer or reviewer["independent"] is not True:
