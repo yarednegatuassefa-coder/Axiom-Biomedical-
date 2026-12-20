@@ -3,6 +3,34 @@
   "status_policy": "Candidates are research leads only. No candidate is an accepted validation fixture until exact files, release/version, provenance, reuse terms, independent expected-output method and qualified human review are verified and recorded in quality/scientific-validation-register.json.",
   "candidates": [
     {
+      "candidate_id": "T2T-HG002-ASSEMBLY-V1.2",
+      "provider": "Telomere-to-Telomere Consortium / Human Pangenome Reference Consortium / Genome in a Bottle",
+      "dataset": "HG002 complete diploid assembly v1.2 (August 2026)",
+      "release": "v1.2; assembly release dated 6 August 2026",
+      "source_url": "https://github.com/marbl/HG002",
+      "direct_file_url": "https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/HG002/assemblies/hg002v1.2.fasta.gz",
+      "proposed_capabilities": [
+        "reference_fasta_parsing",
+        "reference_indexing",
+        "sequence_qc",
+        "biological_alignment_case_design"
+      ],
+      "proposed_validation": "Use a documented, bounded region extracted from the assembly as biological sequence input for FASTA parsing, reference indexing and alignment workflow characterization. Compare Axiom alignment outputs to an independent pinned aligner and preserve assembly/version/contig coordinates. The assembly is a reference sequence, not a per-read gold-standard alignment truth set.",
+      "provenance_requirements": [
+        "Record exact v1.2 release and source repository commit/tag",
+        "Record original compressed FASTA URL and retrieval UTC timestamp",
+        "Record original and derived-file SHA-256 hashes",
+        "Record contig/haplotype name and exact 1-based region coordinates",
+        "Retain extraction script and exact command",
+        "Cite T2T Consortium and listed assembly publications"
+      ],
+      "reuse_assessment": "The source repository explicitly states that all assembly data are released to the public domain under CC0 and encourages reuse. This supports reuse of the assembly sequence; retain attribution/citation as requested and verify the exact downloaded object matches the v1.2 source.",
+      "permission_status": "cc0_declared_by_source_repository",
+      "human_review_status": "not_requested",
+      "priority": "P0",
+      "decision": "candidate_only"
+    },
+    {
       "candidate_id": "GIAB-HG002-SMALLVARIANT-V5",
       "provider": "National Institute of Standards and Technology (NIST), Genome in a Bottle Consortium",
       "dataset": "HG002 v5.0q small-variant benchmark",
