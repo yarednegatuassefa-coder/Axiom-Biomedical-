@@ -11,7 +11,7 @@ def summarize_report(path: Path) -> dict[str, Any]:
     report = json.loads(path.read_text(encoding="utf-8"))
     comparisons = report.get("comparisons", [])
     if not isinstance(comparisons, list):
-        raise ValueError(f"comparisons must be a list in {path}")
+        raise TypeError(f"comparisons must be a list in {path}")
     acceptance = [
         item for item in comparisons
         if item.get("role") != "diagnostic_only"
