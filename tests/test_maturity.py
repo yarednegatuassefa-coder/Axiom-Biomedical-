@@ -32,6 +32,7 @@ def test_maturity_report_exposes_limits_and_evidence_per_capability() -> None:
         assert record["implementation"] in {"implemented", "partial", "optional"}
         assert record["test_files"]
         assert record["benchmark_evidence"]
+        assert isinstance(record["benchmark_artifacts"], list)
         assert record["scientific_validation"]
         assert record["known_boundary"]
 
