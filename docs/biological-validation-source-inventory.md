@@ -4,6 +4,12 @@
 
 This inventory identifies candidate sources for a first biological validation programme. It is not a permission grant, dataset download, validation result, or scientific endorsement. The controlled evidence register remains `quality/scientific-validation-register.json` and must remain empty until a specific fixture passes the evidence and review requirements.
 
+## Priority candidate: T2T HG002 assembly v1.2 (CC0)
+
+The [T2T HG002 source repository](https://github.com/marbl/HG002) identifies the v1.2 assembly as an August 2026 release and explicitly states that all assembly data are released to the public domain under CC0. It provides the [versioned compressed FASTA](https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/HG002/assemblies/hg002v1.2.fasta.gz). This is the clearest reuse candidate for a small, reproducible biological sequence fixture. Preserve the original URL, source revision, retrieval timestamp, source checksum and exact derived-region coordinates/checksum. Attribution and citation are still appropriate.
+
+**Proposed scope:** FASTA parsing, reference indexing and biological sequence alignment case design. A reference assembly is not a gold-standard read-alignment answer. Any accuracy claim still needs an independent pinned aligner, explicit region and metric, and human scientific review.
+
 ## Priority candidate: GIAB HG002 v5.0q
 
 NIST's Genome in a Bottle programme currently lists the HG002 v5.0q small-variant and structural-variant benchmark and links the corresponding reference assemblies and benchmark resources. NIST's FAQ recommends HG002 as a starting point because it has extensive trio data and says GIAB data may be used in publications without embargo, with dataset and benchmark citations. See the [GIAB programme page](https://www.nist.gov/programs-projects/genome-bottle) and [GIAB FAQ](https://www.nist.gov/programs-projects/faqs-genome-bottle).
@@ -36,7 +42,7 @@ Do not download or commit controlled-access, private, embargoed, withdrawn, iden
 
 ## Current evidence status
 
-- Candidate sources identified: 3.
+- Candidate sources identified: 4.\n- Source repository declares CC0 for the T2T HG002 v1.2 assembly; exact downloaded object and derived fixture still need checksum/provenance capture.
 - Exact dataset files selected and permission-cleared: 0.
 - Biological fixtures prepared: 0.
 - Independent human reviews completed: 0.
