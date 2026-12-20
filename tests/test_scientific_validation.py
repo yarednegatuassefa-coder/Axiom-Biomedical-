@@ -16,8 +16,9 @@ def _sha(path: Path) -> str:
 
 
 def _fixture(root: Path, *, status: str = "prepared", classification: str = "public") -> dict:
-    fixture_file = root / "fixture.vcf"
-    expected_file = root / "expected.json"
+    fixture_file = root / "tests" / "fixtures" / "fixture.vcf"
+    expected_file = root / "tests" / "fixtures" / "expected.json"
+    fixture_file.parent.mkdir(parents=True, exist_ok=True)
     fixture_file.write_text("##fileformat=VCFv4.3\n", encoding="utf-8")
     expected_file.write_text('{"expected":"reviewed"}\n', encoding="utf-8")
     return {
