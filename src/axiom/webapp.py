@@ -42,6 +42,7 @@ from axiom.literature import (
     screening_work_queue,
 )
 from axiom.meta_analysis import run_inverse_variance_meta_analysis
+from axiom.maturity import get_maturity_report
 from axiom.omics.design import validate_count_matrix_design
 from axiom.omics.matrix_qc import inspect_count_matrix
 from axiom.projects import (
@@ -587,6 +588,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"references": references})
             except (OSError, ValueError, TypeError, KeyError) as exc:
                 self._json(400, {"error": str(exc)})
+            return
+        if route == "/api/maturity":
+            self._json(200, get_maturity_report())
             return
         if route == "/api/status":
             self._json(200, {
