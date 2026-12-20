@@ -71,6 +71,14 @@ jobs:
         run: python scripts/validate_issue_register.py quality/engineering-issues.json
       - name: Validate scientific validation evidence register
         run: python scripts/validate_scientific_validation.py quality/scientific-validation-register.json --repo-root . --output build/scientific-validation-report.json
+      - name: Upload scientific validation evidence report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-scientific-validation-evidence
+          path: build/scientific-validation-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Inspect synthetic FASTA
         run: mkdir -p build && axiom inspect-sequences --file examples/synthetic_sequences.fasta --format fasta > build/sequence-fasta-qc.json
       - name: Inspect synthetic FASTQ
