@@ -22,6 +22,7 @@
 - [x] Dataset cards with provenance, license and use-scope metadata; append-only source/license review and public-data workflow gate.
 - [ ] Workflow failure records, structured logs and robust recovery semantics.
 - [ ] Cross-platform integration tests and reproducible build verification.
+- [x] Capability-level engineering maturity register with test-file mappings, benchmark-evidence classes and explicit scientific-validation boundaries.
 
 ## Stage 2 — Axiom genomics computing foundation
 - [x] Streaming multiline FASTA parser.
