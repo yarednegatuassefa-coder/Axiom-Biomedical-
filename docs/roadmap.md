@@ -23,6 +23,9 @@
 - [ ] Workflow failure records, structured logs and robust recovery semantics.
 - [ ] Cross-platform integration tests and reproducible build verification.
 - [x] Capability-level engineering maturity register with test-file and individual test-function mappings, benchmark-evidence classes and explicit scientific-validation boundaries.
+- [x] Automated test-function discovery and per-capability test counts from Python AST.
+- [x] CI benchmark summaries with acceptance-versus-diagnostic comparison metrics and retained JSON artifacts.
+- [x] Evidence-based engineering issue register with issue classification, priority, acceptance criteria and CI validation.
 
 ## Stage 2 — Axiom genomics computing foundation
 - [x] Streaming multiline FASTA parser.
