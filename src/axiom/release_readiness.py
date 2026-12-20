@@ -44,9 +44,14 @@ def assess_release_readiness(
     for job in REQUIRED_JOBS:
         result = job_results.get(job)
         passed = result == "success"
+        job_status = (
+            "passed" if passed
+            else "failed" if result in {"failure", "timed_out", "action_required"}
+            else "missing"
+        )
         checks.append({
             "id": f"job:{job}",
-            "status": "passed" if passed else ("missing" if result is None else "failed"),
+            "status": job_status,
             "detail": f"GitHub Actions conclusion: {result or 'not supplied'}",
         })
 
