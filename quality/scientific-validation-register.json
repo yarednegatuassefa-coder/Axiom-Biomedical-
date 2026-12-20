@@ -1,0 +1,5 @@
+{
+  "schema_version": "1.0",
+  "policy": "Only permitted synthetic/public evidence may be stored in this repository. No patient-level, identifiable, restricted, confidential or unauthorized research data may be committed. Accepted status requires verified file hashes, approved reuse permission, an independent reviewer attestation, and resolved or explicitly accepted discrepancies. Registry status records evidence review; it does not establish clinical validity or regulatory clearance.",
+  "fixtures": []
+}
