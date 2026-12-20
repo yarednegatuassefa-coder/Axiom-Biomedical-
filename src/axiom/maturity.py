@@ -150,15 +150,22 @@ MATURITY_RECORDS: tuple[dict[str, Any], ...] = (
 def get_maturity_report() -> dict[str, Any]:
     """Return declared engineering evidence and transparent limitations."""
     tests_root = Path(__file__).resolve().parents[2] / "tests"
+    checkout_available = tests_root.is_dir()
     records = []
     for item in MATURITY_RECORDS:
-        missing = [
-            name for name in item["test_files"]
-            if not (tests_root / name).is_file()
-        ]
+        missing = (
+            [name for name in item["test_files"] if not (tests_root / name).is_file()]
+            if checkout_available
+            else []
+        )
+        mapping = (
+            "not_in_source_checkout"
+            if not checkout_available
+            else "missing" if missing else "mapped"
+        )
         records.append({
             **item,
-            "test_mapping": "missing" if missing else "mapped",
+            "test_mapping": mapping,
             "missing_test_files": missing,
             "test_result": "not_available_at_runtime",
             "test_pass_claimed": False,
@@ -168,6 +175,7 @@ def get_maturity_report() -> dict[str, Any]:
         "method": "evidence_register_not_percentage_score",
         "summary": {
             "capabilities": len(records),
+            "test_checkout_available": checkout_available,
             "with_test_mapping": sum(r["test_mapping"] == "mapped" for r in records),
             "missing_test_mappings": sum(r["test_mapping"] == "missing" for r in records),
             "independently_validated": sum(
