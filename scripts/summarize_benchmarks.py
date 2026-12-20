@@ -44,7 +44,7 @@ def summarize_report(path: Path) -> dict[str, Any]:
         raise TypeError(f"comparisons must be a list or integer in {path}")
     status = report.get("status")
     if status not in {"passed", "failed"}:
-        status = "passed" if acceptance and not failed else "failed"
+        status = "passed" if acceptance_count and not failed_acceptance else "failed"
     return {
         "benchmark": report.get("benchmark", path.stem),
         "report_file": path.name,
