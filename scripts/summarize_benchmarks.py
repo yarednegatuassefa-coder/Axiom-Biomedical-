@@ -12,7 +12,18 @@ def summarize_report(path: Path) -> dict[str, Any]:
     comparisons = report.get("comparisons", [])
     if not isinstance(comparisons, list):
         raise ValueError(f"comparisons must be a list in {path}")
-    failed = [item for item in comparisons if not item.get("match", False)]
+    acceptance = [
+        item for item in comparisons
+        if item.get("role") != "diagnostic_only"
+    ]
+    diagnostic = [
+        item for item in comparisons
+        if item.get("role") == "diagnostic_only"
+    ]
+    failed = [item for item in acceptance if not item.get("match", False)]
+    diagnostic_mismatches = [
+        item for item in diagnostic if not item.get("match", False)
+    ]
     mismatch_records = sum(
         len(item.get("missing_from_tool", [])) + len(item.get("extra_in_tool", []))
         for item in comparisons
@@ -20,14 +31,17 @@ def summarize_report(path: Path) -> dict[str, Any]:
     mismatch_records += int(report.get("mismatch_count", 0))
     status = report.get("status")
     if status not in {"passed", "failed"}:
-        status = "passed" if comparisons and not failed else "failed"
+        status = "passed" if acceptance and not failed else "failed"
     return {
         "benchmark": report.get("benchmark", path.stem),
         "report_file": path.name,
         "status": status,
         "comparison_count": len(comparisons),
-        "matched_comparisons": len(comparisons) - len(failed),
-        "failed_comparisons": len(failed),
+        "acceptance_comparisons": len(acceptance),
+        "passed_acceptance_comparisons": len(acceptance) - len(failed),
+        "failed_acceptance_comparisons": len(failed),
+        "diagnostic_comparisons": len(diagnostic),
+        "diagnostic_mismatches": len(diagnostic_mismatches),
         "mismatch_records": mismatch_records,
         "tool_versions": report.get("tool_versions", {}),
         "fixture_classification": report.get(
@@ -49,8 +63,11 @@ def summarize_reports(paths: list[Path]) -> dict[str, Any]:
             "passed": sum(item["status"] == "passed" for item in reports),
             "failed": sum(item["status"] == "failed" for item in reports),
             "comparisons": sum(item["comparison_count"] for item in reports),
-            "mismatched_comparisons": sum(
-                item["failed_comparisons"] for item in reports
+            "failed_acceptance_comparisons": sum(
+                item["failed_acceptance_comparisons"] for item in reports
+            ),
+            "diagnostic_mismatches": sum(
+                item["diagnostic_mismatches"] for item in reports
             ),
             "mismatch_records": sum(item["mismatch_records"] for item in reports),
         },
