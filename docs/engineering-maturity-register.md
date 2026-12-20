@@ -17,7 +17,7 @@ Each record also carries a boundary statement describing what the capability doe
 
 ## Runtime behaviour
 
-The API checks the existence of mapped test files relative to the installed source checkout. It deliberately reports runtime test results as `not_available_at_runtime`; CI results remain in GitHub Actions and its retained artifacts. It does not scrape GitHub or infer CI status from the existence of a test file.
+The API checks the existence of mapped test files relative to the installed source checkout. It also parses each mapped test module with Python's AST and exposes individual `test_*` function names, source line numbers, per-file counts and per-capability totals. This is test discovery and traceability, not runtime coverage measurement; dynamic parametrization and tests generated at runtime are not counted as separate cases. It deliberately reports runtime test results as `not_available_at_runtime`; CI results remain in GitHub Actions and its retained artifacts. It does not scrape GitHub or infer CI status from the existence of a test file.
 
 The summary counts:
 - registered capabilities;
