@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from scripts.summarize_benchmarks import summarize_report, summarize_reports
+from axiom.benchmark_summary import summarize_report, summarize_reports
 
 
 def test_summarize_alignment_report_counts_comparisons_and_mismatches(tmp_path) -> None:
