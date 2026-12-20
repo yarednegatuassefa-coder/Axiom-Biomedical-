@@ -127,6 +127,7 @@ jobs:
             --output build/vcf-semantic-differential.json
       - name: Summarize VCF differential benchmark evidence
         if: always()
+        shell: bash -el {0}
         run: |
           python scripts/summarize_benchmarks.py \
             --output build/vcf-benchmark-summary.json \
