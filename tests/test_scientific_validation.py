@@ -141,6 +141,27 @@ def test_accepted_fixture_with_permission_review_and_hashes_passes(tmp_path: Pat
     assert report["independently_reviewed_fixture_count"] == 1
 
 
+def test_accepted_synthetic_fixture_does_not_require_external_source_license(tmp_path: Path) -> None:
+    (tmp_path / "tests" / "fixtures").mkdir(parents=True)
+    fixture = _fixture(tmp_path, status="accepted", classification="synthetic")
+    fixture["permission_status"] = "not_required"
+    fixture["reviewer"] = {
+        "reviewer_id": "reviewer-test",
+        "qualification": "Independent domain specialist",
+        "affiliation": "External test institution",
+        "independent": True,
+        "conflict_statement": "No conflicts declared",
+        "reviewed_at": "2026-12-20T10:00:00Z",
+        "decision": "accepted",
+        "evidence_reference": "review-record-002",
+    }
+    register = _write_register(tmp_path, fixture)
+
+    report = validate_scientific_validation_register(register, tmp_path)
+
+    assert report["accepted_fixture_count"] == 1
+
+
 def test_restricted_data_cannot_be_committed_as_fixture(tmp_path: Path) -> None:
     (tmp_path / "tests" / "fixtures").mkdir(parents=True)
     fixture = _fixture(tmp_path, classification="restricted")
