@@ -9,12 +9,17 @@
       "priority": "P1",
       "status": "open",
       "area": "scientific_validation",
-      "description": "Computational capabilities have software regression and differential evidence, but no independently reviewed biological fixture programme or external scientific validation is recorded.",
+      "description": "A scientific-validation evidence register, schema, checksum/provenance validator and CI report now exist. The register is intentionally empty: no independently reviewed biological fixture, external scientific review or validation result is yet recorded.",
       "evidence": [
         {
           "type": "repository_document",
           "ref": "docs/engineering-maturity-register.md",
           "note": "Current scientific-validation state and evidence hierarchy."
+        },
+        {
+          "type": "repository_document",
+          "ref": "docs/scientific-validation-evidence.md",
+          "note": "Evidence lifecycle, permission controls, checksum verification, independent reviewer attestations and discrepancy adjudication are implemented; no biological fixtures are accepted yet."
         }
       ],
       "acceptance_criteria": [
