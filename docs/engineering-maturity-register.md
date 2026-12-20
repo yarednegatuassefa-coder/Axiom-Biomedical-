@@ -51,6 +51,6 @@ When a capability changes:
 - Implementation states are maintained declarations, not inferred from static analysis.
 - Test mappings are file-level and do not yet identify individual test functions or measured coverage.
 - Runtime test outcomes are not connected to the local dashboard.
-- Benchmark evidence labels do not contain benchmark result metrics.
+- Benchmark evidence labels do not contain benchmark result metrics. Differential benchmark jobs now upload normalized JSON summaries with acceptance-comparison counts, diagnostic-only mismatches, mismatch-record counts, tool versions and fixture scope. Artifact names are recorded against the relevant capabilities; the dashboard does not claim to have fetched or verified the contents of those artifacts.
 - No capability is currently marked independently scientifically validated.
 - No clinical intended use is claimed or enabled by this register.
