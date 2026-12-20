@@ -26,6 +26,7 @@
 - [x] Automated test-function discovery and per-capability test counts from Python AST.
 - [x] CI benchmark summaries with acceptance-versus-diagnostic comparison metrics and retained JSON artifacts.
 - [x] Evidence-based engineering issue register with issue classification, priority, acceptance criteria and CI validation.
+- [x] CI JUnit failure triage mapped to affected Axiom capabilities, with unmapped failures and explicit human-review classification.
 
 ## Stage 2 — Axiom genomics computing foundation
 - [x] Streaming multiline FASTA parser.
