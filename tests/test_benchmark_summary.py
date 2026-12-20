@@ -12,7 +12,7 @@ def test_summarize_alignment_report_counts_comparisons_and_mismatches(tmp_path) 
     path.write_text(json.dumps({
         "benchmark": "alignment",
         "status": "passed",
-        "comparisons": [],
+        "comparisons": 15376,
         "mismatch_count": 0,
         "tool_versions": {"biopython": "1.85"},
         "scope": ["short synthetic sequences"],
@@ -22,6 +22,8 @@ def test_summarize_alignment_report_counts_comparisons_and_mismatches(tmp_path) 
 
     assert result["benchmark"] == "alignment"
     assert result["status"] == "passed"
+    assert result["comparison_count"] == 15376
+    assert result["passed_acceptance_comparisons"] == 15376
     assert result["mismatch_records"] == 0
     assert result["tool_versions"]["biopython"] == "1.85"
 
