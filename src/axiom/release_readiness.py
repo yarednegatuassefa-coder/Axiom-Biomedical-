@@ -188,7 +188,7 @@ def main() -> int:
     try:
         job_results = json.loads(args.job_results)
         if not isinstance(job_results, dict):
-            raise ValueError("--job-results must decode to a JSON object")
+            raise TypeError("--job-results must decode to a JSON object")
     except (json.JSONDecodeError, ValueError) as exc:
         parser.error(str(exc))
     report = assess_release_readiness(
