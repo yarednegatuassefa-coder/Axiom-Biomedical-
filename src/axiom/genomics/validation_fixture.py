@@ -59,6 +59,7 @@ def prepare_reference_region(
     selected: list[str] = []
     offset = 0
     found = False
+    active_target = False
     seen_target = False
     header_id: str | None = None
     output_dir = output_dir.expanduser().resolve()
@@ -76,12 +77,13 @@ def prepare_reference_region(
                         raise ValueError(f"FASTA contains duplicate target contig {contig!r}.")
                     seen_target = True
                     found = True
+                    active_target = True
                     header_id = identifier
                     offset = 0
-                elif found:
-                    break
+                else:
+                    active_target = False
                 continue
-            if not found:
+            if not active_target or offset >= end:
                 continue
             sequence = "".join(line.split()).upper()
             invalid = sorted(set(sequence) - (DNA_IUPAC - {"-"}))
@@ -94,9 +96,6 @@ def prepare_reference_region(
             if overlap_start <= overlap_end:
                 selected.append(sequence[overlap_start - line_start : overlap_end - line_start + 1])
             offset += len(sequence)
-            if offset >= end:
-                break
-
     if not found or header_id is None:
         raise ValueError(f"Target contig {contig!r} was not found.")
     sequence = "".join(selected)
