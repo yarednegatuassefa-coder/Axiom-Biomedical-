@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0",
+  "register_policy": "Confirmed software defects, benchmark discrepancies and known engineering gaps are separate issue kinds. An open gap is not a confirmed defect.",
+  "issues": [
+    {
+      "id": "AXM-0001",
+      "title": "Independent biological validation is not yet established",
+      "kind": "scientific_validation_gap",
+      "priority": "P1",
+      "status": "open",
+      "area": "scientific_validation",
+      "description": "Computational capabilities have software regression and differential evidence, but no independently reviewed biological fixture programme or external scientific validation is recorded.",
+      "evidence": [
+        {
+          "type": "repository_document",
+          "ref": "docs/engineering-maturity-register.md",
+          "note": "Current scientific-validation state and evidence hierarchy."
+        }
+      ],
+      "acceptance_criteria": [
+        "A qualified independent scientific lead reviews the protocol and fixture provenance.",
+        "Biological reference fixtures have documented source, permissions, expected outputs and review records.",
+        "Independent validation results and limitations are recorded without clinical claims."
+      ]
+    },
+    {
+      "id": "AXM-0002",
+      "title": "Broader VCF caller and ploidy semantics remain unvalidated",
+      "kind": "coverage_gap",
+      "priority": "P1",
+      "status": "open",
+      "area": "genomics_vcf",
+      "description": "Current differential tests cover selected allele-indexed fields and fabricated diploid/haploid fixtures; they do not establish compatibility across all caller conventions, ploidies or VCF constructs.",
+      "evidence": [
+        {
+          "type": "repository_document",
+          "ref": "docs/vcf-semantic-differential-benchmark.md",
+          "note": "Benchmark scope and exclusions."
+        }
+      ],
+      "acceptance_criteria": [
+        "Add independently sourced, permitted fixtures for additional caller and ploidy conventions.",
+        "Specify expected semantics for each tested field and genotype cardinality.",
+        "Document all unsupported constructs and pass differential and regression tests."
+      ]
+    },
+    {
+      "id": "AXM-0003",
+      "title": "VT diagnostic differences in synthetic VCF semantics benchmark require triage",
+      "kind": "benchmark_discrepancy",
+      "priority": "P2",
+      "status": "open",
+      "area": "genomics_vcf",
+      "description": "The current synthetic semantics report records two diagnostic-only VT comparison mismatches (16 differing records). The bcftools acceptance comparison passed; VT is explicitly diagnostic-only and these differences are not a release-gate failure.",
+      "evidence": [
+        {
+          "type": "github_actions_artifact",
+          "ref": "axiom-vcf-differential-benchmarks",
+          "note": "Workflow run 50602590495; vcf-benchmark-summary.json reports two diagnostic mismatches and zero failed acceptance comparisons."
+        }
+      ],
+      "acceptance_criteria": [
+        "Review the differing fields and records against the declared fixture semantics.",
+        "Record whether each difference is expected tool behaviour, a harness limitation or an Axiom defect.",
+        "Keep diagnostic-only and acceptance comparisons separately reported."
+      ]
+    },
+    {
+      "id": "AXM-0004",
+      "title": "Full GFF3 and GTF conformance is not established",
+      "kind": "format_conformance_gap",
+      "priority": "P2",
+      "status": "open",
+      "area": "annotation",
+      "description": "Current annotation parsing checks core structure and selected malformed cases but does not claim full specification conformance or complete transcript integrity.",
+      "evidence": [
+        {
+          "type": "repository_document",
+          "ref": "src/axiom/maturity.py",
+          "note": "Annotation capability boundary."
+        }
+      ],
+      "acceptance_criteria": [
+        "Build a specification-derived conformance fixture suite.",
+        "Test escaped attributes, directives, discontinuous features, parent graphs, phases and transcript relationships.",
+        "Document unsupported constructs and independent fixture review."
+      ]
+    },
+    {
+      "id": "AXM-0005",
+      "title": "Reference indexing does not yet cover remote and compressed workflows",
+      "kind": "feature_gap",
+      "priority": "P2",
+      "status": "open",
+      "area": "reference_registry",
+      "description": "Current reference registration and indexing do not establish remote reference access, compressed FASTA indexing or comprehensive alternate-contig mapping.",
+      "evidence": [
+        {
+          "type": "repository_document",
+          "ref": "src/axiom/maturity.py",
+          "note": "Reference capability boundary."
+        }
+      ],
+      "acceptance_criteria": [
+        "Define supported compressed and remote reference formats and caching behaviour.",
+        "Preserve checksums, assembly identity and immutable provenance.",
+        "Test alternate contigs, index invalidation, interrupted downloads and permission boundaries."
+      ]
+    },
+    {
+      "id": "AXM-0006",
+      "title": "Cross-platform integration and reproducible build verification remain open",
+      "kind": "platform_validation_gap",
+      "priority": "P2",
+      "status": "open",
+      "area": "release_engineering",
+      "description": "Current automated verification runs on GitHub-hosted Linux runners; Windows and macOS integration and reproducible build verification are not yet established.",
+      "evidence": [
+        {
+          "type": "repository_document",
+          "ref": "docs/roadmap.md",
+          "note": "Cross-platform integration and reproducible build verification roadmap item."
+        }
+      ],
+      "acceptance_criteria": [
+        "Add supported Windows and macOS CI jobs.",
+        "Verify package installation and core synthetic workflows on each platform.",
+        "Record dependency fingerprints and reproducible build outputs."
+      ]
+    }
+  ]
+}
