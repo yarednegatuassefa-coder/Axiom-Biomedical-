@@ -1,0 +1,183 @@
+"""Evidence-based engineering maturity inventory for Axiom.
+
+This registry reports traceable evidence declarations, not a quality score.
+Test-file mappings mean tests exist; they do not imply that tests passed.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+MATURITY_RECORDS: tuple[dict[str, Any], ...] = (
+    {
+        "id": "sequence_qc",
+        "name": "Sequence QC",
+        "implementation": "implemented",
+        "test_files": ["test_genomics_sequences.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "No clinical interpretation; biological fixture validation remains open.",
+    },
+    {
+        "id": "alignment",
+        "name": "Pairwise alignment",
+        "implementation": "implemented",
+        "test_files": ["test_genomics_alignment.py"],
+        "benchmark_evidence": "biopython_1_85_differential_15376_comparisons",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Short-sequence reference algorithms; not a production-scale mapper.",
+    },
+    {
+        "id": "vcf",
+        "name": "VCF structural inspection and cohort QC",
+        "implementation": "implemented",
+        "test_files": ["test_genomics_vcf.py", "test_variant_qc.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Caller, ploidy and edge-case coverage remains incomplete.",
+    },
+    {
+        "id": "reference",
+        "name": "Reference registry and REF validation",
+        "implementation": "implemented",
+        "test_files": ["test_genomics_reference.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Compressed/remote indexing and alternate contig mapping remain open.",
+    },
+    {
+        "id": "variant_normalization",
+        "name": "Variant normalization and VCF emission",
+        "implementation": "implemented",
+        "test_files": ["test_genomics_variant_normalization.py", "test_genomics_vcf_emission.py"],
+        "benchmark_evidence": "bcftools_vt_differential_synthetic",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Independent biological fixtures and broader caller/ploidy cases remain open.",
+    },
+    {
+        "id": "annotation",
+        "name": "Annotation parsing and resource registry",
+        "implementation": "implemented",
+        "test_files": ["test_genomics_annotation_parser.py", "test_genomics_annotation_resources.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Full GFF3/GTF conformance and transcript integrity are not established.",
+    },
+    {
+        "id": "variant_feature_overlap",
+        "name": "Variant-to-feature overlap",
+        "implementation": "implemented",
+        "test_files": ["test_variant_features.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Overlap mapping is not consequence prediction.",
+    },
+    {
+        "id": "omics_matrix_qc",
+        "name": "Omics count-matrix QC",
+        "implementation": "implemented",
+        "test_files": ["test_omics_matrix_qc.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Descriptive QC only; no normalization or differential expression inference.",
+    },
+    {
+        "id": "omics_design",
+        "name": "Omics study-design validation",
+        "implementation": "implemented",
+        "test_files": ["test_omics_design.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Structural design checks do not establish causal or biological validity.",
+    },
+    {
+        "id": "meta_analysis",
+        "name": "Effect-size meta-analysis",
+        "implementation": "implemented",
+        "test_files": ["test_meta_analysis.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Human review of estimand comparability and assumptions is required.",
+    },
+    {
+        "id": "literature",
+        "name": "Literature and evidence workspace",
+        "implementation": "implemented",
+        "test_files": ["test_literature.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_applicable_software_workflow",
+        "known_boundary": "Search execution and study screening require qualified human reviewers.",
+    },
+    {
+        "id": "projects",
+        "name": "Project and protocol governance",
+        "implementation": "implemented",
+        "test_files": ["test_projects.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_applicable_software_workflow",
+        "known_boundary": "Local governance primitives do not replace institutional approvals.",
+    },
+    {
+        "id": "local_ai",
+        "name": "Local scientific AI assistant",
+        "implementation": "optional",
+        "test_files": ["test_local_research_ai.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_independently_validated",
+        "known_boundary": "Evidence-grounded drafting aid only; outputs require expert review.",
+    },
+    {
+        "id": "audit",
+        "name": "Audit and reproducibility",
+        "implementation": "implemented",
+        "test_files": ["test_audit.py", "test_reproducibility.py"],
+        "benchmark_evidence": "synthetic_regression",
+        "scientific_validation": "not_applicable_software_workflow",
+        "known_boundary": "Integrity records do not prove source truth or authorized use.",
+    },
+    {
+        "id": "webapp",
+        "name": "Local research workbench API",
+        "implementation": "implemented",
+        "test_files": ["test_webapp.py", "test_workbench.py"],
+        "benchmark_evidence": "synthetic_integration",
+        "scientific_validation": "not_applicable_software_workflow",
+        "known_boundary": "Loopback-only local service; not hardened multi-user infrastructure.",
+    },
+)
+
+
+def get_maturity_report() -> dict[str, Any]:
+    """Return declared engineering evidence and transparent limitations."""
+    tests_root = Path(__file__).resolve().parents[2] / "tests"
+    records = []
+    for item in MATURITY_RECORDS:
+        missing = [
+            name for name in item["test_files"]
+            if not (tests_root / name).is_file()
+        ]
+        records.append({
+            **item,
+            "test_mapping": "missing" if missing else "mapped",
+            "missing_test_files": missing,
+            "test_result": "not_available_at_runtime",
+            "test_pass_claimed": False,
+        })
+    return {
+        "schema_version": "1.0",
+        "method": "evidence_register_not_percentage_score",
+        "summary": {
+            "capabilities": len(records),
+            "with_test_mapping": sum(r["test_mapping"] == "mapped" for r in records),
+            "missing_test_mappings": sum(r["test_mapping"] == "missing" for r in records),
+            "independently_validated": sum(
+                r["scientific_validation"] == "independently_validated" for r in records
+            ),
+        },
+        "records": records,
+        "interpretation": (
+            "A mapped test file is not evidence that tests passed. Runtime test results "
+            "are not available from this endpoint. Synthetic regression and differential "
+            "benchmarks are software evidence, not independent biological validation."
+        ),
+    }
