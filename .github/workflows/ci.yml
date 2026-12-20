@@ -176,6 +176,24 @@ jobs:
         run: |
           mkdir -p build
           python scripts/benchmark_alignment.py > build/alignment-differential.json
+      - name: Exercise bounded FASTA differential harness on synthetic fixtures
+        run: |
+          mkdir -p build/alignment-harness
+          cat > build/alignment-harness/query.fasta <<'FASTA'
+          >synthetic-query
+          ACGTACGT
+          FASTA
+          cat > build/alignment-harness/target.fasta <<'FASTA'
+          >synthetic-target
+          TTACGTACGTAA
+          FASTA
+          for mode in global-linear local-linear global-affine local-affine; do
+            python scripts/compare_biological_alignment.py \
+              --query build/alignment-harness/query.fasta \
+              --target build/alignment-harness/target.fasta \
+              --mode "$mode" \
+              --output "build/alignment-harness/$mode.json"
+          done
       - name: Summarize alignment benchmark evidence
         if: always()
         run: |
