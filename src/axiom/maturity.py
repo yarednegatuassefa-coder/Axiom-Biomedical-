@@ -204,6 +204,7 @@ def get_maturity_report() -> dict[str, Any]:
         function_count = sum(len(entry["functions"]) for entry in test_evidence)
         records.append({
             **item,
+            "benchmark_artifacts": item.get("benchmark_artifacts", []),
             "test_mapping": mapping,
             "missing_test_files": missing,
             "test_evidence": test_evidence,
