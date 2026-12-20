@@ -55,7 +55,7 @@ def test_summarize_vcf_report_counts_field_differences(tmp_path) -> None:
 
     assert result["status"] == "failed"
     assert result["comparison_count"] == 2
-    assert result["matched_comparisons"] == 1
+    assert result["passed_acceptance_comparisons"] == 1
     assert result["failed_acceptance_comparisons"] == 1
     assert result["mismatch_records"] == 3
 
