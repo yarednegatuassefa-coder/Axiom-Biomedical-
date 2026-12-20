@@ -9,26 +9,39 @@ from typing import Any
 
 def summarize_report(path: Path) -> dict[str, Any]:
     report = json.loads(path.read_text(encoding="utf-8"))
-    comparisons = report.get("comparisons", [])
-    if not isinstance(comparisons, list):
-        raise TypeError(f"comparisons must be a list in {path}")
-    acceptance = [
-        item for item in comparisons
-        if item.get("role") != "diagnostic_only"
-    ]
-    diagnostic = [
-        item for item in comparisons
-        if item.get("role") == "diagnostic_only"
-    ]
-    failed = [item for item in acceptance if not item.get("match", False)]
-    diagnostic_mismatches = [
-        item for item in diagnostic if not item.get("match", False)
-    ]
-    mismatch_records = sum(
-        len(item.get("missing_from_tool", [])) + len(item.get("extra_in_tool", []))
-        for item in comparisons
-    )
-    mismatch_records += int(report.get("mismatch_count", 0))
+    raw_comparisons = report.get("comparisons", [])
+    mismatch_count = int(report.get("mismatch_count", 0))
+    if isinstance(raw_comparisons, list):
+        acceptance = [
+            item for item in raw_comparisons
+            if item.get("role") != "diagnostic_only"
+        ]
+        diagnostic = [
+            item for item in raw_comparisons
+            if item.get("role") == "diagnostic_only"
+        ]
+        failed = [item for item in acceptance if not item.get("match", False)]
+        diagnostic_mismatches = [
+            item for item in diagnostic if not item.get("match", False)
+        ]
+        comparison_count = len(raw_comparisons)
+        acceptance_count = len(acceptance)
+        passed_acceptance = acceptance_count - len(failed)
+        failed_acceptance = len(failed)
+        mismatch_records = sum(
+            len(item.get("missing_from_tool", [])) + len(item.get("extra_in_tool", []))
+            for item in raw_comparisons
+        ) + mismatch_count
+    elif isinstance(raw_comparisons, int) and not isinstance(raw_comparisons, bool):
+        comparison_count = raw_comparisons
+        acceptance_count = raw_comparisons
+        failed_acceptance = mismatch_count
+        passed_acceptance = max(0, acceptance_count - failed_acceptance)
+        diagnostic = []
+        diagnostic_mismatches = []
+        mismatch_records = mismatch_count
+    else:
+        raise TypeError(f"comparisons must be a list or integer in {path}")
     status = report.get("status")
     if status not in {"passed", "failed"}:
         status = "passed" if acceptance and not failed else "failed"
@@ -36,10 +49,10 @@ def summarize_report(path: Path) -> dict[str, Any]:
         "benchmark": report.get("benchmark", path.stem),
         "report_file": path.name,
         "status": status,
-        "comparison_count": len(comparisons),
-        "acceptance_comparisons": len(acceptance),
-        "passed_acceptance_comparisons": len(acceptance) - len(failed),
-        "failed_acceptance_comparisons": len(failed),
+        "comparison_count": comparison_count,
+        "acceptance_comparisons": acceptance_count,
+        "passed_acceptance_comparisons": passed_acceptance,
+        "failed_acceptance_comparisons": failed_acceptance,
         "diagnostic_comparisons": len(diagnostic),
         "diagnostic_mismatches": len(diagnostic_mismatches),
         "mismatch_records": mismatch_records,
