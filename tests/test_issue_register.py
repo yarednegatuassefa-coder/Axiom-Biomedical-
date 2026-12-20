@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -8,7 +9,7 @@ from axiom.issue_register import validate_issue_register
 
 
 def test_issue_register_summarizes_gaps_without_calling_them_defects() -> None:
-    path = __import__("pathlib").Path(__file__).resolve().parents[1] / "quality" / "engineering-issues.json"
+    path = Path(__file__).resolve().parents[1] / "quality" / "engineering-issues.json"
 
     report = validate_issue_register(path)
 
