@@ -1,0 +1,23 @@
+# Release-readiness evidence gate
+
+The CI release-readiness job aggregates the required test, lint, differential-benchmark and engineering-issue evidence. Its output is `build/release-readiness.json` and the downloadable `axiom-release-readiness` artifact.
+
+## Decisions
+
+- `candidate_for_human_release_approval`: required engineering evidence is present and passes, and no unresolved P0/P1 confirmed software defect is recorded. A human must still review and authorize any release.
+- `not_ready`: required evidence is missing or a required job did not complete successfully.
+- `blocked`: evidence reports a failed check, invalid register or unresolved P0/P1 confirmed software defect.
+
+Only issues explicitly classified as `confirmed_defect` at P0/P1 block this engineering gate while open, in progress or blocked. Scientific-validation gaps, format/coverage gaps and diagnostic-only benchmark discrepancies remain visible in the issue register but are not silently relabelled as software defects. A separate scientific or product release policy may impose stricter requirements.
+
+## Required evidence
+
+- All required GitHub Actions jobs conclude successfully.
+- A non-empty JUnit-derived test report is present, with zero failures and errors.
+- Ruff JSON report is present and contains no findings.
+- VCF and alignment benchmark summaries are present, have no failed reports and zero failed acceptance comparisons. Diagnostic-only mismatches remain reported but do not become acceptance failures.
+- The engineering issue register validates against its code-level rules.
+
+## Limits
+
+This is an engineering CI evidence gate, not scientific or biological validation, clinical validation, regulatory clearance, security certification, cross-platform verification or production readiness. The gate never creates tags/releases, publishes packages or deploys software. It never asserts that no defects exist merely because none are recorded. A candidate decision is not release approval.
