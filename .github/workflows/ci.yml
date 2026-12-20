@@ -18,10 +18,46 @@ jobs:
           cache: pip
       - name: Install
         run: python -m pip install -e ".[dev]"
+      - name: Prepare CI evidence directory
+        run: mkdir -p build
       - name: Lint
-        run: ruff check .
+        run: ruff check . --output-format=json > build/ruff-report.json
       - name: Test
-        run: pytest
+        run: pytest --junitxml=build/pytest-report.xml
+      - name: Summarize test results
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report = Path("build/pytest-report.xml")
+          if not report.exists():
+              summary = "Pytest did not produce a JUnit report."
+          else:
+              root = ET.parse(report).getroot()
+              suites = [root] if root.tag == "testsuite" else list(root.findall("testsuite"))
+              totals = {key: sum(int(suite.attrib.get(key, 0)) for suite in suites)
+                        for key in ("tests", "failures", "errors", "skipped")}
+              totals["passed"] = totals["tests"] - totals["failures"] - totals["errors"] - totals["skipped"]
+              summary = (
+                  "| Metric | Result |\\n|---|---:|\\n"
+                  + "".join(f"| {key.title()} | {value} |\\n" for key, value in totals.items())
+              )
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+              stream.write("## Axiom test evidence\\n\\n" + summary + "\\n")
+          PY
+      - name: Upload test and lint evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-test-evidence
+          path: |
+            build/pytest-report.xml
+            build/ruff-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - name: Validate synthetic manifest
         run: axiom validate-manifest examples/synthetic_dataset.manifest.json
       - name: Inspect synthetic FASTA
