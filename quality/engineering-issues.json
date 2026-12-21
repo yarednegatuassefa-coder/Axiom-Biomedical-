@@ -153,6 +153,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50745514731",
           "note": "287 tests passed on Linux, Windows and macOS; repeated-ID discontinuous feature and sequence-region boundary regression tests passed; broader GFF3/GTF conformance remains open."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745992761",
+          "note": "291 tests passed on Linux, Windows and macOS; repeated-ID discontinuous feature and sequence-region boundary tests passed; broader GFF3/GTF conformance remains open."
         }
       ],
       "acceptance_criteria": [
@@ -189,6 +194,11 @@
           "type": "engineering_document",
           "ref": "docs/reference-indexing.md",
           "note": "Documents streaming gzip cache, 20 GB default decompression cap and limits."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745992761",
+          "note": "291 tests passed on Linux, Windows and macOS; local concatenated-gzip reference cache, source checksum mutation detection, corrupt gzip rejection and decompression size-limit tests passed. Remote registration, BGZF virtual offsets and alternate contig mapping remain open."
         }
       ],
       "acceptance_criteria": [
@@ -235,6 +245,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50745514731",
           "note": "287 tests passed on Linux, Windows and macOS; pinned 14-package Python lock, CycloneDX 1.7 SBOM and same-environment reproducible wheel check passed; remaining gaps are artifact hashes, cross-environment reproducibility and OS/external-tool inventory."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745992761",
+          "note": "291 tests passed on Linux, Windows and macOS; exact-pinned Python lock, CycloneDX 1.7 SBOM and same-environment reproducible wheel checks passed; artifact hashes and cross-environment reproducibility remain open."
         }
       ],
       "acceptance_criteria": [
