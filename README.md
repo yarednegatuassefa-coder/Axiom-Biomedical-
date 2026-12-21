@@ -35,9 +35,9 @@ pytest
 
 ## Engineering assurance
 
-The current verified CI run covers **286 tests** on Linux, Windows and macOS (Python 3.12), Ruff, synthetic VCF/alignment differential benchmarks, two-build wheel reproducibility, the exact-pinned Python dependency lock and a CycloneDX 1.7 SBOM. The release-readiness gate returned `candidate_for_human_release_approval`; this is an engineering evidence decision only, not a scientific or production release approval.
+The current verified CI run covers **287 tests** on Linux, Windows and macOS (Python 3.12), Ruff, synthetic VCF/alignment differential benchmarks, two-build wheel reproducibility, the exact-pinned Python dependency lock and a CycloneDX 1.7 SBOM. The release-readiness gate returned `candidate_for_human_release_approval`; this is an engineering evidence decision only, not a scientific or production release approval.
 
-- [Verified CI and release-readiness evidence](https://github.com/yarednegatuassefa-coder/Axiom-Biomedical-/actions/runs/50745197491)
+- [Verified CI and release-readiness evidence](https://github.com/yarednegatuassefa-coder/Axiom-Biomedical-/actions/runs/50745514731)
 - [Engineering maturity register](docs/engineering-maturity-register.md)
 - [Dependency lock and SBOM process](docs/supply-chain.md)
 - [Reproducible build method and limits](docs/reproducible-build.md)
