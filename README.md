@@ -6,6 +6,8 @@
 
 Axiom builds trustworthy biomedical research infrastructure: reproducible data workflows, computational biology, statistical analysis, scientific machine learning, provenance, and evidence-led collaboration.
 
+**Public project portal:** https://axiom-biomedical-portal.vercel.app/ (static information site; not the local research workbench and does not accept research data).
+
 ## Operating principles
 1. Scientific validity is distinct from software correctness.
 2. Every dataset and result must have traceable provenance.
