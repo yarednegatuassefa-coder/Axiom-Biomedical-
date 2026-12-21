@@ -136,3 +136,18 @@ def test_rejects_gff3_repeated_id_with_inconsistent_parent(tmp_path):
 
     with pytest.raises(ValueError, match="inconsistent seqid, type, strand or Parent"):
         inspect_annotation(path, "gff3", registry, "SYNTHETIC-PARSER-1")
+
+
+
+def test_rejects_gff3_feature_outside_declared_sequence_region(tmp_path):
+    registry = _reference(tmp_path)
+    path = tmp_path / "outside-region.gff3"
+    path.write_text(
+        "##gff-version 3\n"
+        "##sequence-region chr1 2 10\n"
+        "chr1\tA\tgene\t1\t8\t.\t+\t.\tID=g1\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="outside the declared sequence-region"):
+        inspect_annotation(path, "gff3", registry, "SYNTHETIC-PARSER-1")
