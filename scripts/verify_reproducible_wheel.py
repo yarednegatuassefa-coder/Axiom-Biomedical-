@@ -24,7 +24,7 @@ def _build_wheel(root: Path, destination: Path, env: dict[str, str]) -> Path:
         sys.executable, "-m", "pip", "wheel", ".", "--no-deps",
         "--no-cache-dir", "--wheel-dir", str(destination),
     ]
-    result = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True)
+    result = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RuntimeError(
             f"Wheel build failed with exit code {result.returncode}.\\n"
