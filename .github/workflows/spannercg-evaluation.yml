@@ -1,0 +1,105 @@
+name: SpannerCG Axiom evaluation
+
+on:
+  push:
+    branches:
+      - evaluation/spannercg-axiom
+    paths:
+      - ".github/workflows/spannercg-evaluation.yml"
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "requirements-dev.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  index-and-query:
+    name: Index Axiom and run fixed graph queries
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out Axiom
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Start isolated local Spanner Omni
+        run: |
+          docker run -d --name spannercg-omni --network host --cpus=4 \
+            -v spannercg-omni:/spanner \
+            us-docker.pkg.dev/spanner-omni/images/spanner-omni:2026.r4-lts.3 \
+            start-single-server
+          for attempt in $(seq 1 60); do
+            if docker exec spannercg-omni /google/spanner/bin/spanner databases list >/dev/null 2>&1; then
+              echo "Spanner Omni is responding."
+              exit 0
+            fi
+            sleep 5
+          done
+          docker logs spannercg-omni
+          exit 1
+
+      - name: Install pinned SpannerCG CLI
+        run: |
+          npm install --global @google-cloud/spannercg@0.1.19
+          spannercg --version
+
+      - name: Configure local graph backend
+        run: spannercg setup --backend omni
+
+      - name: Census repository
+        run: spannercg census --yes .
+
+      - name: Build repository graph
+        run: |
+          mkdir -p build/spannercg
+          printf '\n' | spannercg index --store-source 2>&1 | tee build/spannercg/index.log
+
+      - name: Capture graph status
+        run: |
+          spannercg repos --json > build/spannercg/repos.json
+          spannercg status --json > build/spannercg/status.json
+
+      - name: Run fixed architecture queries
+        run: |
+          set -o pipefail
+          spannercg explore "How are dataset manifests validated, registered, and connected to workflow execution?" 2>&1 | tee build/spannercg/query-manifest-workflows.txt
+          spannercg explore "How does the local workbench API validate a request and dispatch only allowlisted analysis operations?" 2>&1 | tee build/spannercg/query-workbench-api.txt
+          spannercg explore "How does reference registration persist a FASTA source, build its index, and verify source and cache checksums?" 2>&1 | tee build/spannercg/query-reference-integrity.txt
+          spannercg explore "How are scientific validation fixtures accepted, and what prevents an empty register from claiming independent validation?" 2>&1 | tee build/spannercg/query-scientific-validation.txt
+
+      - name: Capture resource and output metrics
+        if: always()
+        run: |
+          {
+            echo "## SpannerCG Axiom evaluation"
+            echo
+            echo "- CLI version: $(spannercg --version 2>&1 || true)"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Graph indexing and query output are retained as artifacts."
+            echo "- This run does not measure model-token savings or establish answer correctness."
+            echo "- SCIP compiler-verified overlays are not enabled in this first AST/tree-sitter pass."
+            echo
+            echo "### Query output sizes"
+            for file in build/spannercg/query-*.txt; do
+              [ -f "$file" ] || continue
+              printf -- "- %s: %s bytes\n" "$(basename "$file")" "$(wc -c < "$file")"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          docker stats --no-stream spannercg-omni >> build/spannercg/docker-stats.txt 2>&1 || true
+          docker logs spannercg-omni > build/spannercg/omni.log 2>&1 || true
+
+      - name: Upload graph and query evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-spannercg-evaluation
+          path: build/spannercg/
+          if-no-files-found: warn
+          retention-days: 14
