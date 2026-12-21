@@ -188,3 +188,21 @@ def test_invalid_supply_chain_evidence_blocks_candidate(tmp_path: Path) -> None:
         item["id"] == "sbom" and item["status"] == "failed"
         for item in assessment["checks"]
     )
+
+
+
+def test_sbom_component_count_must_match_dependency_lock(tmp_path: Path) -> None:
+    _write_evidence(tmp_path)
+    sbom_path = tmp_path / "axiom-supply-chain" / "sbom-validation-report.json"
+    report = json.loads(sbom_path.read_text(encoding="utf-8"))
+    report["component_count"] = 13
+    sbom_path.write_text(json.dumps(report), encoding="utf-8")
+    issues = tmp_path / "issues.json"
+    _issue_register(issues)
+    assessment = assess_release_readiness(tmp_path, issues, JOBS_OK)
+
+    assert assessment["decision"] == "blocked"
+    assert any(
+        item["id"] == "sbom" and item["status"] == "failed"
+        for item in assessment["checks"]
+    )
