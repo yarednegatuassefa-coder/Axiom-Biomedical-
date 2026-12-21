@@ -123,6 +123,11 @@
           "type": "format_specification",
           "ref": "https://github.com/The-Sequence-Ontology/Specifications/blob/master/gff3.md",
           "note": "GFF3 specification permits the same ID on multiple lines for discontinuous features; all lines with the ID collectively represent one feature."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745197491",
+          "note": "286 tests passed on Linux, Windows and macOS; GFF3 discontinuous-ID acceptance and inconsistent-Parent rejection tests passed; release gate returned candidate_for_human_release_approval. Broader conformance remains open."
         }
       ],
       "acceptance_criteria": [
