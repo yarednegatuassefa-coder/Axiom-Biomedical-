@@ -18,6 +18,7 @@ REQUIRED_JOBS = (
     "differential-alignment-benchmark",
     "cross-platform-smoke",
     "reproducible-build",
+    "supply-chain",
 )
 BLOCKING_STATUSES = {"open", "in_progress", "blocked"}
 
@@ -103,6 +104,48 @@ def assess_release_readiness(
             "detail": (
                 f"status={reproducible.get('status')}; identical={reproducible.get('identical')}; "
                 f"artifact={reproducible.get('artifact')}"
+            ),
+        })
+
+    supply_chain_dir = evidence_dir / "axiom-supply-chain"
+    lock_report = _read_json(
+        supply_chain_dir / "dependency-lock-report.json", "dependency-lock-report", checks
+    )
+    if lock_report is not None:
+        valid = (
+            lock_report.get("schema_version") == "1.0"
+            and lock_report.get("status") == "valid"
+            and isinstance(lock_report.get("package_count"), int)
+            and lock_report.get("package_count", 0) > 0
+            and lock_report.get("missing_direct_dependencies") == []
+        )
+        checks.append({
+            "id": "dependency-lock",
+            "status": "passed" if valid else "failed",
+            "detail": (
+                f"status={lock_report.get('status')}; packages={lock_report.get('package_count')}; "
+                f"missing_direct={lock_report.get('missing_direct_dependencies')}"
+            ),
+        })
+
+    sbom_report = _read_json(
+        supply_chain_dir / "sbom-validation-report.json", "sbom-validation-report", checks
+    )
+    if sbom_report is not None:
+        valid = (
+            sbom_report.get("schema_version") == "1.0"
+            and sbom_report.get("status") == "valid"
+            and sbom_report.get("bom_format") == "CycloneDX"
+            and sbom_report.get("spec_version") == "1.7"
+            and isinstance(sbom_report.get("component_count"), int)
+            and sbom_report.get("component_count", 0) > 0
+        )
+        checks.append({
+            "id": "sbom",
+            "status": "passed" if valid else "failed",
+            "detail": (
+                f"format={sbom_report.get('bom_format')}; spec={sbom_report.get('spec_version')}; "
+                f"components={sbom_report.get('component_count')}"
             ),
         })
 
