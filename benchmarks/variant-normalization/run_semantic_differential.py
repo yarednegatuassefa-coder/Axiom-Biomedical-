@@ -19,8 +19,8 @@ def run(command: list[str]) -> str:
     result = subprocess.run(command, check=False, capture_output=True, text=True)
     if result.returncode != 0:
         raise RuntimeError(
-            f"Command {command!r} failed with exit code {result.returncode}.\\n"
-            f"stdout:\\n{result.stdout}\\nstderr:\\n{result.stderr}"
+            f"Command {command!r} failed with exit code {result.returncode}.\n"
+            f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
         )
     return result.stdout + result.stderr
 
