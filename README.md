@@ -25,7 +25,9 @@ Axiom includes a local-first research workbench with a SQLite metadata registry,
 python -m venv .venv
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
-python -m pip install -e ".[dev]"
+python -m pip install -r requirements-dev.lock
+python -m pip install --no-deps --no-build-isolation -e .
+python -m pip check
 pytest
 ```
 
