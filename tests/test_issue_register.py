@@ -15,7 +15,9 @@ def test_issue_register_summarizes_gaps_without_calling_them_defects() -> None:
 
     assert report["issue_count"] == 6
     assert report["confirmed_defects"] == 0
-    assert report["open_issues"] == 6
+    assert report["open_issues"] == 5
+    assert report["resolved_issues"] == 1
+    assert report["by_status"]["resolved"] == 1
     assert report["by_kind"]["benchmark_discrepancy"] == 1
     assert "not automatically a defect" in report["interpretation"]
 
