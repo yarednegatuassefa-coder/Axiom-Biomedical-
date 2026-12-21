@@ -62,7 +62,7 @@
 - [ ] Compressed/remote reference indexing and alternate contig mapping.
 - [x] Conservative GFF3/GTF structural and coordinate inspection bound to a registered reference assembly.
 - [x] GFF3 discontinuous features represented by repeated IDs, with segment consistency, Parent-set checks and segment counts.
-- [x] GFF3 feature intervals validated against declared `##sequence-region` bounds, including directives appearing before or after features.
+- [x] GFF3 feature intervals validated against declared `##sequence-region` bounds.
 - [ ] Broader GFF3/GTF conformance, ontology validation, transcript integrity and production-scale memory benchmarking.
 - [x] Bounded VCF 4.x parsing and structural validation for headers, INFO/FORMAT, FILTER, sample fields and genotype allele indexes.
 - [x] Synthetic VCF fixtures, regression tests and inspect-vcf CLI.
