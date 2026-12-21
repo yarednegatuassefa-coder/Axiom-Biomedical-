@@ -14,7 +14,7 @@ Run after creating the pinned environment and indexing the reference as describe
 
     python benchmarks/variant-normalization/run_semantic_differential.py --reference benchmarks/variant-normalization/reference.fasta --metadata benchmarks/variant-normalization/reference.metadata.json --input benchmarks/variant-normalization/semantic-input.vcf --output build/vcf-semantic-differential.json
 
-The script checks exact tool versions, records input/reference checksums, captures normalized semantic records from all three tools, and exits non-zero if any selected-field comparison differs. GitHub Actions retains the JSON report even on failure.
+The script checks exact tool versions, records input/reference checksums and captures normalized semantic records from all three tools. It exits non-zero if the Axiom-versus-bcftools acceptance comparison differs; VT and bcftools-versus-VT comparisons are diagnostic-only. GitHub Actions retains the JSON report even on failure.
 
 ## Interpretation
 
