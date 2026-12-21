@@ -135,6 +135,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50743097813",
           "note": "282 tests passed on Linux, Windows and macOS; Ruff clean; dependency lock and CycloneDX SBOM validated; reproducible wheel job passed. Release gate then exposed a JSON artifact contamination defect, which was corrected afterward."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50743641438",
+          "note": "All engineering jobs passed: 283 tests on Linux, Windows and macOS; Ruff clean; VCF/alignment differential benchmarks passed; pinned dependency lock and CycloneDX 1.7 SBOM validated with 14 components; reproducible wheel SHA-256 matched across two isolated builds in one environment."
         }
       ],
       "acceptance_criteria": [
