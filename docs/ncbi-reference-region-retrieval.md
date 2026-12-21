@@ -20,7 +20,7 @@ The coordinates above are an example interval within the versioned *E. coli* K-1
 - `reference-region.fasta`: exactly the requested interval.
 - `manifest.json`: accession.version, request URL, retrieval timestamp, interval, raw EFetch response hash, derived FASTA hash, and reuse limitations.
 
-The command makes one network request. NCBI recommends no more than three E-utilities requests per second and encourages tool/email identification. Do not use this single-request tool for bulk retrieval.
+The command makes one network request. NCBI recommends no more than three E-utilities requests per second and encourages tool/email identification. The tool identifies itself as `AxiomBiomedical`; supplying `--email` is optional but recommended. Do not use this single-request tool for bulk retrieval.
 
 ## Rights and scientific boundaries
 
