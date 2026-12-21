@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.validate_dependency_lock import validate_dependency_lock
+from axiom.dependency_lock import validate_dependency_lock
 
 
 def test_dependency_lock_pins_all_declared_dependencies(tmp_path: Path) -> None:
