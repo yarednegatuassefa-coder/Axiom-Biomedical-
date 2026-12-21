@@ -103,6 +103,8 @@ def inspect_annotation(
     strand_counts: Counter[str] = Counter()
     seqids: set[str] = set()
     feature_ids: set[str] = set()
+    feature_signatures: dict[str, tuple[str, str, str, tuple[str, ...]]] = {}
+    feature_segments: dict[str, set[tuple[int, int]]] = {}
     parent_graph: dict[str, set[str]] = {}
     referenced_parents: set[str] = set()
     gene_ids: set[str] = set()
@@ -221,12 +223,25 @@ def inspect_annotation(
                     raise ValueError(f"GFF3 line {line_number}: ID must contain exactly one value.")
                 if identifiers:
                     identifier = identifiers[0]
+                    signature = (seqid, feature_type, strand, tuple(sorted(parents)))
+                    segment = (start, end)
                     if identifier in feature_ids:
-                        raise ValueError(
-                            f"GFF3 line {line_number}: duplicate feature ID {identifier!r}."
-                        )
-                    feature_ids.add(identifier)
-                    parent_graph[identifier] = set(parents)
+                        if feature_signatures[identifier] != signature:
+                            raise ValueError(
+                                f"GFF3 line {line_number}: discontinuous feature ID {identifier!r} "
+                                "has inconsistent seqid, type, strand or Parent relationships."
+                            )
+                        if segment in feature_segments[identifier]:
+                            raise ValueError(
+                                f"GFF3 line {line_number}: duplicate segment coordinates for "
+                                f"feature ID {identifier!r}."
+                            )
+                        feature_segments[identifier].add(segment)
+                    else:
+                        feature_ids.add(identifier)
+                        feature_signatures[identifier] = signature
+                        feature_segments[identifier] = {segment}
+                        parent_graph[identifier] = set(parents)
                 referenced_parents.update(parents)
             else:
                 attributes = _parse_gtf_attributes(raw_attributes, line_number)
@@ -262,6 +277,10 @@ def inspect_annotation(
         "strand_counts": dict(sorted(strand_counts.items())),
         "seqids": sorted(seqids),
         "gff3_feature_ids": len(feature_ids) if annotation_format == "gff3" else None,
+        "gff3_discontinuous_features": (
+            sum(len(segments) > 1 for segments in feature_segments.values())
+            if annotation_format == "gff3" else None
+        ),
         "gtf_gene_ids": len(gene_ids) if annotation_format == "gtf" else None,
         "gtf_transcript_ids": len(transcript_ids) if annotation_format == "gtf" else None,
         "sequence_region_directives": len(sequence_regions),
@@ -270,7 +289,7 @@ def inspect_annotation(
         "limitations": [
             "This validates structural syntax, basic coordinates and reference contig compatibility only.",
             "It does not establish annotation biological accuracy, transcript completeness or source licensing.",
-            "GFF3 IDs and Parent relationships are checked for uniqueness, resolution and cycles; ontology semantics are not validated.",
+            "GFF3 discontinuous features may repeat an ID when seqid, type, strand and Parent relationships remain consistent; Parent resolution and cycles are checked, but ontology semantics are not validated.",
             "GTF gene/transcript identifiers are counted but their biological hierarchy is not inferred.",
             "No variant consequence, pathogenicity, clinical or treatment interpretation is performed.",
         ],
