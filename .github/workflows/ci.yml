@@ -249,6 +249,7 @@ jobs:
       - name: Compare two clean wheel builds
         run: |
           mkdir -p build
+          set -o pipefail
           python scripts/verify_reproducible_wheel.py | tee build/reproducible-build.json
       - name: Upload reproducible build evidence
         if: always()
