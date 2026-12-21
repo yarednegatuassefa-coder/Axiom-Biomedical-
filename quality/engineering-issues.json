@@ -107,18 +107,28 @@
       "priority": "P2",
       "status": "open",
       "area": "annotation",
-      "description": "Current annotation parsing checks core structure and selected malformed cases but does not claim full specification conformance or complete transcript integrity.",
+      "description": "The annotation inspector now supports GFF3 discontinuous features represented by repeated IDs, validating consistent seqid, feature type, strand and Parent relationships while allowing segment-specific CDS phase. It still does not claim complete GFF3/GTF specification conformance, ontology semantics or full transcript integrity.",
       "evidence": [
         {
           "type": "repository_document",
           "ref": "src/axiom/maturity.py",
           "note": "Annotation capability boundary."
+        },
+        {
+          "type": "regression_test",
+          "ref": "tests/test_genomics_annotation_parser.py::test_accepts_gff3_discontinuous_feature_with_repeated_id",
+          "note": "Synthetic regression fixture verifies two CDS segments sharing one ID and Parent, with distinct phase values; a second test rejects inconsistent Parent relationships."
+        },
+        {
+          "type": "format_specification",
+          "ref": "https://github.com/The-Sequence-Ontology/Specifications/blob/master/gff3.md",
+          "note": "GFF3 specification permits the same ID on multiple lines for discontinuous features; all lines with the ID collectively represent one feature."
         }
       ],
       "acceptance_criteria": [
-        "Build a specification-derived conformance fixture suite.",
-        "Test escaped attributes, directives, discontinuous features, parent graphs, phases and transcript relationships.",
-        "Document unsupported constructs and independent fixture review."
+        "Expand specification-derived GFF3 fixtures for directives, escaped attributes, multi-parent features, discontinuous segments and ordering/phase edge cases.",
+        "Expand GTF fixtures for common dialect differences and transcript hierarchy integrity.",
+        "Add independent fixture review and document unsupported constructs and production-scale memory limits."
       ]
     },
     {
