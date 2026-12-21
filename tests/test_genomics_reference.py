@@ -173,7 +173,7 @@ def test_detects_reference_index_mutation(tmp_path):
     fasta = reference_file(tmp_path)
     registry = tmp_path / "references.json"
     record = register_reference(fasta, metadata_file(tmp_path), registry)
-    Path(record["index_path"]).write_text("corrupt\\n", encoding="utf-8")
+    Path(record["index_path"]).write_text("corrupt\n", encoding="utf-8")
     with pytest.raises(ValueError, match="index checksum changed"):
         load_reference(registry, "SYNTHETIC-TEST-1")
 
@@ -189,8 +189,8 @@ def test_accepts_fasta_semicolon_comment_before_header(tmp_path):
 def test_registers_concatenated_gzip_reference_to_verified_local_cache(tmp_path):
     compressed = tmp_path / "reference.fa.gz"
     compressed.write_bytes(
-        gzip.compress(b">ctg1 synthetic contig\\nACGT\\n")
-        + gzip.compress(b"ACGT\\n>ctg2\\nNNNN\\n")
+        gzip.compress(b">ctg1 synthetic contig\nACGT\n")
+        + gzip.compress(b"ACGT\n>ctg2\nNNNN\n")
     )
     registry = tmp_path / "references.json"
     record = register_reference(compressed, metadata_file(tmp_path), registry)
@@ -200,7 +200,7 @@ def test_registers_concatenated_gzip_reference_to_verified_local_cache(tmp_path)
     assert record["source_fasta_sha256"]
     assert Path(record["fasta_path"]) != compressed.resolve()
     assert Path(record["fasta_path"]).read_text(encoding="ascii") == (
-        ">ctg1 synthetic contig\\nACGT\\nACGT\\n>ctg2\\nNNNN\\n"
+        ">ctg1 synthetic contig\nACGT\nACGT\n>ctg2\nNNNN\n"
     )
     loaded = load_reference(registry, "SYNTHETIC-TEST-1")
     assert fetch_reference_sequence(loaded, "ctg1", 2, 7) == "GTACG"
@@ -208,10 +208,10 @@ def test_registers_concatenated_gzip_reference_to_verified_local_cache(tmp_path)
 
 def test_detects_compressed_source_mutation_after_registration(tmp_path):
     compressed = tmp_path / "reference.fa.gz"
-    compressed.write_bytes(gzip.compress(b">ctg1\\nACGT\\n"))
+    compressed.write_bytes(gzip.compress(b">ctg1\nACGT\n"))
     registry = tmp_path / "references.json"
     register_reference(compressed, metadata_file(tmp_path), registry)
-    compressed.write_bytes(gzip.compress(b">ctg1\\nTGCA\\n"))
+    compressed.write_bytes(gzip.compress(b">ctg1\nTGCA\n"))
 
     with pytest.raises(ValueError, match="source FASTA checksum changed"):
         load_reference(registry, "SYNTHETIC-TEST-1")
@@ -219,7 +219,7 @@ def test_detects_compressed_source_mutation_after_registration(tmp_path):
 
 def test_rejects_corrupt_gzip_reference(tmp_path):
     compressed = tmp_path / "corrupt.fa.gz"
-    compressed.write_bytes(b"\\x1f\\x8bnot-a-valid-gzip-stream")
+    compressed.write_bytes(b"\x1f\x8bnot-a-valid-gzip-stream")
 
     with pytest.raises(ValueError, match="Unable to decompress gzip reference FASTA"):
         register_reference(compressed, metadata_file(tmp_path), tmp_path / "references.json")
@@ -227,7 +227,7 @@ def test_rejects_corrupt_gzip_reference(tmp_path):
 
 def test_enforces_decompressed_reference_size_limit(tmp_path):
     compressed = tmp_path / "large.fa.gz"
-    compressed.write_bytes(gzip.compress(b">ctg1\\n" + b"A" * 100 + b"\\n"))
+    compressed.write_bytes(gzip.compress(b">ctg1\n" + b"A" * 100 + b"\n"))
 
     with pytest.raises(ValueError, match="exceeds the 10-byte safety limit"):
         register_reference(
