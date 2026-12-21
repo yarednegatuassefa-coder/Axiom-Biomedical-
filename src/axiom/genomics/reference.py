@@ -268,8 +268,9 @@ def register_reference(
         fasta = registry.parent / (
             f"{registry.name}.{accession_key}.{source_digest[:12]}.decompressed.fa"
         )
-        _decompress_gzip_to_cache(source_fasta, fasta, max_decompressed_bytes)
-        fasta_digest = sha256_file(fasta)
+        fasta_digest, _ = _decompress_gzip_to_cache(
+            source_fasta, fasta, max_decompressed_bytes
+        )
     else:
         fasta = source_fasta
         fasta_digest = source_digest
