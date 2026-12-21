@@ -22,9 +22,9 @@ def _build_wheel(root: Path, destination: Path, env: dict[str, str]) -> Path:
     destination.mkdir(parents=True, exist_ok=True)
     command = [
         sys.executable, "-m", "pip", "wheel", ".", "--no-deps",
-        "--no-build-isolation", "--no-cache-dir", "--wheel-dir", str(destination),
+        "--no-cache-dir", "--wheel-dir", str(destination),
     ]
-    subprocess.run(command, cwd=root, env=env, check=True, capture_output=True, text=True)
+    subprocess.run(command, cwd=root, env=env, check=True)
     wheels = sorted(destination.glob("axiom_biomedical-*.whl"))
     if len(wheels) != 1:
         raise RuntimeError(f"Expected exactly one Axiom wheel, found {len(wheels)}.")
@@ -50,8 +50,11 @@ def verify_reproducible_wheel(root: Path) -> dict[str, object]:
             "identical": first_hash == second_hash,
             "source_date_epoch": env["SOURCE_DATE_EPOCH"],
             "build_environment": {
-                name: importlib.metadata.version(name)
-                for name in ("pip", "setuptools", "wheel")
+                "pip": importlib.metadata.version("pip"),
+                "build_backend_requirements": [
+                    "setuptools==80.9.0",
+                    "wheel==0.45.1",
+                ],
             },
             "scope": (
                 "Two clean wheel builds from the same checkout and installed build environment. "
