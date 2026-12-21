@@ -156,6 +156,16 @@ MATURITY_RECORDS: tuple[dict[str, Any], ...] = (
         "scientific_validation": "not_applicable_software_workflow",
         "known_boundary": "Static information site only; deployment, DNS and production headers must be verified at the hosting edge.",
     },
+    {
+        "id": "release_engineering",
+        "name": "Engineering release evidence and reproducible wheel build",
+        "implementation": "implemented",
+        "test_files": ["test_release_readiness.py"],
+        "benchmark_evidence": "ci_release_gate_and_reproducible_build",
+        "benchmark_artifacts": ["axiom-release-readiness", "axiom-reproducible-build"],
+        "scientific_validation": "not_applicable_software_workflow",
+        "known_boundary": "Same-environment wheel reproducibility is not cross-environment reproducibility or a complete dependency lock/SBOM.",
+    },
 )
 
 
