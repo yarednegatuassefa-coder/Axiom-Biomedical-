@@ -13,7 +13,7 @@ Each capability record has four independent dimensions:
 - **Benchmark evidence:** the class of software evidence currently associated with the capability (for example, synthetic regression or differential comparison).
 - **Scientific validation:** whether independent scientific validation has been recorded. The current register intentionally does not claim independent validation for computational capabilities.
 
-Each record also carries a boundary statement describing what the capability does not establish. The public information portal has its own capability record and regression checks for its deployed-header configuration and external script boundary.
+Each record also carries a boundary statement describing what the capability does not establish. The public information portal has its own capability record and regression checks for its Vercel header configuration and external script boundary.
 
 ## Runtime behaviour
 
