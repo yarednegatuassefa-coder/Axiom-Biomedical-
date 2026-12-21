@@ -27,7 +27,7 @@ def validate_dependency_lock(lock_path: Path, pyproject_path: Path) -> dict[str,
             errors.append(f"Line {line_number}: options and editable/path requirements are not allowed.")
             continue
         try:
-            requirement = Requirement(line)
+            Requirement(line)
         except ValueError as exc:
             errors.append(f"Line {line_number}: invalid requirement: {exc}")
             continue
