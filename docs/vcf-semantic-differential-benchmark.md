@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This second differential harness extends tuple-level normalization checks to selected VCF sample and allele-indexed annotation fields. It compares Axiom's split output with pinned bcftools 1.21 and vt 0.57721 (CLI version string 0.5772).
+This second differential harness extends tuple-level normalization checks to selected VCF sample and allele-indexed annotation fields. It compares Axiom's split output with pinned bcftools 1.21 and vt 0.57721 (CLI version string 0.5772). The fixture includes one synthetic triploid sample to exercise ploidy-dependent Number=G projection.
 
-The fabricated fixture exercises INFO AF with Number=A, INFO IR with Number=R, FORMAT GT including phased and unphased diploid calls and haploid calls, FORMAT AD with Number=R, and FORMAT PL with Number=G and diploid/haploid genotype ordering.
+The fabricated fixture exercises INFO AF with Number=A, INFO IR with Number=R, FORMAT GT including phased and unphased diploid calls and haploid calls, FORMAT AD with Number=R, and FORMAT PL with Number=G and diploid, haploid and triploid genotype ordering.
 
 This is a software conformance fixture, not biological truth data.
 
