@@ -80,6 +80,20 @@ WORKSPACE_ROOT = Path.home() / ".axiom" / "workbench"
 REFERENCE_REGISTRY = WORKSPACE_ROOT / "references.json"
 DATASET_DIR = WORKSPACE_ROOT / "datasets"
 WORKFLOW_FILE_LIMIT = 1024 * 1024
+ALLOWED_LOCAL_HOSTS = frozenset({"127.0.0.1:8765", "localhost:8765"})
+ALLOWED_LOCAL_ORIGINS = frozenset({"http://127.0.0.1:8765", "http://localhost:8765"})
+
+
+def is_allowed_local_request(headers: Any) -> bool:
+    """Reject DNS-rebinding and cross-origin browser requests to the loopback workbench."""
+    host = (headers.get("Host") or "").lower()
+    origin = headers.get("Origin")
+    fetch_site = (headers.get("Sec-Fetch-Site") or "").lower()
+    return (
+        host in ALLOWED_LOCAL_HOSTS
+        and (not origin or origin in ALLOWED_LOCAL_ORIGINS)
+        and fetch_site != "cross-site"
+    )
 
 
 def _decode_upload(item: Any, allowed_suffixes: set[str], target: Path) -> Path:
@@ -406,7 +420,22 @@ def run_operation(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AxiomLocal/0.1"
+    server_version = "AxiomLocal"
+
+    def version_string(self) -> str:
+        return "AxiomLocal"
+
+    def end_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
+
+    def _guard_local_request(self) -> bool:
+        if is_allowed_local_request(self.headers):
+            return True
+        self._json(403, {"error": "Only same-origin local workbench requests are accepted."})
+        return False
 
     def _json(self, status: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, indent=2, sort_keys=True).encode("utf-8")
@@ -418,6 +447,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if not self._guard_local_request():
+            return
         route = urlparse(self.path).path
         parts = route.strip("/").split("/")
         if len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "export":
@@ -430,7 +461,6 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", "application/zip")
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Content-Disposition", f'attachment; filename="axiom-experiment-{parts[2]}.zip"')
-                self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
@@ -538,8 +568,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", "text/csv; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Content-Disposition", 'attachment; filename="axiom-evidence-matrix.csv"')
-                self.send_header("X-Content-Type-Options", "nosniff")
-                self.send_header("Cache-Control", "no-store")
+                    self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(body)
             except (OSError, ValueError, RuntimeError) as exc:
@@ -635,6 +664,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self) -> None:
+        if not self._guard_local_request():
+            return
         route = urlparse(self.path).path
         if route not in {"/api/run", "/api/datasets", "/api/datasets/review", "/api/workflows/validate", "/api/workflows/run", "/api/runs/compare", "/api/runs/rerun", "/api/literature/import-ris", "/api/literature/screen", "/api/literature/extract", "/api/literature/search-log", "/api/literature/consensus", "/api/projects/create", "/api/projects/protocol", "/api/projects/link", "/api/projects/milestone", "/api/projects/milestone/status", "/api/projects/deviation", "/api/projects/status", "/api/ai/ask"}:
             self.send_error(404)
