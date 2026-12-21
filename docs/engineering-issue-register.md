@@ -29,4 +29,4 @@ Every issue requires a stable ID, description, source evidence and testable acce
 
 ## Current register interpretation
 
-The initial register contains six open engineering issues: five known gaps and one benchmark discrepancy. It contains **zero confirmed software defects**. This does not mean Axiom is defect-free; it means no confirmed software defect has been entered in this initial register. New findings must be triaged and classified rather than automatically labelled defects.
+The register currently contains five open engineering gaps and one resolved diagnostic benchmark discrepancy. The VT haploid PL difference was triaged against VCF v4.5 Number=G ploidy-specific cardinality; it is not recorded as an Axiom defect. It contains **zero confirmed software defects**. This does not mean Axiom is defect-free; it means no confirmed software defect has been entered in this initial register. New findings must be triaged and classified rather than automatically labelled defects.
