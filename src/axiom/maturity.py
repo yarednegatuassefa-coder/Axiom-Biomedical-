@@ -45,7 +45,7 @@ MATURITY_RECORDS: tuple[dict[str, Any], ...] = (
         "test_files": ["test_genomics_reference.py"],
         "benchmark_evidence": "synthetic_regression",
         "scientific_validation": "not_independently_validated",
-        "known_boundary": "Compressed/remote indexing and alternate contig mapping remain open.",
+        "known_boundary": "Local gzip cache indexing is supported; remote registration, BGZF virtual-offset access and alternate-contig mapping remain open.",
     },
     {
         "id": "variant_normalization",
