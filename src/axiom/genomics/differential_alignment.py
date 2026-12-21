@@ -180,6 +180,41 @@ def compare_alignment_scores(
     }
 
 
+def load_fixture_manifest(manifest_path: Path, fasta_path: Path) -> dict[str, object]:
+    """Verify a fixture manifest is bound to the exact FASTA bytes being compared."""
+    manifest_path = manifest_path.expanduser().resolve(strict=True)
+    fasta_path = fasta_path.expanduser().resolve(strict=True)
+    if not manifest_path.is_file() or not fasta_path.is_file():
+        raise ValueError("Manifest and FASTA inputs must be regular files.")
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Invalid fixture manifest JSON: {exc}") from exc
+    if not isinstance(manifest, dict):
+        raise ValueError("Fixture manifest root must be a JSON object.")
+    derived = manifest.get("derived_file")
+    if not isinstance(derived, dict):
+        raise ValueError("Fixture manifest must contain derived_file metadata.")
+    if derived.get("path") != fasta_path.name:
+        raise ValueError("Manifest derived_file.path does not match the FASTA filename.")
+    expected_hash = derived.get("sha256")
+    actual_hash = sha256_file(fasta_path)
+    if not isinstance(expected_hash, str) or expected_hash != actual_hash:
+        raise ValueError("Fixture manifest SHA-256 does not match the FASTA bytes.")
+    source = manifest.get("source")
+    interval = manifest.get("interval")
+    if not isinstance(source, dict) or not isinstance(interval, dict):
+        raise ValueError("Fixture manifest must include source and interval objects.")
+    return {
+        "manifest_path_name": manifest_path.name,
+        "fixture_status": manifest.get("fixture_status"),
+        "source": source,
+        "interval": interval,
+        "derived_file": derived,
+        "manifest_sha256": sha256_file(manifest_path),
+    }
+
+
 def run_fasta_comparison(
     query_path: Path,
     target_path: Path,
@@ -187,6 +222,8 @@ def run_fasta_comparison(
     mode: str = "global-linear",
     max_bases: int = 10_000,
     max_cells: int = 1_000_000,
+    query_manifest_path: Path | None = None,
+    target_manifest_path: Path | None = None,
     **scoring: int,
 ) -> dict[str, object]:
     query_id, query = read_single_fasta(query_path, label="Query", max_bases=max_bases)
@@ -208,6 +245,11 @@ def run_fasta_comparison(
             "sha256": sha256_file(target_path),
         },
     }
+    result["provenance"] = {}
+    if query_manifest_path is not None:
+        result["provenance"]["query"] = load_fixture_manifest(query_manifest_path, query_path)
+    if target_manifest_path is not None:
+        result["provenance"]["target"] = load_fixture_manifest(target_manifest_path, target_path)
     result["report_status"] = result["comparison"]["status"]
     return result
 
