@@ -12,7 +12,8 @@ Only issues explicitly classified as `confirmed_defect` at P0/P1 block this engi
 
 ## Required evidence
 
-- All required GitHub Actions jobs conclude successfully.
+- All required GitHub Actions jobs conclude successfully, including the Windows/macOS cross-platform smoke matrix.
+- The cross-platform matrix runs the full test suite, Ruff and installed CLI/synthetic-workflow checks on both operating systems.
 - A non-empty JUnit-derived test report is present, with zero failures and errors.
 - Ruff JSON report is present and contains no findings.
 - VCF and alignment benchmark summaries are present, have no failed reports and zero failed acceptance comparisons. Diagnostic-only mismatches remain reported but do not become acceptance failures.
