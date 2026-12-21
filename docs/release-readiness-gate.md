@@ -21,4 +21,4 @@ Only issues explicitly classified as `confirmed_defect` at P0/P1 block this engi
 
 ## Limits
 
-This is an engineering CI evidence gate, not scientific or biological validation, clinical validation, regulatory clearance, security certification, cross-platform verification or production readiness. The gate never creates tags/releases, publishes packages or deploys software. It never asserts that no defects exist merely because none are recorded. A candidate decision is not release approval.
+This is an engineering CI evidence gate, not scientific or biological validation, clinical validation, regulatory clearance, security certification or production readiness. Its cross-platform evidence is limited to the tested Windows/macOS GitHub-hosted runners, Python 3.12, the current test suite, Ruff and the listed synthetic CLI workflows; it is not exhaustive platform or environment coverage. The gate never creates tags/releases, publishes packages or deploys software. It never asserts that no defects exist merely because none are recorded. A candidate decision is not release approval.
