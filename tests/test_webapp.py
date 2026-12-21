@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from axiom.webapp import MAX_UPLOAD_BYTES, run_operation
+from axiom.webapp import MAX_UPLOAD_BYTES, is_allowed_local_request, run_operation
 
 
 def upload(name: str, content: bytes) -> dict[str, str]:
@@ -275,3 +275,35 @@ def test_alignment_api_rejects_unknown_gap_model() -> None:
                 upload("target.fasta", b">target\nACGT\n"),
             ],
         })
+
+
+def test_local_workbench_accepts_same_origin_loopback_requests() -> None:
+    assert is_allowed_local_request({
+        "Host": "127.0.0.1:8765",
+        "Origin": "http://127.0.0.1:8765",
+        "Sec-Fetch-Site": "same-origin",
+    })
+    assert is_allowed_local_request({"Host": "localhost:8765"})
+
+
+def test_local_workbench_rejects_untrusted_host_headers() -> None:
+    assert not is_allowed_local_request({
+        "Host": "attacker.example",
+        "Origin": "http://attacker.example",
+        "Sec-Fetch-Site": "same-origin",
+    })
+
+
+def test_local_workbench_rejects_cross_origin_requests() -> None:
+    assert not is_allowed_local_request({
+        "Host": "127.0.0.1:8765",
+        "Origin": "https://attacker.example",
+        "Sec-Fetch-Site": "cross-site",
+    })
+
+
+def test_local_workbench_rejects_cross_site_fetch_metadata() -> None:
+    assert not is_allowed_local_request({
+        "Host": "localhost:8765",
+        "Sec-Fetch-Site": "cross-site",
+    })
