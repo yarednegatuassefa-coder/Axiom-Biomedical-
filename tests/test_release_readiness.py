@@ -12,6 +12,7 @@ JOBS_OK = {
     "differential-alignment-benchmark": "success",
     "cross-platform-smoke": "success",
     "reproducible-build": "success",
+    "supply-chain": "success",
 }
 
 
@@ -21,11 +22,13 @@ def _write_evidence(root: Path, *, failures: int = 0, lint: list | None = None,
     vcf_dir = root / "axiom-vcf-differential-benchmarks"
     alignment_dir = root / "axiom-alignment-differential-benchmark"
     reproducible_dir = root / "axiom-reproducible-build"
+    supply_chain_dir = root / "axiom-supply-chain"
     test_dir.mkdir(parents=True)
     vcf_dir.mkdir(parents=True)
     if alignment_present:
         alignment_dir.mkdir(parents=True)
     reproducible_dir.mkdir(parents=True)
+    supply_chain_dir.mkdir(parents=True)
     (test_dir / "test-triage.json").write_text(json.dumps({
         "report_available": True, "test_count": 3, "passed": 3 - failures,
         "failures": failures, "errors": 0,
@@ -44,6 +47,14 @@ def _write_evidence(root: Path, *, failures: int = 0, lint: list | None = None,
     (reproducible_dir / "reproducible-build.json").write_text(json.dumps({
         "schema_version": "1.0", "status": "reproducible", "identical": True,
         "first_sha256": "a" * 64, "second_sha256": "a" * 64, "artifact": "axiom.whl",
+    }), encoding="utf-8")
+    (supply_chain_dir / "dependency-lock-report.json").write_text(json.dumps({
+        "schema_version": "1.0", "status": "valid", "package_count": 14,
+        "missing_direct_dependencies": [],
+    }), encoding="utf-8")
+    (supply_chain_dir / "sbom-validation-report.json").write_text(json.dumps({
+        "schema_version": "1.0", "status": "valid", "bom_format": "CycloneDX",
+        "spec_version": "1.7", "component_count": 14,
     }), encoding="utf-8")
 
 
@@ -156,5 +167,24 @@ def test_reproducible_build_mismatch_blocks_candidate(tmp_path: Path) -> None:
     assert assessment["decision"] == "blocked"
     assert any(
         item["id"] == "reproducible-build" and item["status"] == "failed"
+        for item in assessment["checks"]
+    )
+
+
+
+def test_invalid_supply_chain_evidence_blocks_candidate(tmp_path: Path) -> None:
+    _write_evidence(tmp_path)
+    sbom_path = tmp_path / "axiom-supply-chain" / "sbom-validation-report.json"
+    sbom_path.write_text(json.dumps({
+        "schema_version": "1.0", "status": "invalid", "bom_format": "Other",
+        "spec_version": "1.6", "component_count": 0,
+    }), encoding="utf-8")
+    issues = tmp_path / "issues.json"
+    _issue_register(issues)
+    assessment = assess_release_readiness(tmp_path, issues, JOBS_OK)
+
+    assert assessment["decision"] == "blocked"
+    assert any(
+        item["id"] == "sbom" and item["status"] == "failed"
         for item in assessment["checks"]
     )
