@@ -119,7 +119,7 @@
       "priority": "P2",
       "status": "open",
       "area": "release_engineering",
-      "description": "Windows and macOS CI now run the full test suite, Ruff and installed CLI/synthetic-workflow smoke checks under Python 3.12. Reproducible build verification and a complete dependency lock/SBOM remain outstanding.",
+      "description": "Windows and macOS CI now run the complete test suite and synthetic CLI workflow on Python 3.12. A 14-package exact-pinned Python runtime/development lock, build-backend pins, CycloneDX 1.7 SBOM, lock validator and same-environment reproducible wheel check are implemented. Remaining gaps are package artifact hashes, reproducibility across independent environments, and inventory of OS packages/external bioinformatics tools.",
       "evidence": [
         {
           "type": "repository_document",
@@ -130,11 +130,17 @@
           "type": "github_actions_workflow_run",
           "ref": "50741825512",
           "note": "Windows and macOS cross-platform jobs passed; each ran 273 tests and Ruff with no findings, plus CLI/synthetic workflow smoke checks."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50743097813",
+          "note": "282 tests passed on Linux, Windows and macOS; Ruff clean; dependency lock and CycloneDX SBOM validated; reproducible wheel job passed. Release gate then exposed a JSON artifact contamination defect, which was corrected afterward."
         }
       ],
       "acceptance_criteria": [
-        "Produce a fully pinned dependency lock including transitive dependencies and a software bill of materials.",
-        "Verify reproducible wheel/sdist build outputs from clean environments and record the method and evidence."
+        "Add artifact hashes for every supported platform-specific package and install with pip --require-hashes or an equivalent verified lock mechanism.",
+        "Verify wheel and source-distribution reproducibility across independent Python 3.12 Linux, Windows and macOS environments using the same pinned build inputs.",
+        "Extend the software inventory to cover required operating-system packages and external bioinformatics executables, with version and provenance records."
       ]
     }
   ]
