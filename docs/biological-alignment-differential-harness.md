@@ -31,6 +31,7 @@ python scripts/compare_biological_alignment.py \
   --mode global-linear \
   --match-score 2 --mismatch-score -1 --gap-penalty -2 \
   --max-bases 10000 --max-cells 1000000 \
+  --target-manifest build/hg002-candidate/manifest.json \\
   --output build/hg002-candidate/alignment-comparison.json
 ```
 
