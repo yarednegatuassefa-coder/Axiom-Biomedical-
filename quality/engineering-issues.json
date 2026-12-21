@@ -61,6 +61,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50745197491",
           "note": "286 tests passed on Linux, Windows and macOS; triploid Number=G projection unit test passed; diploid/haploid Axiom-vs-bcftools differential benchmark passed. bcftools 1.21 remains unsuitable as a triploid oracle."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745514731",
+          "note": "287 tests passed on Linux, Windows and macOS; triploid Number=G projection unit test passed; diploid/haploid Axiom-vs-bcftools differential benchmark passed. bcftools 1.21 remains unsuitable as a triploid oracle."
         }
       ],
       "acceptance_criteria": [
@@ -102,6 +107,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50745197491",
           "note": "Updated VCF semantic differential report retained the VCF 4.5 ploidy-specific triage; Axiom-vs-bcftools acceptance comparison passed and VT remains diagnostic-only."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745514731",
+          "note": "Updated VCF semantic differential report retained the VCF 4.5 ploidy-specific triage; Axiom-vs-bcftools acceptance comparison passed and VT remains diagnostic-only."
         }
       ],
       "acceptance_criteria": [
@@ -138,6 +148,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50745197491",
           "note": "286 tests passed on Linux, Windows and macOS; GFF3 discontinuous-ID acceptance and inconsistent-Parent rejection tests passed; release gate returned candidate_for_human_release_approval. Broader conformance remains open."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745514731",
+          "note": "287 tests passed on Linux, Windows and macOS; repeated-ID discontinuous feature and sequence-region boundary regression tests passed; broader GFF3/GTF conformance remains open."
         }
       ],
       "acceptance_criteria": [
@@ -200,6 +215,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50745197491",
           "note": "286 tests passed on Linux, Windows and macOS; pinned 14-package Python lock, CycloneDX 1.7 SBOM and same-environment reproducible wheel check passed; remaining gaps are artifact hashes, cross-environment reproducibility and OS/external-tool inventory."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745514731",
+          "note": "287 tests passed on Linux, Windows and macOS; pinned 14-package Python lock, CycloneDX 1.7 SBOM and same-environment reproducible wheel check passed; remaining gaps are artifact hashes, cross-environment reproducibility and OS/external-tool inventory."
         }
       ],
       "acceptance_criteria": [
