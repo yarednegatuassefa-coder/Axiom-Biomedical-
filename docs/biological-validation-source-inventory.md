@@ -23,6 +23,12 @@ NIST's Genome in a Bottle programme currently lists the HG002 v5.0q small-varian
 GIAB links public sequencing data, including FASTQ/BAM resources. A selected HG002 run may provide biological reads for parsing and workflow characterization. It does **not** automatically provide a gold-standard pairwise alignment. Alignment accuracy requires a separate, clearly scoped truth definition, independent method, reference assembly, region selection and expert review.
 
 ## Specific microbial reference candidate: *E. coli* K-12 MG1655 RefSeq NC_000913.3
+### Bounded annotated locus: rrsB 16S rRNA
+
+NCBI Gene identifies `rrsB` (Gene ID `948466`, locus tag `b3968`) at `NC_000913.3:4166659..4168200`, plus strand, 1,542 bases. This gives Axiom a specific, annotated sequence input without downloading the full chromosome. The candidate register records this interval and its provenance requirements.
+
+The locus is not unique in the genome: *E. coli* MG1655 has multiple homologous 16S rRNA genes. Treat this as a bounded sequence parsing and alignment-characterization input only. It cannot validate unique read placement, and reference-self alignment is only a smoke test. Independent query sequences can assess score agreement, but not serve as truth without an independently established expected alignment and qualified review. See [NCBI Gene: rrsB](https://www.ncbi.nlm.nih.gov/gene/948466).
+
 
 NCBI identifies `NC_000913.3` as the versioned complete chromosome record for *Escherichia coli* str. K-12 substr. MG1655. A bounded EFetch utility has been added so a small accession-versioned interval can be retrieved without downloading the multi-megabase chromosome. The command records request parameters, retrieval timestamp and checksums.
 
