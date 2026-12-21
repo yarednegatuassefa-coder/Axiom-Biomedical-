@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from scripts.validate_sbom import validate_cyclonedx_sbom
+from axiom.sbom import validate_cyclonedx_sbom
 
 
 def test_cyclonedx_sbom_accepts_valid_nonempty_components(tmp_path: Path) -> None:
