@@ -191,10 +191,10 @@ def load_fixture_manifest(manifest_path: Path, fasta_path: Path) -> dict[str, ob
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Invalid fixture manifest JSON: {exc}") from exc
     if not isinstance(manifest, dict):
-        raise ValueError("Fixture manifest root must be a JSON object.")
+        raise TypeError("Fixture manifest root must be a JSON object.")
     derived = manifest.get("derived_file")
     if not isinstance(derived, dict):
-        raise ValueError("Fixture manifest must contain derived_file metadata.")
+        raise TypeError("Fixture manifest must contain derived_file metadata.")
     if derived.get("path") != fasta_path.name:
         raise ValueError("Manifest derived_file.path does not match the FASTA filename.")
     expected_hash = derived.get("sha256")
@@ -204,7 +204,7 @@ def load_fixture_manifest(manifest_path: Path, fasta_path: Path) -> dict[str, ob
     source = manifest.get("source")
     interval = manifest.get("interval")
     if not isinstance(source, dict) or not isinstance(interval, dict):
-        raise ValueError("Fixture manifest must include source and interval objects.")
+        raise TypeError("Fixture manifest must include source and interval objects.")
     return {
         "manifest_path_name": manifest_path.name,
         "fixture_status": manifest.get("fixture_status"),
