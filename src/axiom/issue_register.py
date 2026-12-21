@@ -96,6 +96,7 @@ def validate_issue_register(path: Path) -> dict[str, Any]:
         "issue_count": len(issues),
         "confirmed_defects": by_kind["confirmed_defect"],
         "open_issues": by_status["open"],
+        "resolved_issues": by_status["resolved"],
         "by_status": dict(sorted(by_status.items())),
         "by_priority": dict(sorted(by_priority.items())),
         "by_kind": dict(sorted(by_kind.items())),
