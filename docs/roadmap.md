@@ -18,7 +18,6 @@
 - [x] Input integrity verification before workflow execution.
 - [x] JSON output artifacts, provenance records and audit events.
 - [x] Browser API exposes local dataset registration, registry listing, allowlisted workflow validation/execution and completed-run history.\n- [x] Draft 2020-12 JSON Schema validation wired into manifest and allowlisted workflow runtime checks.
-- [ ] Dependency lock and software bill of materials.
 - [x] Dataset cards with provenance, license and use-scope metadata; append-only source/license review and public-data workflow gate.
 - [x] Workflow failures are persisted with failed-step status, failure details, checksummed provenance and registry status.
 - [ ] Structured operational logs and robust recovery semantics beyond interrupted-run detection.
@@ -29,6 +28,7 @@
 - [x] Capability-level engineering maturity register with test-file and individual test-function mappings, benchmark-evidence classes and explicit scientific-validation boundaries.
 - [x] Automated test-function discovery and per-capability test counts from Python AST.
 - [x] CI benchmark summaries with acceptance-versus-diagnostic comparison metrics and retained JSON artifacts.
+- [x] Triaged the VT 0.5772 haploid FORMAT/PL diagnostic against VCF v4.5 Number=G ploidy-specific cardinality; retained as a diagnostic-only interoperability difference, not an Axiom defect.
 - [x] Evidence-based engineering issue register with issue classification, priority, acceptance criteria and CI validation.
 - [x] CI JUnit failure triage mapped to affected Axiom capabilities, with unmapped failures and explicit human-review classification.
 - [x] CI release-readiness gate aggregates test, lint, differential benchmarks, Windows/macOS smoke, reproducible-wheel, dependency-lock, SBOM and issue-register evidence; candidate status still requires human release approval.
