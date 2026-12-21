@@ -20,8 +20,10 @@
 - [x] Browser API exposes local dataset registration, registry listing, allowlisted workflow validation/execution and completed-run history.\n- [x] Draft 2020-12 JSON Schema validation wired into manifest and allowlisted workflow runtime checks.
 - [ ] Dependency lock and software bill of materials.
 - [x] Dataset cards with provenance, license and use-scope metadata; append-only source/license review and public-data workflow gate.
-- [ ] Workflow failure records, structured logs and robust recovery semantics.
-- [ ] Cross-platform integration tests and reproducible build verification.
+- [x] Workflow failures are persisted with failed-step status, failure details, checksummed provenance and registry status.
+- [ ] Structured operational logs and robust recovery semantics beyond interrupted-run detection.
+- [ ] Windows/macOS integration verification (CI matrix added; pending first successful runs).
+- [ ] Reproducible build verification and full dependency lock/SBOM.
 - [x] Capability-level engineering maturity register with test-file and individual test-function mappings, benchmark-evidence classes and explicit scientific-validation boundaries.
 - [x] Automated test-function discovery and per-capability test counts from Python AST.
 - [x] CI benchmark summaries with acceptance-versus-diagnostic comparison metrics and retained JSON artifacts.
@@ -31,6 +33,7 @@
 - [x] Scientific validation evidence register, source-permission declarations, SHA-256 fixture/expected-output integrity checks, independent reviewer attestations and discrepancy adjudication controls; register intentionally empty pending real evidence.
 - [x] Curated biological-validation candidate-source inventory with source-specific permission caveats, proposed scope, provenance requirements and acceptance workflow; no candidate promoted to evidence.
 - [x] Bounded NCBI EFetch retrieval for explicit accession.version intervals with response validation and checksummed provenance; item-level reuse review remains pending.
+- [x] Select an annotated *E. coli* rrsB 16S rRNA interval (NC_000913.3:4166659–4168200) as a bounded candidate input; repeated-locus limitations documented.
 - [x] Alignment differential harness binds optional source manifests to exact FASTA bytes by SHA-256; independent expected-output and human-review gates remain separate.
 
 ## Stage 2 — Axiom genomics computing foundation
