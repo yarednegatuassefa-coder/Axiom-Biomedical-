@@ -173,7 +173,7 @@
       "priority": "P2",
       "status": "open",
       "area": "reference_registry",
-      "description": "Reference registration now accepts local gzip/concatenated-BGZF-member FASTA by streaming decompression into a checksummed uncompressed cache, then building the existing FAI index. Both compressed source and cached FASTA hashes are recorded and verified. Remote URL registration, BGZF virtual-offset random access and comprehensive alternate-contig mapping remain unimplemented.",
+      "description": "Reference registration now accepts local gzip/concatenated-BGZF-member FASTA by streaming decompression into a checksummed uncompressed cache, then building the existing FAI index. Both compressed source and cached FASTA hashes are recorded and verified. A bounded NCBI EFetch region retriever exists, but general remote full-reference downloads, BGZF virtual-offset random access and comprehensive alternate-contig mapping remain unimplemented.",
       "evidence": [
         {
           "type": "repository_document",
@@ -202,7 +202,7 @@
         }
       ],
       "acceptance_criteria": [
-        "Implement remote reference retrieval with allowlisted sources, explicit size limits, resumable/interrupted-download handling and source permissions.",
+        "Extend source-specific bounded NCBI retrieval to controlled remote full-reference workflows with allowlisted sources, explicit size limits, resumable/interrupted-download handling and source permissions.",
         "Implement true BGZF virtual-offset random access or formally document supported decompressed-cache-only workflows.",
         "Support alternate-contig mappings with assembly identity, mapping provenance and ambiguity controls."
       ]
