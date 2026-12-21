@@ -98,3 +98,41 @@ def test_rejects_invalid_coordinates_or_phase(tmp_path, record):
     path.write_text("##gff-version 3\n" + record + "\n", encoding="utf-8")
     with pytest.raises(ValueError):
         inspect_annotation(path, "gff3", registry, "SYNTHETIC-PARSER-1")
+
+
+
+def test_accepts_gff3_discontinuous_feature_with_repeated_id(tmp_path):
+    registry = _reference(tmp_path)
+    path = tmp_path / "discontinuous.gff3"
+    path.write_text(
+        "##gff-version 3\\n"
+        "chr1\\tA\\tgene\\t1\\t12\\t.\\t+\\t.\\tID=g1\\n"
+        "chr1\\tA\\tmRNA\\t1\\t12\\t.\\t+\\t.\\tID=tx1;Parent=g1\\n"
+        "chr1\\tA\\tCDS\\t2\\t4\\t.\\t+\\t0\\tID=cds1;Parent=tx1\\n"
+        "chr1\\tA\\tCDS\\t8\\t10\\t.\\t+\\t1\\tID=cds1;Parent=tx1\\n",
+        encoding="utf-8",
+    )
+
+    result = inspect_annotation(path, "gff3", registry, "SYNTHETIC-PARSER-1")
+
+    assert result["features"] == 4
+    assert result["gff3_feature_ids"] == 3
+    assert result["gff3_discontinuous_features"] == 1
+    assert result["cds_features"] == 2
+
+
+def test_rejects_gff3_repeated_id_with_inconsistent_parent(tmp_path):
+    registry = _reference(tmp_path)
+    path = tmp_path / "inconsistent.gff3"
+    path.write_text(
+        "##gff-version 3\\n"
+        "chr1\\tA\\tgene\\t1\\t12\\t.\\t+\\t.\\tID=g1\\n"
+        "chr1\\tA\\tgene\\t1\\t12\\t.\\t+\\t.\\tID=g2\\n"
+        "chr1\\tA\\tmRNA\\t1\\t12\\t.\\t+\\t.\\tID=tx1;Parent=g1\\n"
+        "chr1\\tA\\tCDS\\t2\\t4\\t.\\t+\\t0\\tID=cds1;Parent=tx1\\n"
+        "chr1\\tA\\tCDS\\t8\\t10\\t.\\t+\\t1\\tID=cds1;Parent=g2\\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="inconsistent seqid, type, strand or Parent"):
+        inspect_annotation(path, "gff3", registry, "SYNTHETIC-PARSER-1")
