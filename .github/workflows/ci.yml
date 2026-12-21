@@ -287,7 +287,7 @@ jobs:
           python scripts/check_release_readiness.py \
             --evidence-dir build/evidence \
             --issue-register quality/engineering-issues.json \
-            --job-results "{\"test\":\"$TEST_RESULT\",\"differential-vcf-benchmark\":\"$VCF_RESULT\",\"differential-alignment-benchmark\":\"$ALIGNMENT_RESULT\"}" \
+            --job-results "{\"test\":\"$TEST_RESULT\",\"differential-vcf-benchmark\":\"$VCF_RESULT\",\"differential-alignment-benchmark\":\"$ALIGNMENT_RESULT\",\"cross-platform-smoke\":\"$CROSS_PLATFORM_RESULT\"}" \
             --run-id "$RUN_ID" \
             --commit-sha "$COMMIT_SHA" \
             --output build/release-readiness.json
