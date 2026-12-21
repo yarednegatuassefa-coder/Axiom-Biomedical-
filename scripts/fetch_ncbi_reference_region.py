@@ -15,7 +15,7 @@ def main() -> int:
     parser.add_argument("--start", type=int, required=True, help="1-based inclusive start")
     parser.add_argument("--end", type=int, required=True, help="1-based inclusive end")
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--email", required=True, help="Contact email included in EFetch request")
+    parser.add_argument("--email", help="Optional contact email included in EFetch request (recommended by NCBI)")
     parser.add_argument("--max-bases", type=int, default=10_000)
     args = parser.parse_args()
     report = fetch_ncbi_reference_region(
