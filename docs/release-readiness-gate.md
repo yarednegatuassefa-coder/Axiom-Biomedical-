@@ -1,6 +1,6 @@
 # Release-readiness evidence gate
 
-The CI release-readiness job aggregates the required test, lint, differential-benchmark and engineering-issue evidence. Its output is `build/release-readiness.json` and the downloadable `axiom-release-readiness` artifact.
+The CI release-readiness job aggregates test, lint, differential-benchmark, cross-platform and reproducible-wheel-build evidence plus the engineering-issue register. Its reproducible-build check builds the wheel twice from the same checkout and installed build environment with a fixed `SOURCE_DATE_EPOCH`, then compares SHA-256 hashes. Its output is `build/release-readiness.json` and the downloadable `axiom-release-readiness` artifact.
 
 ## Decisions
 
@@ -14,6 +14,7 @@ Only issues explicitly classified as `confirmed_defect` at P0/P1 block this engi
 
 - All required GitHub Actions jobs conclude successfully, including the Windows/macOS cross-platform smoke matrix.
 - The cross-platform matrix runs the full test suite, Ruff and installed CLI/synthetic-workflow checks on both operating systems.
+- Two clean wheel builds from the same checkout and installed build environment produce identical SHA-256 hashes.
 - A non-empty JUnit-derived test report is present, with zero failures and errors.
 - Ruff JSON report is present and contains no findings.
 - VCF and alignment benchmark summaries are present, have no failed reports and zero failed acceptance comparisons. Diagnostic-only mismatches remain reported but do not become acceptance failures.
@@ -21,4 +22,4 @@ Only issues explicitly classified as `confirmed_defect` at P0/P1 block this engi
 
 ## Limits
 
-This is an engineering CI evidence gate, not scientific or biological validation, clinical validation, regulatory clearance, security certification or production readiness. Its cross-platform evidence is limited to the tested Windows/macOS GitHub-hosted runners, Python 3.12, the current test suite, Ruff and the listed synthetic CLI workflows; it is not exhaustive platform or environment coverage. The gate never creates tags/releases, publishes packages or deploys software. It never asserts that no defects exist merely because none are recorded. A candidate decision is not release approval.
+This is an engineering CI evidence gate, not scientific or biological validation, clinical validation, regulatory clearance, security certification or production readiness. Its cross-platform evidence is limited to the tested Windows/macOS GitHub-hosted runners, Python 3.12, the current test suite, Ruff and the listed synthetic CLI workflows; it is not exhaustive platform or environment coverage. The reproducibility check covers two builds in one environment only; it does not establish bit-for-bit reproducibility across operating systems or independently resolved dependency environments. The gate never creates tags/releases, publishes packages or deploys software. It never asserts that no defects exist merely because none are recorded. A candidate decision is not release approval.
