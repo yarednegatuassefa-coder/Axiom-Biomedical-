@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import os
@@ -194,6 +195,43 @@ def build_fasta_index(path: Path, index_path: Path) -> tuple[ContigIndex, ...]:
     return tuple(contigs)
 
 
+def _decompress_gzip_to_cache(
+    source: Path, destination: Path, max_decompressed_bytes: int
+) -> tuple[str, int]:
+    if type(max_decompressed_bytes) is not int or max_decompressed_bytes < 1:
+        raise ValueError("max_decompressed_bytes must be a positive integer.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix=destination.name + ".", dir=destination.parent)
+    digest = hashlib.sha256()
+    total = 0
+    try:
+        with os.fdopen(descriptor, "wb") as output, gzip.open(source, "rb") as compressed:
+            while chunk := compressed.read(1024 * 1024):
+                total += len(chunk)
+                if total > max_decompressed_bytes:
+                    raise ValueError(
+                        f"Decompressed reference exceeds the {max_decompressed_bytes:,}-byte safety limit."
+                    )
+                digest.update(chunk)
+                output.write(chunk)
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(temporary, destination)
+    except (OSError, EOFError) as exc:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise ValueError(f"Unable to decompress gzip reference FASTA {source.name!r}: {exc}") from exc
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
+    return digest.hexdigest(), total
+
+
 def _atomic_write(path: Path, content: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix=path.name + ".", dir=path.parent)
@@ -211,19 +249,48 @@ def _atomic_write(path: Path, content: bytes) -> None:
         raise
 
 
-def register_reference(fasta_path: Path, metadata_path: Path, registry_path: Path) -> dict[str, Any]:
-    fasta = fasta_path.expanduser().resolve(strict=True)
+def register_reference(
+    fasta_path: Path,
+    metadata_path: Path,
+    registry_path: Path,
+    *,
+    max_decompressed_bytes: int = 20_000_000_000,
+) -> dict[str, Any]:
+    source_fasta = fasta_path.expanduser().resolve(strict=True)
     metadata = _metadata(metadata_path)
-    fasta_digest = sha256_file(fasta)
+    source_digest = sha256_file(source_fasta)
+    with source_fasta.open("rb") as source_handle:
+        is_gzip = source_handle.read(2) == b"\x1f\x8b"
     registry = registry_path.expanduser().resolve()
     accession_key = hashlib.sha256(metadata["assembly_accession"].encode("utf-8")).hexdigest()[:10]
+    if is_gzip:
+        fasta = registry.parent / (
+            f"{registry.name}.{accession_key}.{source_digest[:12]}.decompressed.fa"
+        )
+        if not fasta.exists():
+            _decompress_gzip_to_cache(source_fasta, fasta, max_decompressed_bytes)
+        fasta_digest = sha256_file(fasta)
+    else:
+        fasta = source_fasta
+        fasta_digest = source_digest
     index_path = registry.parent / f"{registry.name}.{accession_key}.{fasta_digest[:12]}.fai"
-    contigs = build_fasta_index(fasta, index_path)
+    try:
+        contigs = build_fasta_index(fasta, index_path)
+    except Exception:
+        if is_gzip:
+            try:
+                fasta.unlink()
+            except FileNotFoundError:
+                pass
+        raise
     record = {
         "schema_version": "1.0",
         **metadata,
         "fasta_path": str(fasta),
         "fasta_sha256": fasta_digest,
+        "source_fasta_path": str(source_fasta),
+        "source_fasta_sha256": source_digest,
+        "source_compression": "gzip" if is_gzip else "none",
         "index_path": str(index_path),
         "index_sha256": sha256_file(index_path),
         "contig_count": len(contigs),
@@ -260,9 +327,13 @@ def load_reference(registry_path: Path, assembly_accession: str) -> dict[str, An
     except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
         raise ValueError(f"Reference assembly {assembly_accession!r} is not registered.") from exc
     fasta = Path(record["fasta_path"])
+    source_fasta = Path(record.get("source_fasta_path", record["fasta_path"]))
     index = Path(record["index_path"])
-    if not fasta.is_file() or not index.is_file():
-        raise ValueError("Registered reference FASTA or index file is missing.")
+    if not source_fasta.is_file() or not fasta.is_file() or not index.is_file():
+        raise ValueError("Registered source FASTA, indexed FASTA or index file is missing.")
+    expected_source_digest = record.get("source_fasta_sha256", record["fasta_sha256"])
+    if sha256_file(source_fasta) != expected_source_digest:
+        raise ValueError("Registered source FASTA checksum changed; rebuild the reference index.")
     if sha256_file(fasta) != record["fasta_sha256"]:
         raise ValueError("Registered reference FASTA checksum changed; rebuild the reference index.")
     if sha256_file(index) != record.get("index_sha256"):
