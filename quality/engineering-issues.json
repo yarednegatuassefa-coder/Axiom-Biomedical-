@@ -119,18 +119,22 @@
       "priority": "P2",
       "status": "open",
       "area": "release_engineering",
-      "description": "Current automated verification runs on GitHub-hosted Linux runners; Windows and macOS integration and reproducible build verification are not yet established.",
+      "description": "Windows and macOS CI now run the full test suite, Ruff and installed CLI/synthetic-workflow smoke checks under Python 3.12. Reproducible build verification and a complete dependency lock/SBOM remain outstanding.",
       "evidence": [
         {
           "type": "repository_document",
           "ref": "docs/roadmap.md",
           "note": "Cross-platform integration and reproducible build verification roadmap item."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50741825512",
+          "note": "Windows and macOS cross-platform jobs passed; each ran 273 tests and Ruff with no findings, plus CLI/synthetic workflow smoke checks."
         }
       ],
       "acceptance_criteria": [
-        "Add supported Windows and macOS CI jobs.",
-        "Verify package installation and core synthetic workflows on each platform.",
-        "Record dependency fingerprints and reproducible build outputs."
+        "Produce a fully pinned dependency lock including transitive dependencies and a software bill of materials.",
+        "Verify reproducible wheel/sdist build outputs from clean environments and record the method and evidence."
       ]
     }
   ]
