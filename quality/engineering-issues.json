@@ -56,6 +56,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50744682275",
           "note": "All 284 tests passed on Linux, Windows and macOS; the triploid Number=G unit test passed. The external VCF differential benchmark remains limited to diploid/haploid because bcftools 1.21 rejects the triploid PL cardinality."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745197491",
+          "note": "286 tests passed on Linux, Windows and macOS; triploid Number=G projection unit test passed; diploid/haploid Axiom-vs-bcftools differential benchmark passed. bcftools 1.21 remains unsuitable as a triploid oracle."
         }
       ],
       "acceptance_criteria": [
@@ -92,6 +97,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50744682275",
           "note": "Updated VCF semantic report carries explicit VCF 4.5 triage metadata; Axiom-vs-bcftools acceptance comparison passed, VT discrepancy remains diagnostic-only."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745197491",
+          "note": "Updated VCF semantic differential report retained the VCF 4.5 ploidy-specific triage; Axiom-vs-bcftools acceptance comparison passed and VT remains diagnostic-only."
         }
       ],
       "acceptance_criteria": [
@@ -185,6 +195,11 @@
           "type": "github_actions_workflow_run",
           "ref": "50743641438",
           "note": "All engineering jobs passed: 283 tests on Linux, Windows and macOS; Ruff clean; VCF/alignment differential benchmarks passed; pinned dependency lock and CycloneDX 1.7 SBOM validated with 14 components; reproducible wheel SHA-256 matched across two isolated builds in one environment."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50745197491",
+          "note": "286 tests passed on Linux, Windows and macOS; pinned 14-package Python lock, CycloneDX 1.7 SBOM and same-environment reproducible wheel check passed; remaining gaps are artifact hashes, cross-environment reproducibility and OS/external-tool inventory."
         }
       ],
       "acceptance_criteria": [
