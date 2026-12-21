@@ -17,7 +17,8 @@
 - [x] CSV structural profiling operation with missing-value summaries.
 - [x] Input integrity verification before workflow execution.
 - [x] JSON output artifacts, provenance records and audit events.
-- [x] Browser API exposes local dataset registration, registry listing, allowlisted workflow validation/execution and completed-run history.\n- [x] Draft 2020-12 JSON Schema validation wired into manifest and allowlisted workflow runtime checks.
+- [x] Browser API exposes local dataset registration, registry listing, allowlisted workflow validation/execution and completed-run history.
+- [x] Draft 2020-12 JSON Schema validation wired into manifest and allowlisted workflow runtime checks.
 - [x] Dataset cards with provenance, license and use-scope metadata; append-only source/license review and public-data workflow gate.
 - [x] Workflow failures are persisted with failed-step status, failure details, checksummed provenance and registry status.
 - [ ] Structured operational logs and robust recovery semantics beyond interrupted-run detection.
@@ -52,7 +53,8 @@
 - [x] Gzip-aware sequential FASTA/FASTQ streaming (including concatenated BGZF blocks; no virtual-offset random access).
 - [x] Paired-end FASTQ synchronization and mate-header integrity validation.
 - [x] Short-sequence global/local alignment reference algorithms with synthetic regression fixtures.
-- [x] Differentially benchmark linear and affine global/local scores against Biopython 1.85 over exhaustive short synthetic sequences (15,376 comparisons; zero mismatches).\n- [ ] Retrieve a rights-reviewed biological reference interval and independent query/read dataset; validate alignment against an independently defined truth resource and qualified reviewer.
+- [x] Differentially benchmark linear and affine global/local scores against Biopython 1.85 over exhaustive short synthetic sequences (15,376 comparisons; zero mismatches).
+- [ ] Retrieve a rights-reviewed biological reference interval and independent query/read dataset; validate alignment against an independently defined truth resource and qualified reviewer.
 
 - [x] Reference FASTA indexing for regular-line uncompressed assemblies, including LF/CRLF support.
 - [x] Assembly metadata registry with source, license, retrieval timestamp and FASTA SHA-256.
