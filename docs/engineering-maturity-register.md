@@ -53,4 +53,5 @@ When a capability changes:
 - Runtime test outcomes are not connected to the local dashboard.
 - Benchmark evidence labels do not contain benchmark result metrics. Differential benchmark jobs now upload normalized JSON summaries with acceptance-comparison counts, diagnostic-only mismatches, mismatch-record counts, tool versions and fixture scope. Artifact names are recorded against the relevant capabilities; the dashboard does not claim to have fetched or verified the contents of those artifacts.
 - No capability is currently marked independently scientifically validated.
+- Windows and macOS CI now exercise the complete current test suite and synthetic CLI workflow on Python 3.12; this is limited cross-platform evidence, not exhaustive platform compatibility.
 - No clinical intended use is claimed or enabled by this register.
