@@ -11,6 +11,7 @@ JOBS_OK = {
     "differential-vcf-benchmark": "success",
     "differential-alignment-benchmark": "success",
     "cross-platform-smoke": "success",
+    "reproducible-build": "success",
 }
 
 
