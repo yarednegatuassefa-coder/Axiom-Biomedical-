@@ -6,6 +6,7 @@ import json
 import os
 import re
 import tempfile
+import zlib
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -217,7 +218,7 @@ def _decompress_gzip_to_cache(
             output.flush()
             os.fsync(output.fileno())
         os.replace(temporary, destination)
-    except (OSError, EOFError) as exc:
+    except (OSError, EOFError, zlib.error) as exc:
         try:
             os.unlink(temporary)
         except FileNotFoundError:
@@ -267,8 +268,7 @@ def register_reference(
         fasta = registry.parent / (
             f"{registry.name}.{accession_key}.{source_digest[:12]}.decompressed.fa"
         )
-        if not fasta.exists():
-            _decompress_gzip_to_cache(source_fasta, fasta, max_decompressed_bytes)
+        _decompress_gzip_to_cache(source_fasta, fasta, max_decompressed_bytes)
         fasta_digest = sha256_file(fasta)
     else:
         fasta = source_fasta
