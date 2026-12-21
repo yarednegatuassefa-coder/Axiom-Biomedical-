@@ -35,12 +35,22 @@
       "priority": "P1",
       "status": "open",
       "area": "genomics_vcf",
-      "description": "Current differential tests cover selected allele-indexed fields and fabricated diploid/haploid fixtures; they do not establish compatibility across all caller conventions, ploidies or VCF constructs.",
+      "description": "The external differential fixture covers selected allele-indexed fields with synthetic diploid and haploid samples. A separate specification-derived unit test now exercises triploid FORMAT/PL Number=G projection for GT 0/1/2 and checks the four-value biallelic outputs. Pinned bcftools 1.21 rejects a triploid ten-value PL field, so it cannot serve as the external oracle for that case. Broad caller conventions, additional ploidies and VCF constructs remain unvalidated.",
       "evidence": [
         {
           "type": "repository_document",
           "ref": "docs/vcf-semantic-differential-benchmark.md",
           "note": "Benchmark scope and exclusions."
+        },
+        {
+          "type": "synthetic_unit_test",
+          "ref": "tests/test_genomics_vcf_emission.py::test_projects_triploid_number_g_values_using_sample_ploidy",
+          "note": "Adds triploid Number=G projection assertions derived from VCF v4.5 genotype ordering; the test passed in CI run 50744374705 (283 tests passed, with a separate issue-register count assertion failing)."
+        },
+        {
+          "type": "format_specification",
+          "ref": "https://samtools.github.io/hts-specs/VCFv4.5.pdf",
+          "note": "VCF v4.5 defines Number=G genotype ordering as ploidy-dependent; triploid biallelic output has four possible genotypes."
         }
       ],
       "acceptance_criteria": [
