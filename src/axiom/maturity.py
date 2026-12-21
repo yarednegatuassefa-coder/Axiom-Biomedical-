@@ -166,6 +166,16 @@ MATURITY_RECORDS: tuple[dict[str, Any], ...] = (
         "scientific_validation": "not_applicable_software_workflow",
         "known_boundary": "Same-environment wheel reproducibility is not cross-environment reproducibility or a complete dependency lock/SBOM.",
     },
+    {
+        "id": "supply_chain",
+        "name": "Pinned Python dependencies and CycloneDX SBOM",
+        "implementation": "implemented",
+        "test_files": ["test_dependency_lock.py", "test_supply_chain.py"],
+        "benchmark_evidence": "exact_pin_validation_and_cyclonedx_1_7_sbom",
+        "benchmark_artifacts": ["axiom-supply-chain"],
+        "scientific_validation": "not_applicable_software_workflow",
+        "known_boundary": "Python 3.12 environment only; no package hashes, OS packages or external bioinformatics executables in the lock/SBOM.",
+    },
 )
 
 
