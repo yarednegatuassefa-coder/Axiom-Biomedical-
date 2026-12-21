@@ -334,35 +334,35 @@ jobs:
       - name: Download test and lint evidence
         if: always()
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: axiom-test-evidence
           path: build/evidence/axiom-test-evidence
       - name: Download VCF benchmark evidence
         if: always()
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: axiom-vcf-differential-benchmarks
           path: build/evidence/axiom-vcf-differential-benchmarks
       - name: Download supply-chain evidence
         if: always()
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: axiom-supply-chain
           path: build/evidence/axiom-supply-chain
       - name: Download reproducible build evidence
         if: always()
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: axiom-reproducible-build
           path: build/evidence/axiom-reproducible-build
       - name: Download alignment benchmark evidence
         if: always()
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: axiom-alignment-differential-benchmark
           path: build/evidence/axiom-alignment-differential-benchmark
