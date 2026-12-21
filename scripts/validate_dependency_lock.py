@@ -28,19 +28,12 @@ def validate_dependency_lock(lock_path: Path, pyproject_path: Path) -> dict[str,
             continue
         try:
             requirement = Requirement(line)
-        except Exception as exc:
+        except ValueError as exc:
             errors.append(f"Line {line_number}: invalid requirement: {exc}")
             continue
-        if (
-            len(requirement.specifier) != 1
-            or not requirement.specifier.contains("0", prereleases=True)
-            and not re.fullmatch(r"[A-Za-z0-9_.-]+==[A-Za-z0-9.!+_-]+", line)
-        ):
-            # The exact syntax check below is authoritative; this branch only
-            # avoids accepting ranges, wildcard pins or environment markers.
-            if not re.fullmatch(r"[A-Za-z0-9_.-]+==[A-Za-z0-9.!+_-]+", line):
-                errors.append(f"Line {line_number}: requirement must use one exact == version pin.")
-                continue
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+==[A-Za-z0-9.!+_-]+", line):
+            errors.append(f"Line {line_number}: requirement must use one exact == version pin.")
+            continue
         match = re.fullmatch(r"([A-Za-z0-9_.-]+)==([A-Za-z0-9.!+_-]+)", line)
         if not match:
             errors.append(f"Line {line_number}: requirement must use one exact == version pin.")
@@ -65,7 +58,7 @@ def validate_dependency_lock(lock_path: Path, pyproject_path: Path) -> dict[str,
     for raw in declared:
         try:
             direct_names.add(_canonical(Requirement(raw).name))
-        except Exception as exc:
+        except ValueError as exc:
             errors.append(f"Invalid project dependency {raw!r}: {exc}")
     missing = sorted(direct_names - packages.keys())
     if missing:
