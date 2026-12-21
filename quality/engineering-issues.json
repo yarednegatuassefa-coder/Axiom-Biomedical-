@@ -114,7 +114,7 @@
     },
     {
       "id": "AXM-0006",
-      "title": "Cross-platform integration and reproducible build verification remain open",
+      "title": "Cross-environment reproducibility and supply-chain completeness remain open",
       "kind": "platform_validation_gap",
       "priority": "P2",
       "status": "open",
