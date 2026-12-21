@@ -21,6 +21,8 @@ Axiom includes a local-first research workbench with a SQLite metadata registry,
 
 ## Quick start
 
+The exact-pinned development lock targets **Python 3.12**.
+
 ```bash
 python -m venv .venv
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
