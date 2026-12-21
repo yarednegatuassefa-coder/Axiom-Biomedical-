@@ -168,18 +168,33 @@
       "priority": "P2",
       "status": "open",
       "area": "reference_registry",
-      "description": "Current reference registration and indexing do not establish remote reference access, compressed FASTA indexing or comprehensive alternate-contig mapping.",
+      "description": "Reference registration now accepts local gzip/concatenated-BGZF-member FASTA by streaming decompression into a checksummed uncompressed cache, then building the existing FAI index. Both compressed source and cached FASTA hashes are recorded and verified. Remote URL registration, BGZF virtual-offset random access and comprehensive alternate-contig mapping remain unimplemented.",
       "evidence": [
         {
           "type": "repository_document",
           "ref": "src/axiom/maturity.py",
           "note": "Reference capability boundary."
+        },
+        {
+          "type": "regression_test",
+          "ref": "tests/test_genomics_reference.py::test_registers_concatenated_gzip_reference_to_verified_local_cache",
+          "note": "Synthetic concatenated-gzip FASTA test verifies decompressed cache indexing, source/cache provenance and random-access sequence fetch."
+        },
+        {
+          "type": "regression_test",
+          "ref": "tests/test_genomics_reference.py::test_detects_compressed_source_mutation_after_registration",
+          "note": "Mutating the compressed source after registration is detected by load_reference checksum validation."
+        },
+        {
+          "type": "engineering_document",
+          "ref": "docs/reference-indexing.md",
+          "note": "Documents streaming gzip cache, 20 GB default decompression cap and limits."
         }
       ],
       "acceptance_criteria": [
-        "Define supported compressed and remote reference formats and caching behaviour.",
-        "Preserve checksums, assembly identity and immutable provenance.",
-        "Test alternate contigs, index invalidation, interrupted downloads and permission boundaries."
+        "Implement remote reference retrieval with allowlisted sources, explicit size limits, resumable/interrupted-download handling and source permissions.",
+        "Implement true BGZF virtual-offset random access or formally document supported decompressed-cache-only workflows.",
+        "Support alternate-contig mappings with assembly identity, mapping provenance and ambiguity controls."
       ]
     },
     {
