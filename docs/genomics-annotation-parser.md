@@ -5,7 +5,7 @@ Axiom's annotation inspector validates selected structural properties and refere
 ## Current behaviour
 
 - Requires nine tab-delimited feature columns.
-- Validates registered contig names and 1-based closed coordinates.
+- Validates registered contig names and 1-based closed coordinates, including feature bounds against declared GFF3 `##sequence-region` intervals.
 - Validates numeric finite scores, strand values and CDS phase values.
 - Parses GFF3 percent-encoded attributes and comma-separated multi-value attributes.
 - Checks GFF3 Parent references and rejects Parent cycles.
