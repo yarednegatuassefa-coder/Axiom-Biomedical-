@@ -24,7 +24,12 @@ def _build_wheel(root: Path, destination: Path, env: dict[str, str]) -> Path:
         sys.executable, "-m", "pip", "wheel", ".", "--no-deps",
         "--no-cache-dir", "--wheel-dir", str(destination),
     ]
-    subprocess.run(command, cwd=root, env=env, check=True)
+    result = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"Wheel build failed with exit code {result.returncode}.\\n"
+            f"stdout:\\n{result.stdout}\\nstderr:\\n{result.stderr}"
+        )
     wheels = sorted(destination.glob("axiom_biomedical-*.whl"))
     if len(wheels) != 1:
         raise RuntimeError(f"Expected exactly one Axiom wheel, found {len(wheels)}.")
