@@ -147,6 +147,15 @@ MATURITY_RECORDS: tuple[dict[str, Any], ...] = (
         "scientific_validation": "not_applicable_software_workflow",
         "known_boundary": "Loopback-only local service; not hardened multi-user infrastructure.",
     },
+    {
+        "id": "public_portal",
+        "name": "Public information portal security configuration",
+        "implementation": "implemented",
+        "test_files": ["test_portal_security.py"],
+        "benchmark_evidence": "synthetic_configuration_regression",
+        "scientific_validation": "not_applicable_software_workflow",
+        "known_boundary": "Static information site only; deployment, DNS and production headers must be verified at the hosting edge.",
+    },
 )
 
 
