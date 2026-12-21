@@ -127,6 +127,45 @@
       "human_review_status": "not_requested",
       "priority": "P1",
       "decision": "candidate_only"
+    },
+    {
+      "candidate_id": "NCBI-REFSEQ-ECOLI-K12-MG1655-RRSB-16S-NC_000913.3-4166659-4168200",
+      "provider": "NCBI Gene / RefSeq",
+      "dataset": "Escherichia coli str. K-12 substr. MG1655 rrsB 16S ribosomal RNA gene",
+      "accession_version": "NC_000913.3",
+      "gene_id": "948466",
+      "locus_tag": "b3968",
+      "coordinates_1_based_inclusive": {
+        "start": 4166659,
+        "end": 4168200,
+        "strand": "plus",
+        "length": 1542
+      },
+      "source_url": "https://www.ncbi.nlm.nih.gov/gene/948466",
+      "proposed_capabilities": [
+        "FASTA parsing",
+        "IUPAC sequence validation",
+        "global/local alignment",
+        "alignment score semantics"
+      ],
+      "proposed_validation": "Use this explicitly annotated 16S rRNA locus as a biological sequence input for sequence parsing and alignment characterization against independently sourced 16S query records. This is not a truth set for read placement or biological alignment accuracy.",
+      "scientific_caveats": [
+        "E. coli K-12 MG1655 contains multiple homologous 16S rRNA loci; multi-mapping and near-identical paralogs make this unsuitable as a unique-locus read-mapping truth set without additional design.",
+        "Reference-vs-itself alignment is only a smoke test and must not be presented as independent biological validation.",
+        "Any comparison against another 16S record measures algorithmic score agreement under declared scoring semantics, not correctness of biological homology inference."
+      ],
+      "provenance_requirements": [
+        "Pin NC_000913.3 and NCBI Gene ID 948466",
+        "Use 1-based inclusive interval 4166659..4168200 on plus strand",
+        "Record EFetch request URL and UTC retrieval timestamp",
+        "Record raw response and derived FASTA SHA-256 checksums",
+        "Review accession-level reuse and submitter provenance"
+      ],
+      "reuse_assessment": "NCBI Gene identifies rrsB as a 16S rRNA gene at NC_000913.3:4166659..4168200. Public retrieval does not itself grant unrestricted redistribution; item-level review pending.",
+      "permission_status": "pending_accession_level_review",
+      "human_review_status": "not_requested",
+      "priority": "P1",
+      "decision": "candidate_only"
     }
   ],
   "explicit_exclusions": [
