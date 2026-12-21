@@ -17,6 +17,7 @@ REQUIRED_JOBS = (
     "differential-vcf-benchmark",
     "differential-alignment-benchmark",
     "cross-platform-smoke",
+    "reproducible-build",
 )
 BLOCKING_STATUSES = {"open", "in_progress", "blocked"}
 
@@ -81,6 +82,28 @@ def assess_release_readiness(
             "id": "lint",
             "status": "passed" if valid else "failed",
             "detail": f"Ruff findings: {len(lint) if isinstance(lint, list) else 'invalid report shape'}",
+        })
+
+    reproducible = _read_json(
+        evidence_dir / "axiom-reproducible-build" / "reproducible-build.json",
+        "reproducible-build-report",
+        checks,
+    )
+    if reproducible is not None:
+        valid = (
+            reproducible.get("schema_version") == "1.0"
+            and reproducible.get("status") == "reproducible"
+            and reproducible.get("identical") is True
+            and isinstance(reproducible.get("first_sha256"), str)
+            and reproducible.get("first_sha256") == reproducible.get("second_sha256")
+        )
+        checks.append({
+            "id": "reproducible-build",
+            "status": "passed" if valid else "failed",
+            "detail": (
+                f"status={reproducible.get('status')}; identical={reproducible.get('identical')}; "
+                f"artifact={reproducible.get('artifact')}"
+            ),
         })
 
     benchmark_specs = (
