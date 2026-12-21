@@ -22,7 +22,7 @@
 - [x] Dataset cards with provenance, license and use-scope metadata; append-only source/license review and public-data workflow gate.
 - [x] Workflow failures are persisted with failed-step status, failure details, checksummed provenance and registry status.
 - [ ] Structured operational logs and robust recovery semantics beyond interrupted-run detection.
-- [ ] Windows/macOS integration verification (CI matrix added; pending first successful runs).
+- [x] Windows/macOS integration verification: full test suite, Ruff and installed CLI/synthetic workflow pass on both operating systems under Python 3.12.
 - [ ] Reproducible build verification and full dependency lock/SBOM.
 - [x] Capability-level engineering maturity register with test-file and individual test-function mappings, benchmark-evidence classes and explicit scientific-validation boundaries.
 - [x] Automated test-function discovery and per-capability test counts from Python AST.
