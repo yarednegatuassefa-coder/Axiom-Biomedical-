@@ -144,7 +144,7 @@ def main() -> int:
                 "CHROM/POS/REF/ALT", "INFO/AF Number=A", "INFO/IR Number=R",
                 "FORMAT/GT", "FORMAT/AD Number=R", "FORMAT/PL Number=G",
             ],
-            "ploidies": ["diploid phased", "diploid unphased", "haploid", "triploid"],
+            "ploidies": ["diploid phased", "diploid unphased", "haploid"],
             "tool_outputs": {name: printable(value) for name, value in outputs.items()},
             "comparisons": [
                 {
