@@ -19,10 +19,12 @@ def _write_evidence(root: Path, *, failures: int = 0, lint: list | None = None,
     test_dir = root / "axiom-test-evidence"
     vcf_dir = root / "axiom-vcf-differential-benchmarks"
     alignment_dir = root / "axiom-alignment-differential-benchmark"
+    reproducible_dir = root / "axiom-reproducible-build"
     test_dir.mkdir(parents=True)
     vcf_dir.mkdir(parents=True)
     if alignment_present:
         alignment_dir.mkdir(parents=True)
+    reproducible_dir.mkdir(parents=True)
     (test_dir / "test-triage.json").write_text(json.dumps({
         "report_available": True, "test_count": 3, "passed": 3 - failures,
         "failures": failures, "errors": 0,
@@ -38,6 +40,10 @@ def _write_evidence(root: Path, *, failures: int = 0, lint: list | None = None,
             json.dumps({**summary, "summary": {**summary["summary"], "failed_acceptance_comparisons": 0}}),
             encoding="utf-8",
         )
+    (reproducible_dir / "reproducible-build.json").write_text(json.dumps({
+        "schema_version": "1.0", "status": "reproducible", "identical": True,
+        "first_sha256": "a" * 64, "second_sha256": "a" * 64, "artifact": "axiom.whl",
+    }), encoding="utf-8")
 
 
 def _issue_register(path: Path, *, defect: bool = False, gap: bool = False) -> None:
@@ -128,4 +134,26 @@ def test_failed_cross_platform_job_blocks_candidate(tmp_path: Path) -> None:
     assert any(
         item["id"] == "job:cross-platform-smoke" and item["status"] == "failed"
         for item in report["checks"]
+    )
+
+
+
+def test_reproducible_build_mismatch_blocks_candidate(tmp_path: Path) -> None:
+    _write_evidence(tmp_path)
+    report_path = tmp_path / "axiom-reproducible-build" / "reproducible-build.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report.update({
+        "status": "mismatch",
+        "identical": False,
+        "second_sha256": "b" * 64,
+    })
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    issues = tmp_path / "issues.json"
+    _issue_register(issues)
+    assessment = assess_release_readiness(tmp_path, issues, JOBS_OK)
+
+    assert assessment["decision"] == "blocked"
+    assert any(
+        item["id"] == "reproducible-build" and item["status"] == "failed"
+        for item in assessment["checks"]
     )
