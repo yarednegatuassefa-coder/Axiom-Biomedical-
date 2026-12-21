@@ -59,7 +59,8 @@
 - [x] Per-assembly FAI-compatible index with integrity checksum and indexed sequence fetch.
 - [x] VCF REF-allele validation against registered assemblies.
 - [x] Assembly-bound annotation resource registry with source/license metadata, immutable IDs and checksum verification.
-- [ ] Compressed/remote reference indexing and alternate contig mapping.
+- [x] Streaming gzip/concatenated-BGZF-member reference ingestion into a checksummed local decompressed cache with `.fai` indexing and source/cache provenance.
+- [ ] Remote URL reference registration, BGZF virtual-offset random access and alternate contig mapping.
 - [x] Conservative GFF3/GTF structural and coordinate inspection bound to a registered reference assembly.
 - [x] GFF3 discontinuous features represented by repeated IDs, with segment consistency, Parent-set checks and segment counts.
 - [x] GFF3 feature intervals validated against declared `##sequence-region` bounds.
