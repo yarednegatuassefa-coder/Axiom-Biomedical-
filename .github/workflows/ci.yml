@@ -59,7 +59,7 @@ jobs:
           PY
       - name: Upload test and lint evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: axiom-test-evidence
           path: |
@@ -76,7 +76,7 @@ jobs:
         run: python scripts/validate_scientific_validation.py quality/scientific-validation-register.json --repo-root . --output build/scientific-validation-report.json
       - name: Upload scientific validation evidence report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: axiom-scientific-validation-evidence
           path: build/scientific-validation-report.json
@@ -157,7 +157,7 @@ jobs:
             build/vcf-semantic-differential.json
       - name: Upload differential benchmark reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: axiom-vcf-differential-benchmarks
           path: |
@@ -209,7 +209,7 @@ jobs:
             build/alignment-differential.json
       - name: Upload alignment benchmark evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: axiom-alignment-differential-benchmark
           path: |
@@ -266,7 +266,7 @@ jobs:
           python scripts/verify_reproducible_wheel.py | tee build/reproducible-build.json
       - name: Upload reproducible build evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: axiom-reproducible-build
           path: build/reproducible-build.json
@@ -299,7 +299,7 @@ jobs:
           python scripts/validate_sbom.py --file build/axiom.cdx.json --output build/sbom-validation-report.json
       - name: Upload dependency and SBOM evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: axiom-supply-chain
           path: |
@@ -388,7 +388,7 @@ jobs:
             --output build/release-readiness.json
       - name: Publish release-readiness report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: axiom-release-readiness
           path: build/release-readiness.json
