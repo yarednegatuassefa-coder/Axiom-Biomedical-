@@ -20,6 +20,8 @@ def main() -> int:
         default="global-linear",
     )
     parser.add_argument("--max-bases", type=int, default=10_000)
+    parser.add_argument("--query-manifest", type=Path, help="Optional provenance manifest bound to query FASTA.")
+    parser.add_argument("--target-manifest", type=Path, help="Optional provenance manifest bound to target FASTA.")
     parser.add_argument("--max-cells", type=int, default=1_000_000)
     parser.add_argument("--match-score", type=int, default=2)
     parser.add_argument("--mismatch-score", type=int, default=-1)
@@ -36,6 +38,8 @@ def main() -> int:
             mode=args.mode,
             max_bases=args.max_bases,
             max_cells=args.max_cells,
+            query_manifest_path=args.query_manifest,
+            target_manifest_path=args.target_manifest,
             match_score=args.match_score,
             mismatch_score=args.mismatch_score,
             gap_penalty=args.gap_penalty,
