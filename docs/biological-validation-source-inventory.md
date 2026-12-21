@@ -22,6 +22,12 @@ NIST's Genome in a Bottle programme currently lists the HG002 v5.0q small-varian
 
 GIAB links public sequencing data, including FASTQ/BAM resources. A selected HG002 run may provide biological reads for parsing and workflow characterization. It does **not** automatically provide a gold-standard pairwise alignment. Alignment accuracy requires a separate, clearly scoped truth definition, independent method, reference assembly, region selection and expert review.
 
+## Specific microbial reference candidate: *E. coli* K-12 MG1655 RefSeq NC_000913.3
+
+NCBI identifies `NC_000913.3` as the versioned complete chromosome record for *Escherichia coli* str. K-12 substr. MG1655. A bounded EFetch utility has been added so a small accession-versioned interval can be retrieved without downloading the multi-megabase chromosome. The command records request parameters, retrieval timestamp and checksums.
+
+This is a candidate for sequence parsing and alignment workflow characterization, not a gold-standard read alignment. NCBI's data-use policy explicitly warns that submitters or countries of origin may assert intellectual-property rights and that NCBI cannot grant unrestricted permission. Item-level rights review remains pending. See the [NCBI record](https://www.ncbi.nlm.nih.gov/nuccore/NC_000913.3) and [NCBI molecular data policy](https://www.ncbi.nlm.nih.gov/home/about/policies/).
+
 ## NCBI GenBank candidate records
 
 GenBank can provide accession-versioned biological sequences for sequence parsing and alignment case design. However, NCBI explicitly warns that submitters or countries of origin may assert rights in submitted molecular data and that NCBI cannot grant unrestricted permission. Therefore, review each accession's record and provenance; do not infer permission from public accessibility alone. See [NCBI molecular data usage policy](https://www.ncbi.nlm.nih.gov/home/about/policies/) and [GenBank data usage](https://www.ncbi.nlm.nih.gov/genbank/about/).
@@ -42,7 +48,7 @@ Do not download or commit controlled-access, private, embargoed, withdrawn, iden
 
 ## Current evidence status
 
-- Candidate sources identified: 4.\n- Source repository declares CC0 for the T2T HG002 v1.2 assembly; exact downloaded object and derived fixture still need checksum/provenance capture.
+- Candidate sources identified: 5.\n- Source repository declares CC0 for the T2T HG002 v1.2 assembly; exact downloaded object and derived fixture still need checksum/provenance capture.
 - Exact dataset files selected and permission-cleared: 0.
 - Biological fixtures prepared: 0.
 - Independent human reviews completed: 0.
