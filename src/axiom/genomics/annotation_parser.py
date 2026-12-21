@@ -110,6 +110,7 @@ def inspect_annotation(
     gene_ids: set[str] = set()
     transcript_ids: set[str] = set()
     sequence_regions: dict[str, tuple[int, int]] = {}
+    feature_bounds: dict[str, tuple[int, int]] = {}
     features = 0
     cds_features = 0
     gff_version_seen = False
@@ -249,6 +250,11 @@ def inspect_annotation(
                     gene_ids.add(attributes["gene_id"])
                 if "transcript_id" in attributes:
                     transcript_ids.add(attributes["transcript_id"])
+            current_bounds = feature_bounds.get(seqid)
+            feature_bounds[seqid] = (
+                min(start, current_bounds[0]) if current_bounds else start,
+                max(end, current_bounds[1]) if current_bounds else end,
+            )
             features += 1
             feature_counts[feature_type] += 1
             strand_counts[strand] += 1
@@ -257,6 +263,12 @@ def inspect_annotation(
     if annotation_format == "gff3" and not gff_version_seen:
         raise ValueError("GFF3 file is missing the required '##gff-version 3' directive.")
     if annotation_format == "gff3":
+        for seqid, (region_start, region_end) in sequence_regions.items():
+            bounds = feature_bounds.get(seqid)
+            if bounds and (bounds[0] < region_start or bounds[1] > region_end):
+                raise ValueError(
+                    f"GFF3 features on {seqid!r} extend outside the declared sequence-region."
+                )
         missing_parents = sorted(referenced_parents - feature_ids)
         if missing_parents:
             preview = ", ".join(missing_parents[:10])
