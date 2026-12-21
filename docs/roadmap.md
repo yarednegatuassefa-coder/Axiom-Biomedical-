@@ -67,6 +67,7 @@
 - [x] Reference-aware VCF REF-allele validation against registered FASTA assemblies.
 - [x] Reference-aware minimal sequence-allele representation and repeat left-alignment reports; preserve original VCF records and provenance.
 - [x] Conservative normalized VCF emission with GT and INFO/FORMAT A/R/G projection, provenance sidecar and fail-closed handling for unsupported cardinalities.
+- [x] Synthetic triploid FORMAT/PL Number=G projection regression test using VCF v4.5 genotype ordering; external triploid caller-oracle coverage remains open because pinned bcftools 1.21 rejects the fixture's ten-value PL field.
 - [x] Add pinned bcftools 1.21 / vt 0.57721 differential benchmark harness and synthetic CI fixture (tuple-level comparison only).
 - [x] Synthetic differential comparison of GT, INFO Number=A/R and FORMAT AD/PL semantics against bcftools 1.21; VT differences retained as diagnostic output.
 - [ ] Validate against independently reviewed biological fixtures and broaden caller/ploidy/edge-case coverage.
