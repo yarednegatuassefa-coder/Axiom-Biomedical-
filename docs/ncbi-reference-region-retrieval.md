@@ -15,6 +15,22 @@ python scripts/fetch_ncbi_reference_region.py \
 
 The coordinates above are an example interval within the versioned *E. coli* K-12 MG1655 RefSeq chromosome record; they are not a scientifically selected validation locus. Select and document a locus based on its annotation and research question before interpreting it. The exact accession record is [NC_000913.3](https://www.ncbi.nlm.nih.gov/nuccore/NC_000913.3).
 
+## Selected demonstration candidate: *E. coli* rrsB 16S rRNA
+
+NCBI Gene annotates the MG1655 `rrsB` 16S ribosomal RNA locus (Gene ID `948466`, locus tag `b3968`) on RefSeq `NC_000913.3`, coordinates `4166659..4168200` (1-based inclusive, plus strand; 1,542 bases). The locus was selected because it is an explicitly annotated, bounded biological sequence with a versioned reference coordinate. See the [NCBI Gene record](https://www.ncbi.nlm.nih.gov/gene/948466).
+
+Example retrieval:
+
+```bash
+python scripts/fetch_ncbi_reference_region.py \
+  --accession-version NC_000913.3 \
+  --start 4166659 \
+  --end 4168200 \
+  --output-dir build/ecoli-rrsB-candidate
+```
+
+**Interpretation boundary:** MG1655 has multiple homologous 16S rRNA loci. This region is suitable for a bounded sequence-input and alignment-characterization exercise, but not by itself a unique-locus read-mapping truth set. A reference sequence aligned to itself is only a smoke test. Comparisons to independently sourced 16S records can test score agreement under declared scoring parameters, not establish biological homology correctness or read-placement accuracy. Independent reads, a suitable truth resource and qualified scientific review are still required for a true alignment-validation claim.
+
 ## Outputs
 
 - `reference-region.fasta`: exactly the requested interval.
