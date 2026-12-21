@@ -10,6 +10,7 @@ JOBS_OK = {
     "test": "success",
     "differential-vcf-benchmark": "success",
     "differential-alignment-benchmark": "success",
+    "cross-platform-smoke": "success",
 }
 
 
@@ -113,3 +114,18 @@ def test_ruff_findings_block_candidate(tmp_path: Path) -> None:
 
     assert report["decision"] == "blocked"
     assert any(item["id"] == "lint" and item["status"] == "failed" for item in report["checks"])
+
+
+
+def test_failed_cross_platform_job_blocks_candidate(tmp_path: Path) -> None:
+    _write_evidence(tmp_path)
+    issues = tmp_path / "issues.json"
+    _issue_register(issues)
+    jobs = {**JOBS_OK, "cross-platform-smoke": "failure"}
+    report = assess_release_readiness(tmp_path, issues, jobs)
+
+    assert report["decision"] == "blocked"
+    assert any(
+        item["id"] == "job:cross-platform-smoke" and item["status"] == "failed"
+        for item in report["checks"]
+    )
