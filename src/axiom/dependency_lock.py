@@ -46,6 +46,9 @@ def validate_dependency_lock(lock_path: Path, pyproject_path: Path) -> dict[str,
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise ValueError(f"Cannot parse pyproject.toml: {exc}") from exc
     declared = list(project.get("project", {}).get("dependencies", []))
+    build_system = project.get("build-system", {}).get("requires", [])
+    if isinstance(build_system, list):
+        declared.extend(build_system)
     optional = project.get("project", {}).get("optional-dependencies", {})
     if isinstance(optional, dict):
         for group in optional.values():
