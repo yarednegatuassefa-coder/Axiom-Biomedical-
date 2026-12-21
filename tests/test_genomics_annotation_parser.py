@@ -105,11 +105,11 @@ def test_accepts_gff3_discontinuous_feature_with_repeated_id(tmp_path):
     registry = _reference(tmp_path)
     path = tmp_path / "discontinuous.gff3"
     path.write_text(
-        "##gff-version 3\\n"
-        "chr1\\tA\\tgene\\t1\\t12\\t.\\t+\\t.\\tID=g1\\n"
-        "chr1\\tA\\tmRNA\\t1\\t12\\t.\\t+\\t.\\tID=tx1;Parent=g1\\n"
-        "chr1\\tA\\tCDS\\t2\\t4\\t.\\t+\\t0\\tID=cds1;Parent=tx1\\n"
-        "chr1\\tA\\tCDS\\t8\\t10\\t.\\t+\\t1\\tID=cds1;Parent=tx1\\n",
+        "##gff-version 3\n"
+        "chr1\tA\tgene\t1\t12\t.\t+\t.\tID=g1\n"
+        "chr1\tA\tmRNA\t1\t12\t.\t+\t.\tID=tx1;Parent=g1\n"
+        "chr1\tA\tCDS\t2\t4\t.\t+\t0\tID=cds1;Parent=tx1\n"
+        "chr1\tA\tCDS\t8\t10\t.\t+\t1\tID=cds1;Parent=tx1\n",
         encoding="utf-8",
     )
 
@@ -125,12 +125,12 @@ def test_rejects_gff3_repeated_id_with_inconsistent_parent(tmp_path):
     registry = _reference(tmp_path)
     path = tmp_path / "inconsistent.gff3"
     path.write_text(
-        "##gff-version 3\\n"
-        "chr1\\tA\\tgene\\t1\\t12\\t.\\t+\\t.\\tID=g1\\n"
-        "chr1\\tA\\tgene\\t1\\t12\\t.\\t+\\t.\\tID=g2\\n"
-        "chr1\\tA\\tmRNA\\t1\\t12\\t.\\t+\\t.\\tID=tx1;Parent=g1\\n"
-        "chr1\\tA\\tCDS\\t2\\t4\\t.\\t+\\t0\\tID=cds1;Parent=tx1\\n"
-        "chr1\\tA\\tCDS\\t8\\t10\\t.\\t+\\t1\\tID=cds1;Parent=g2\\n",
+        "##gff-version 3\n"
+        "chr1\tA\tgene\t1\t12\t.\t+\t.\tID=g1\n"
+        "chr1\tA\tgene\t1\t12\t.\t+\t.\tID=g2\n"
+        "chr1\tA\tmRNA\t1\t12\t.\t+\t.\tID=tx1;Parent=g1\n"
+        "chr1\tA\tCDS\t2\t4\t.\t+\t0\tID=cds1;Parent=tx1\n"
+        "chr1\tA\tCDS\t8\t10\t.\t+\t1\tID=cds1;Parent=g2\n",
         encoding="utf-8",
     )
 
