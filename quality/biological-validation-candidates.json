@@ -102,6 +102,31 @@
       "human_review_status": "not_requested",
       "priority": "P2",
       "decision": "candidate_only"
+    },
+    {
+      "candidate_id": "NCBI-REFSEQ-ECOLI-K12-MG1655-NC_000913.3",
+      "provider": "NCBI RefSeq / GenBank",
+      "dataset": "Escherichia coli str. K-12 substr. MG1655 complete chromosome",
+      "release": "NC_000913.3; accession-version pinned",
+      "source_url": "https://www.ncbi.nlm.nih.gov/nuccore/NC_000913.3",
+      "proposed_capabilities": [
+        "sequence_qc",
+        "reference_parsing",
+        "alignment_case_design"
+      ],
+      "proposed_validation": "Retrieve one small, explicitly annotated interval via NCBI EFetch as a biological sequence input. Use only for parsing and controlled alignment characterization unless an independent read/benchmark truth resource is separately identified.",
+      "provenance_requirements": [
+        "Record accession.version NC_000913.3",
+        "Record exact 1-based inclusive coordinates and strand",
+        "Record EFetch request URL and retrieval UTC timestamp",
+        "Record raw response and derived FASTA SHA-256 checksums",
+        "Review the accession record, submitter provenance and reuse claims"
+      ],
+      "reuse_assessment": "NCBI states it places no database-level restrictions on molecular data use/distribution but warns that submitters or countries of origin may assert intellectual-property rights and NCBI cannot grant unrestricted permission. Exact accession-level rights review remains required.",
+      "permission_status": "pending_accession_level_review",
+      "human_review_status": "not_requested",
+      "priority": "P1",
+      "decision": "candidate_only"
     }
   ],
   "explicit_exclusions": [
