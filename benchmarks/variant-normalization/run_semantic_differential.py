@@ -160,6 +160,24 @@ def main() -> int:
                 "VT differences are reported in full but are diagnostic, not a release gate; "
                 "the observed VT output retains diploid-sized PL cardinality for haploid samples."
             ),
+            "diagnostic_triage": {
+                "field": "FORMAT/PL Number=G",
+                "classification": "vt_haploid_pl_cardinality_mismatch_against_vcf_4_5",
+                "fixture_scope": "four haploid sample/allele observations across two positions",
+                "expected_haploid_biallelic_cardinality": 2,
+                "observed_vt_cardinality": 3,
+                "observed_axiom_cardinality": 2,
+                "observed_bcftools_cardinality": 2,
+                "interpretation": (
+                    "VCF 4.5 defines Number=G as one value per possible genotype, with genotype "
+                    "ordering parameterized by sample ploidy. A haploid GT with REF and one ALT "
+                    "has two possible genotypes (0 and 1), so the three-entry VT PL values in this "
+                    "fixture retain diploid cardinality. Axiom matches bcftools and the declared "
+                    "VCF cardinality for these synthetic records; this does not establish broad "
+                    "VCF conformance or biological validity."
+                ),
+                "specification_url": "https://samtools.github.io/hts-specs/VCFv4.5.pdf",
+            },
             "limitations": [
                 "Only selected allele-indexed fields and the synthetic fixture are compared.",
                 "No claim is made about every VCF caller convention or ploidy.",
