@@ -235,6 +235,30 @@ jobs:
           axiom inspect-vcf --file examples/synthetic_variants.vcf
           axiom run-synthetic-demo --manifest examples/synthetic_dataset.manifest.json --output-dir build/ci-demo
 
+  reproducible-build:
+    name: Reproducible wheel build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Axiom and build tools
+        run: python -m pip install -e ".[dev]"
+      - name: Compare two clean wheel builds
+        run: |
+          mkdir -p build
+          python scripts/verify_reproducible_wheel.py | tee build/reproducible-build.json
+      - name: Upload reproducible build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-reproducible-build
+          path: build/reproducible-build.json
+          if-no-files-found: warn
+          retention-days: 30
+
   release-readiness:
     name: Release readiness (human approval required)
     runs-on: ubuntu-latest
@@ -243,6 +267,7 @@ jobs:
       - differential-vcf-benchmark
       - differential-alignment-benchmark
       - cross-platform-smoke
+      - reproducible-build
     if: always()
     steps:
       - uses: actions/checkout@v4
@@ -266,6 +291,13 @@ jobs:
         with:
           name: axiom-vcf-differential-benchmarks
           path: build/evidence/axiom-vcf-differential-benchmarks
+      - name: Download reproducible build evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: axiom-reproducible-build
+          path: build/evidence/axiom-reproducible-build
       - name: Download alignment benchmark evidence
         if: always()
         continue-on-error: true
@@ -281,13 +313,14 @@ jobs:
           VCF_RESULT: ${{ needs.differential-vcf-benchmark.result }}
           ALIGNMENT_RESULT: ${{ needs.differential-alignment-benchmark.result }}
           CROSS_PLATFORM_RESULT: ${{ needs.cross-platform-smoke.result }}
+          REPRODUCIBLE_BUILD_RESULT: ${{ needs.reproducible-build.result }}
           RUN_ID: ${{ github.run_id }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
           python scripts/check_release_readiness.py \
             --evidence-dir build/evidence \
             --issue-register quality/engineering-issues.json \
-            --job-results "{\"test\":\"$TEST_RESULT\",\"differential-vcf-benchmark\":\"$VCF_RESULT\",\"differential-alignment-benchmark\":\"$ALIGNMENT_RESULT\",\"cross-platform-smoke\":\"$CROSS_PLATFORM_RESULT\"}" \
+            --job-results "{\"test\":\"$TEST_RESULT\",\"differential-vcf-benchmark\":\"$VCF_RESULT\",\"differential-alignment-benchmark\":\"$ALIGNMENT_RESULT\",\"cross-platform-smoke\":\"$CROSS_PLATFORM_RESULT\",\"reproducible-build\":\"$REPRODUCIBLE_BUILD_RESULT\"}" \
             --run-id "$RUN_ID" \
             --commit-sha "$COMMIT_SHA" \
             --output build/release-readiness.json
