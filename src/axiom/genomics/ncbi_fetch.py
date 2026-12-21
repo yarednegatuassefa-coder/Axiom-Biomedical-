@@ -17,7 +17,7 @@ def fetch_ncbi_reference_region(
     start: int,
     end: int,
     output_dir: Path,
-    email: str,
+    email: str | None = None,
     max_bases: int = 10_000,
     timeout_seconds: int = 30,
 ) -> dict[str, object]:
@@ -33,12 +33,12 @@ def fetch_ncbi_reference_region(
     length = end - start + 1
     if length > max_bases:
         raise ValueError(f"Requested interval exceeds the {max_bases:,}-base limit.")
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-        raise ValueError("A valid contact email is required for NCBI E-utilities.")
+    if email is not None and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        raise ValueError("Email must be a valid address when supplied.")
     if type(timeout_seconds) is not int or timeout_seconds < 1 or timeout_seconds > 120:
         raise ValueError("timeout_seconds must be an integer from 1 to 120.")
 
-    params = urllib.parse.urlencode({
+    parameters = {
         "db": "nuccore",
         "id": accession_version,
         "seq_start": start,
@@ -46,12 +46,17 @@ def fetch_ncbi_reference_region(
         "rettype": "fasta",
         "retmode": "text",
         "tool": "AxiomBiomedical",
-        "email": email,
-    })
+    }
+    if email is not None:
+        parameters["email"] = email
+    params = urllib.parse.urlencode(parameters)
     url = f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?{params}"
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": f"AxiomBiomedical/0.1 ({email})", "Accept": "text/plain"},
+        headers={
+            "User-Agent": f"AxiomBiomedical/0.1 ({email})" if email else "AxiomBiomedical/0.1",
+            "Accept": "text/plain",
+        },
     )
     with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
         if response.status != 200:
@@ -103,6 +108,7 @@ def fetch_ncbi_reference_region(
             "license_declared": "NCBI places no database-level restrictions; submitter rights may apply; item-level review pending",
             "raw_response_sha256": raw_hash,
             "retrieved_at_utc": datetime.now(UTC).isoformat(),
+            "contact_email_supplied": email is not None,
         },
         "interval": {
             "coordinate_system": "1-based-inclusive",
