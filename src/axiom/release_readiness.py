@@ -16,6 +16,7 @@ REQUIRED_JOBS = (
     "test",
     "differential-vcf-benchmark",
     "differential-alignment-benchmark",
+    "cross-platform-smoke",
 )
 BLOCKING_STATUSES = {"open", "in_progress", "blocked"}
 
