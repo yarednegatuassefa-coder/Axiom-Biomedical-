@@ -139,13 +139,15 @@ def assess_release_readiness(
             and sbom_report.get("spec_version") == "1.7"
             and isinstance(sbom_report.get("component_count"), int)
             and sbom_report.get("component_count", 0) > 0
+            and lock_report is not None
+            and sbom_report.get("component_count") == lock_report.get("package_count")
         )
         checks.append({
             "id": "sbom",
             "status": "passed" if valid else "failed",
             "detail": (
                 f"format={sbom_report.get('bom_format')}; spec={sbom_report.get('spec_version')}; "
-                f"components={sbom_report.get('component_count')}"
+                f"components={sbom_report.get('component_count')}; locked_packages={lock_report.get('package_count') if lock_report else None}"
             ),
         })
 
