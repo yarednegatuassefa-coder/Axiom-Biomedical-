@@ -51,6 +51,11 @@
           "type": "format_specification",
           "ref": "https://samtools.github.io/hts-specs/VCFv4.5.pdf",
           "note": "VCF v4.5 defines Number=G genotype ordering as ploidy-dependent; triploid biallelic output has four possible genotypes."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50744682275",
+          "note": "All 284 tests passed on Linux, Windows and macOS; the triploid Number=G unit test passed. The external VCF differential benchmark remains limited to diploid/haploid because bcftools 1.21 rejects the triploid PL cardinality."
         }
       ],
       "acceptance_criteria": [
@@ -82,6 +87,11 @@
           "type": "differential_benchmark_artifact",
           "ref": "50743641438",
           "note": "Synthetic VCF semantics report: four haploid observations show VT 0.5772 emitting three PL values while Axiom and bcftools emit two; Axiom matches bcftools for the selected fixture fields."
+        },
+        {
+          "type": "github_actions_workflow_run",
+          "ref": "50744682275",
+          "note": "Updated VCF semantic report carries explicit VCF 4.5 triage metadata; Axiom-vs-bcftools acceptance comparison passed, VT discrepancy remains diagnostic-only."
         }
       ],
       "acceptance_criteria": [
