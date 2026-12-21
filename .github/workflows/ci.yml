@@ -209,6 +209,32 @@ jobs:
             build/alignment-differential.json
             build/alignment-benchmark-summary.json
 
+  cross-platform-smoke:
+    name: Cross-platform verification (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Axiom and development dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Run complete test suite
+        run: pytest
+      - name: Exercise installed CLI and synthetic workflow
+        run: |
+          axiom validate-manifest examples/synthetic_dataset.manifest.json
+          axiom inspect-sequences --file examples/synthetic_sequences.fasta --format fasta
+          axiom inspect-vcf --file examples/synthetic_variants.vcf
+          axiom run-synthetic-demo --manifest examples/synthetic_dataset.manifest.json --output-dir build/ci-demo
+
   release-readiness:
     name: Release readiness (human approval required)
     runs-on: ubuntu-latest
@@ -216,6 +242,7 @@ jobs:
       - test
       - differential-vcf-benchmark
       - differential-alignment-benchmark
+      - cross-platform-smoke
     if: always()
     steps:
       - uses: actions/checkout@v4
@@ -253,6 +280,7 @@ jobs:
           TEST_RESULT: ${{ needs.test.result }}
           VCF_RESULT: ${{ needs.differential-vcf-benchmark.result }}
           ALIGNMENT_RESULT: ${{ needs.differential-alignment-benchmark.result }}
+          CROSS_PLATFORM_RESULT: ${{ needs.cross-platform-smoke.result }}
           RUN_ID: ${{ github.run_id }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
