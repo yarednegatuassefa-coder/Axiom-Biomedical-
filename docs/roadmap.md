@@ -22,15 +22,16 @@
 - [x] Dataset cards with provenance, license and use-scope metadata; append-only source/license review and public-data workflow gate.
 - [x] Workflow failures are persisted with failed-step status, failure details, checksummed provenance and registry status.
 - [ ] Structured operational logs and robust recovery semantics beyond interrupted-run detection.
-- [x] Windows/macOS integration verification: full test suite, Ruff and installed CLI/synthetic workflow pass on both operating systems under Python 3.12.
-- [x] Two clean wheel builds in isolated environments with pinned build-backend dependencies, fixed SOURCE_DATE_EPOCH and SHA-256 equality enforced in CI.
-- [ ] Complete runtime/development dependency lock, software bill of materials and reproducibility across independent environments.
+- [x] Windows/macOS integration verification: all 283 tests, Ruff and installed CLI/synthetic workflow pass on both operating systems under Python 3.12.
+- [x] Two clean wheel builds in isolated environments with pinned build-backend dependencies, fixed SOURCE_DATE_EPOCH and identical SHA-256 hashes enforced in CI.
+- [x] Exact-pinned Python 3.12 runtime/development/transitive dependency lock, build-backend pins and CycloneDX 1.7 SBOM; release gate checks the SBOM component inventory against the lock.
+- [ ] Add artifact hashes, cross-environment wheel/sdist reproducibility, and OS/external bioinformatics executable inventory.
 - [x] Capability-level engineering maturity register with test-file and individual test-function mappings, benchmark-evidence classes and explicit scientific-validation boundaries.
 - [x] Automated test-function discovery and per-capability test counts from Python AST.
 - [x] CI benchmark summaries with acceptance-versus-diagnostic comparison metrics and retained JSON artifacts.
 - [x] Evidence-based engineering issue register with issue classification, priority, acceptance criteria and CI validation.
 - [x] CI JUnit failure triage mapped to affected Axiom capabilities, with unmapped failures and explicit human-review classification.
-- [x] CI release-readiness gate aggregates test, lint, differential benchmark, Windows/macOS smoke, reproducible-wheel and issue-register evidence; candidate status still requires human release approval.
+- [x] CI release-readiness gate aggregates test, lint, differential benchmarks, Windows/macOS smoke, reproducible-wheel, dependency-lock, SBOM and issue-register evidence; candidate status still requires human release approval.
 - [x] Scientific validation evidence register, source-permission declarations, SHA-256 fixture/expected-output integrity checks, independent reviewer attestations and discrepancy adjudication controls; register intentionally empty pending real evidence.
 - [x] Curated biological-validation candidate-source inventory with source-specific permission caveats, proposed scope, provenance requirements and acceptance workflow; no candidate promoted to evidence.
 - [x] Bounded NCBI EFetch retrieval for explicit accession.version intervals with response validation and checksummed provenance; item-level reuse review remains pending.
