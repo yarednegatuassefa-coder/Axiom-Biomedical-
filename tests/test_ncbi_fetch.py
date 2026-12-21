@@ -40,7 +40,7 @@ def test_fetch_ncbi_region_writes_fasta_and_provenance(tmp_path: Path, monkeypat
         ("NC_000913", 1, 10, "a@b.org", "versioned accession"),
         ("NC_000913.3", 0, 10, "a@b.org", "1-based inclusive"),
         ("NC_000913.3", 1, 10001, "a@b.org", "10,000-base limit"),
-        ("NC_000913.3", 1, 10, "not-an-email", "valid contact email"),
+        ("NC_000913.3", 1, 10, "not-an-email", "valid address"),
     ],
 )
 def test_fetch_ncbi_region_rejects_invalid_arguments(
@@ -74,3 +74,21 @@ def test_fetch_ncbi_region_rejects_wrong_sequence_length(tmp_path: Path, monkeyp
             "NC_000913.3", start=1, end=4, output_dir=tmp_path / "out",
             email="research@example.org",
         )
+
+
+def test_fetch_ncbi_region_does_not_require_personal_email(tmp_path: Path, monkeypatch) -> None:
+    body = b">NC_000913.3:1-4\nACGT\n"
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
+        captured["user_agent"] = request.get_header("User-agent")
+        return _mock_response(body)
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    report = fetch_ncbi_reference_region(
+        "NC_000913.3", start=1, end=4, output_dir=tmp_path / "out"
+    )
+    assert "email=" not in captured["url"]
+    assert captured["user_agent"] == "AxiomBiomedical/0.1"
+    assert report["source"]["contact_email_supplied"] is False
